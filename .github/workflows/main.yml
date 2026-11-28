@@ -1,0 +1,33 @@
+name: Sync clean build from Yandex Disk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch latest clean build from Disk
+        run: |
+          set -e
+          URL=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=https%3A%2F%2Fyadi.sk%2Fd%2FJcmylxSTyo5cNw" | jq -r '.href // empty')
+          if [ -z "$URL" ]; then echo "no href"; exit 1; fi
+          curl -sSL "$URL" -o uk_svetly_requests_clean.html
+          SIZE=$(stat -c%s uk_svetly_requests_clean.html)
+          echo "size: $SIZE"
+          if [ "$SIZE" -lt 500000 ]; then echo "too small, abort"; exit 1; fi
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- uk_svetly_requests_clean.html; then
+            echo "no changes"
+            exit 0
+          fi
+          git add uk_svetly_requests_clean.html
+          git commit -m "build: refresh clean build from Disk"
+          git push
