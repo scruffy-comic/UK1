@@ -372,7 +372,7 @@
 /* sync493: график работы */
 .sgwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;} .sgwrap::-webkit-scrollbar{display:none;}
 .apsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin:4px 0 8px;}
- .hgridmini{display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;max-width:100%;}
+ .hgridmini{display:flex;flex-wrap:wrap;gap:2px;max-width:100%;max-height:96px;overflow-y:auto;}
  .hgridmini .gcell{flex:0 0 auto;min-width:22px;height:22px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;cursor:pointer;user-select:none;background:#fff;color:#1b1b1b;}
  .hgridmini .gcell.st-g{background:rgba(47,168,100,.4);}
  .hgridmini .gcell.st-y{background:rgba(240,162,70,.45);}
@@ -4844,18 +4844,18 @@ function apsCellSet(kind,apid,st,q,house,btn){
   a.updatedAt=now().getTime();
   saveAps();syncPctAll();save();commit();
   apsCellClose();
-  APS_M.__dirty=true;
   if(APS_M){
+    APS_M.__dirty=true;
     var l=apsList(kind,aq,ah);
     var ph=APS_M.querySelector('#aps-rows-ph');
     if(ph)ph.replaceWith(getApsRows(l,kind,vsCanEdit()));
     apsRefresh();
     if(APS_GRID)apsGridRefresh();
-  }
+  }else{render();}
 }
 document.addEventListener('click',function(e){
   var m=document.getElementById('aps-cellmenu');
-  if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('.acell')))m.remove();
+  if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('.acell,.gcell')))m.remove();
 },false);
 function getApsRows(l,kind,ed){
   if(ed===undefined)ed=vsCanEdit();
@@ -17698,7 +17698,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=593;
+var APP_BUILD=594;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
