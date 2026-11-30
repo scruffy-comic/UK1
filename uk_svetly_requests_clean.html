@@ -371,7 +371,14 @@
   .wcard-btn{width:100%;padding:14px 16px;font-size:17px;}
 /* sync493: график работы */
 .sgwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;} .sgwrap::-webkit-scrollbar{display:none;}
-table.sgt{border-collapse:collapse;width:100%;font-size:12.5px;}
+.apsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin:4px 0 8px;}
+.apsgrid .acell{position:relative;border:1px solid var(--line);border-radius:7px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;user-select:none;padding:2px;word-break:break-word;color:#1b1b1b;background:#fff;}
+.apsgrid .acell.st-g{background:rgba(47,168,100,.34);}
+.apsgrid .acell.st-y{background:rgba(240,162,70,.38);}
+.apsgrid .acell.st-r{background:rgba(224,91,91,.4);}
+.apsgrid .acell .stmark{position:absolute;top:2px;right:3px;font-size:9px;line-height:1;}
+.acellmenu{position:fixed;background:#fff;border:1px solid #999;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:60;min-width:240px;padding:4px;display:flex;flex-direction:column;gap:2px;}
+.acellmenu button{white-space:nowrap;}table.sgt{border-collapse:collapse;width:100%;font-size:12.5px;}
 table.sgt th{background:var(--panel);font-size:10.5px;font-weight:600;padding:2px 3px;}
 table.sgt td,table.sgt th{border:1px solid var(--line);padding:3px 4px;text-align:center;}
 table.sgt td.fio,table.sgt th.fio{text-align:left;white-space:nowrap;}
@@ -4497,6 +4504,7 @@ function apsAdd(kind,q,house){
       var ph=m.querySelector('#aps-rows-ph')||m.querySelector('.apslist');
       if(ph)ph.replaceWith(getApsRows(l,kind,vsCanEdit()));
       apsRefresh();
+      if(APS_GRID)apsGridRefresh();
     }
   }catch(e){console.warn(e);}
   syncPctAll();save();commit();
@@ -4704,10 +4712,12 @@ function openApsModal(kind,q,house,forceView){
       '<div id="aps-cnt" style="flex:1"></div>'+
       (ed?'<button class="btn s" onclick="apsAll(\''+kind+'\',\''+q+'\',\''+house+'\',1)">'+(kind==='vdpo'?'Все: обход 1':'Все ✓')+'</button>'+
       '<button class="btn s" onclick="apsAll(\''+kind+'\',\''+q+'\',\''+house+'\',0)">Снять все</button>':'')+
+      '<button class="btn s" onclick="apsGridToggle(\''+kind+'\',\''+q+'\',\''+house+'\')">▦ Ячейки</button>'+
       '<button class="btn s" onclick="apsCsv(\''+kind+'\',\''+q+'\',\''+house+'\')">CSV</button>'+(ed?'<button class="btn s" onclick="apsAdd(\''+kind+'\',\''+q+'\',\''+house+'\')">+ Квартира</button>':'')+
       
     '</div>'+
     (ed?'':'<div class="muted" style="margin:4px 0 8px">Только просмотр — менять может гл. инженер.</div>')+
+    '<div id="aps-grid" class="apsgrid"></div>'+
     '<div id="aps-rows-ph"></div>'+
     '<div id="aps-acts"></div>'+
     '<div style="margin:2px 0 4px" class="muted">Если дата сбросилась на октябрь — просто выберите нужный месяц и отметьте квартиру ещё раз.</div>'+
@@ -4719,11 +4729,101 @@ function openApsModal(kind,q,house,forceView){
     var ph=m.querySelector('#aps-rows-ph');
     if(ph)ph.replaceWith(getApsRows(l,kind,ed));
   }catch(e){}
+  var gr=m.querySelector('#aps-grid');
+  if(gr){
+    gr.style.display=APS_GRID?'':'none';
+    if(ph)ph.style.display=APS_GRID?'none':'';
+    if(APS_GRID)apsGridRefresh();
+  }
   apsBindAct(kind,q,house);
   apsActsHtml(kind,q,house);
   apsRefresh();
   m.addEventListener('click',function(e){if(e.target===m)closeModal();});
 }
+var APS_GRID=1;
+function apsSt(a){
+  if(a.kind!=='seals')return (a.o1||a.o2)?'g':'';
+  if(a.st)return a.st;
+  return a.done?'g':'';
+}
+function apsStLabel(st){
+  return st==='r'?'✖ срыв':(st==='y'?'⏳ по заявке':(st==='g'?'✔ план':'—'));
+}
+function apsGridRefresh(){
+  var g=document.getElementById('aps-grid');if(!g||!APS_M)return;
+  var kind=APS_M.getAttribute('data-kind')||'seals';
+  var q=APS_M.getAttribute('data-q')||'';
+  var house=APS_M.getAttribute('data-house')||'';
+  var l=apsList(kind,q,house);
+  var gh='';
+  l.forEach(function(a){
+    var st=apsSt(a);
+    var tt=(st?'Состояние: '+apsStLabel(st)+'\n':'')+((a.date&&kind==='seals')?('Дата пломбировки: '+a.date+'\n'):'')+'Кв. '+a.apart+(a.note?' · '+a.note:'');
+    gh+='<div class="acell st-'+st+'" data-apid="'+a.id+'" title="'+esc(tt)+'" onclick="apsCellMenu(\''+kind+'\',\''+String(q).replace(/'/g,"\\'")+'\',\''+String(house).replace(/'/g,"\\'")+'\',\''+a.id+'\',this)" style="position:relative">'+esc(String(a.apart))+(st?'<span class="stmark">'+(st==='g'?'✔':(st==='y'?'⏳':'✖'))+'</span>':'')+'</div>';
+  });
+  g.innerHTML=gh;
+}
+function apsGridToggle(kind,q,house){
+  APS_GRID=APS_GRID?0:1;
+  var g=document.getElementById('aps-grid');
+  var ph=document.getElementById('aps-rows-ph');
+  if(g)g.style.display=APS_GRID?'':'none';
+  if(ph)ph.style.display=APS_GRID?'none':'';
+  if(APS_GRID)apsGridRefresh();
+}
+function apsCellMenu(kind,q,house,apid,cell){
+  var old=document.getElementById('aps-cellmenu');
+  if(old)old.remove();
+  var a=apsRec(apid);if(!a)return;
+  var ed=vsCanEdit();
+  var cur=apsSt(a);
+  var m=document.createElement('div');
+  m.className='acellmenu';m.id='aps-cellmenu';
+  var tt='<div style="padding:4px 6px;font-size:12px;color:#555">Кв. '+esc(String(a.apart))+(a.date?' · дата: '+esc(a.date):'')+'</div>';
+  if(!ed){
+    m.innerHTML=tt+'<div style="padding:4px 6px;font-size:12px">Просмотр — менять может гл. инженер.</div>';
+  }else{
+    var opts=[['g','🟩 Плановая'],['y','🟨 По заявке'],['r','🟥 Срыв пломбы']];
+    if(cur)opts.push(['','— Снять отметку']);
+    m.innerHTML=tt+opts.map(function(o){
+      return '<button class="btn s" style="text-align:left" onclick="apsCellSet(\''+kind+'\',\''+apid+'\',\''+o[0]+'\',\''+String(q).replace(/'/g,"\\'")+'\',\''+String(house).replace(/'/g,"\\'")+'\',this)">'+o[1]+(cur===o[0]?' ✓':'')+'</button>';
+    }).join('');
+  }
+  var r=cell.getBoundingClientRect();
+  document.body.appendChild(m);
+  var mw=m.offsetWidth,mh=m.offsetHeight;
+  var left=Math.min(r.left,window.innerWidth-mw-8);
+  var top=r.bottom+4;
+  if(top+mh>window.innerHeight-8)top=r.top-mh-4;
+  m.style.left=Math.max(4,left)+'px';
+  m.style.top=Math.max(4,top)+'px';
+}
+function apsCellClose(){var o=document.getElementById('aps-cellmenu');if(o)o.remove();}
+function apsCellSet(kind,apid,st,q,house,btn){
+  var a=apsRec(apid);if(!a)return;
+  var aq=APS_M?APS_M.getAttribute('data-q'):q, ah=APS_M?APS_M.getAttribute('data-house'):house;
+  if(st){
+    a.st=st;a.done=1;
+    if(!a.date)a.date=ymdM();
+  }else{
+    delete a.st;a.done=0;a.date='';
+  }
+  a.updatedAt=now().getTime();
+  saveAps();syncPctAll();save();commit();
+  apsCellClose();
+  APS_M.__dirty=true;
+  if(APS_M){
+    var l=apsList(kind,aq,ah);
+    var ph=APS_M.querySelector('#aps-rows-ph');
+    if(ph)ph.replaceWith(getApsRows(l,kind,vsCanEdit()));
+    apsRefresh();
+    if(APS_GRID)apsGridRefresh();
+  }
+}
+document.addEventListener('click',function(e){
+  var m=document.getElementById('aps-cellmenu');
+  if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('.acell')))m.remove();
+},false);
 function getApsRows(l,kind,ed){
   if(ed===undefined)ed=vsCanEdit();
   var wrap=document.createElement('div');
@@ -9802,13 +9902,13 @@ function schedPrint(noDuty){
     for(var d3=1;d3<=nd;d3++){
       var v=schedMarkGet(mKey,w.id,d3);
       var vis=(v==='от')?'от':(v==='Б'?'Б':(v==='А'?'А':''));
-      cells+=(v==='1')?'<td class="wk sgray"></td>':((v==='д'&&noDuty)?'<td class="wk"></td>':((v==='д')?'<td class="wk sgray">Д</td>':((v==='+')?'<td class="wk sgray">+</td>':'<td class="wk">'+vis+'</td>')));
+      cells+=(v==='1')?'<td class="wk sgray"></td>':((v==='д'&&noDuty)?'<td class="wk sgray"></td>':((v==='д')?'<td class="wk sgray">Д</td>':((v==='+')?'<td class="wk sgray">+</td>':'<td class="wk">'+vis+'</td>')));
     }
     rows+='<tr><td>'+num+'</td><td style="text-align:left;white-space:nowrap">'+esc(w.full||w.name)+'</td><td style="text-align:left;white-space:nowrap">'+esc(w.role||'')+'</td>'+cells+'<td style="position:relative">'+(SCHED_STATE.sig?schedSigImg(w):'')+'</td></tr>';
   });
   var html='<div style="text-align:right;font-size:11pt;line-height:1.5;font-family:\'Times New Roman\',serif">УТВЕРЖДАЮ<br>Директор ООО "УК"Светлый"<br>__________________'+esc(signer)+'<br>"___" ________________'+y+'</div>'+
     '<div style="text-align:center;font-size:13pt;font-weight:700;margin:8px 0;font-family:\'Times New Roman\',serif">График работы на '+SCHED_MON[mo]+' '+y+'г.</div>'+
-    '<div style="font-size:8.5pt;font-family:\'Times New Roman\',serif;margin:2px 0 5px;text-align:left">Обозначения: закрашено — смена '+(noDuty?'':'· Д — дежурит ')+'· + — доп. смена (сверх графика) · от — отпуск · Б — больничный · А — админ · пусто — выходной</div>'+
+    '<div style="font-size:8.5pt;font-family:\'Times New Roman\',serif;margin:2px 0 5px;text-align:left">Обозначения: закрашено — смена (без дежурств дежурство отмечается как обычная смена)'+(noDuty?'':' · Д — дежурит')+' · + — доп. смена (сверх графика) · от — отпуск · Б — больничный · А — админ · пусто — выходной</div>'+
     '<table class="sgp"><thead>'+h1+'</thead><tbody>'+rows+'</tbody></table>'+
     '<div style="margin-top:10px;font-size:11pt;font-family:\'Times New Roman\',serif">Гл. инженер ООО УК "Светлый"                    '+esc(sig2)+'        ______________________</div>';
   var el=document.getElementById('sched-print');
@@ -17565,7 +17665,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=589;
+var APP_BUILD=590;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
