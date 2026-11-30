@@ -372,6 +372,8 @@
 /* sync493: график работы */
 .sgwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;} .sgwrap::-webkit-scrollbar{display:none;}
 .apsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin:4px 0 8px;}
+ table.list .apsgrid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:3px;margin:2px 0 0;}
+ table.list .apsgrid .acell{min-height:36px;font-size:11px;}
 .apsgrid .acell{position:relative;border:1px solid var(--line);border-radius:7px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;user-select:none;padding:2px;word-break:break-word;color:#1b1b1b;background:#fff;}
 .apsgrid .acell.st-g{background:rgba(47,168,100,.34);}
 .apsgrid .acell.st-y{background:rgba(240,162,70,.38);}
@@ -4200,8 +4202,21 @@ function vsTable(kind,q){
     (arr.length?arr.map(function(x){
     var ed2=vsCanEdit();
     return '<tr><td><b>'+esc(x.house)+'</b>'+(vsExpCount(kind,q,x.house)?' <span class="badge b-exp">⏱ истёк: '+vsExpCount(kind,q,x.house)+'</span>':'')+'</td><td'+(ed2?' style="cursor:pointer" title="Нажмите, чтобы изменить количество квартир" onclick="vsSetTotal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\')"':'')+'>'+(x.total||0)+'</td><td>'+(x.checked||0)+'</td><td>'+pvBar(x.pct||0)+' <b>'+Math.round((x.pct||0)*10)/10+'%</b></td>'+
-      '<td>'+(ed2?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
+      '<td>'+(ed2?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>'+
+      vsHouseGrid(kind,q,x.house);
   }).join(''):'<tr><td colspan="5" class="muted">Ничего не найдено</td></tr>')+'</table>';
+}
+function vsHouseGrid(kind,q,house){
+  if(kind!=='seals')return '';
+  var l=apsList(kind,q,house);
+  if(!l.length)return '';
+  var gh='';
+  l.forEach(function(a){
+    var st=apsSt(a);
+    var tt=(st?'Состояние: '+apsStLabel(st)+'\n':'')+(a.date?('Дата пломбировки: '+a.date+'\n'):'')+'Кв. '+a.apart+(a.note?' · '+a.note:'');
+    gh+='<div class="acell st-'+st+'" title="'+esc(tt)+'" onclick="apsCellMenu(\''+kind+'\',\''+String(q).replace(/'/g,"\\'")+'\',\''+String(house).replace(/'/g,"\\'")+'\',\''+a.id+'\',this)" style="position:relative">'+esc(String(a.apart))+(st?'<span class="stmark">'+(st==='g'?'✔':(st==='y'?'⏳':'✖'))+'</span>':'')+'</div>';
+  });
+  return '<tr><td colspan="5" style="padding:0 6px 8px 26px"><div class="apsgrid" style="margin:2px 0 0">'+gh+'</div></td></tr>';
 }
 function vsSearch(){
   var el=app.querySelector('#vsq');if(!el)return;
@@ -17665,7 +17680,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=590;
+var APP_BUILD=591;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
