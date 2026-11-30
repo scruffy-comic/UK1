@@ -4457,7 +4457,11 @@ function syncPctAll(){
         n++;
         if(k==='vdpo'){if((a.o1||a.o2)&&!a.ref)c++;}         else if(a.done)c++;
       });
-      if(n>0){x.checked=c;x.total=n;x.apsUsed=true;}
+      if(n>0){
+        if(n>=x.total){x.checked=c;x.total=n;}
+        else{x.checked=Math.max(x.checked||0,c);}
+        x.apsUsed=true;
+      }
       x.pct=(x.total&&x.total>0)?Math.round((x.checked||0)/x.total*1000)/10:0;
     });
   });
@@ -4818,7 +4822,7 @@ function apsCellMenu(kind,q,house,apid,cell){
   if(!a){
     if(!vsCanEdit())return;
     var p=String(apid).split('|');if(p.length<4)return;
-    a={id:apid,kind:p[0],q:p[1],house:p[2],apart:p[3],done:0,date:'',note:'',updatedAt:now().getTime()};
+    a={id:apid,kind:p[0],q:p[1],house:p[2],apart:p[3],done:0,date:'',note:'',auto:1,updatedAt:now().getTime()};
     A.push(a);saveAps();
   }
   var ed=vsCanEdit();
@@ -17711,7 +17715,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=596;
+var APP_BUILD=597;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
