@@ -4370,10 +4370,15 @@ function vsMain(kind){
   var qs=vsQuarters(arr).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
   var title=kind==='vdpo'?'ВДПО — вентканалы и дымоходы':'Пломбировка водяных счётчиков';
   var sel=UI['vs'+kind]||qs[0]||'';
+  if(qs.length&&String(sel)!==''&&qs.indexOf(String(sel))<0){sel=qs[0];UI['vs'+kind]=sel;}
+  if(!qs.length)sel='';
   var agg=vsAgg(arr,sel);
   var aggAll=vsAgg(arr,null);
   var apsN=0;(A||[]).forEach(function(a){if(!a.deleted)apsN++;});
   var h='';
+  if(!live(arr).length){
+    h+='<div class="card" style="border-color:#c07d18"><b>Записи '+(kind==='vdpo'?'ВДПО':'Пломбировки')+' на этом устройстве не загружены.</b><p class="muted" style="margin:6px 0 0">База на Диске цела — нажмите «⇅ Синк» вверху или обновите страницу. Если это чистая сборка без токена, база подтянется после вписания токена или публичной ссылки в «Экспорт / Настройки».</p></div>';
+  }
   if(!apsN){
     if(S.settings.token){
       h+='<div class="card" style="border-color:#c07d18"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b>Квартиры ещё не загружены на этом компьютере.</b><button class="btn s" onclick="pullAps(false)">⬇ Загрузить с Диска</button></div><p class="muted" style="margin:6px 0 0">Обходы и отметки подтягиваются автоматически при открытии приложения — если счётчики остались на нуле, нажмите кнопку или проверьте «Экспорт / Настройки».</p></div>';
@@ -17715,7 +17720,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=597;
+var APP_BUILD=598;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
