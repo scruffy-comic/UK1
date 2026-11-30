@@ -4181,7 +4181,7 @@ function vsTable(kind,q){
   if(parts.length>=2)return vsAptTable(kind,parts);
   var fq=(UI['vsq'+kind]||'').toLowerCase();
   if(fq){
-    var qs0=vsQuarters(kind==='vdpo'?S.vdpo:S.seals).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
+    var qs0=vsQuarters(kind==='vdpo'?S.vdpo:S.seals);(S.houses||[]).forEach(function(hh0){if(hh0&&!hh0.deleted){var qq=String(hh0.quarter||'').trim();if(qq&&/^\d+$/.test(qq)&&qs0.indexOf(qq)<0)qs0.push(qq);}});qs0.sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
     var all=[];qs0.forEach(function(qq){all=all.concat(vsAllHouses(kind,qq).filter(function(x){return String(x.house||'').toLowerCase().indexOf(fq)>=0;}));});
     return '<div class="filters"><input type="text" id="vsq" data-kind="'+kind+'" onclick="event.stopPropagation()" placeholder="Дом 21-7 или квартира 21-7-15" value="'+esc(UI['vsq'+kind]||'')+'" oninput="vsSearch()"></div>'+
       '<div class="muted" style="margin:4px 0 6px">Найдено домов: '+all.length+' — во всех кварталах</div>'+
@@ -4214,16 +4214,24 @@ function vsHouseGrid(kind,q,house){
   return '<div class="hgridmini">'+gh+'</div>';
 }
 function vsAllHouses(kind,q){
-  var out=[],seen={};
+  var arr=kind==='vdpo'?S.vdpo:S.seals;
+  var by={},order=[];
+  arr.forEach(function(x){
+    if(!x||x.deleted||String(x.q)!==String(q))return;
+    var hs=String(x.house||'');if(!hs)return;
+    if(by[hs])return;by[hs]=1;order.push(hs);
+  });
   (S.houses||[]).forEach(function(h){
     if(!h||h.deleted)return;
     if(String(h.quarter||'').trim()!==String(q))return;
-    var nm=mapHouse(h.name||'').trim();
-    if(!nm)return;
-    var k=nm.toUpperCase();
-    if(seen[k])return;seen[k]=1;
-    var rec=vsFind(kind==='vdpo'?S.vdpo:S.seals,q,nm);
-    out.push({q:q,house:nm,total:rec?rec.total:0,checked:rec?rec.checked:0,pct:rec?rec.pct:0,recId:rec?rec.id:null,acts:rec?rec.acts:null});
+    var nm=mapHouse(h.name||'').trim();if(!nm)return;
+    var full=nm.indexOf(q+'-')===0?nm:q+'-'+nm;
+    if(by[full])return;by[full]=1;order.push(full);
+  });
+  var out=[];
+  order.forEach(function(hs){
+    var rec=vsFind(arr,q,hs);
+    out.push({q:q,house:hs,total:rec?rec.total:0,checked:rec?rec.checked:0,pct:rec?rec.pct:0,recId:rec?rec.id:null,acts:rec?rec.acts:null});
   });
   out.sort(function(a,b){return hkey(a.house)<hkey(b.house)?-1:(hkey(a.house)>hkey(b.house)?1:0);});
   return out;
@@ -17690,7 +17698,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=592;
+var APP_BUILD=593;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
