@@ -372,7 +372,7 @@
 /* sync493: график работы */
 .sgwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;} .sgwrap::-webkit-scrollbar{display:none;}
 .apsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin:4px 0 8px;}
- .hgridmini{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:2px;max-width:480px;max-height:96px;overflow-y:auto;}
+ .hgridmini{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:2px;max-width:598px;max-height:118px;overflow-y:auto;}
  .hgridmini .gcell{flex:0 0 auto;min-width:22px;height:22px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;cursor:pointer;user-select:none;background:#fff;color:#1b1b1b;}
  .hgridmini .gcell.st-g{background:rgba(47,168,100,.4);}
  .hgridmini .gcell.st-y{background:rgba(240,162,70,.45);}
@@ -4187,8 +4187,8 @@ function vsTable(kind,q){
       '<div class="muted" style="margin:4px 0 6px">Найдено домов: '+all.length+' — во всех кварталах</div>'+
       '<table class="list"><tr><th>Дом</th><th>Квартир</th><th>'+(kind==='vdpo'?'Обследовано':'Пломб')+'</th><th style="width:110px">%</th><th>Сетка</th><th></th></tr>'+all.map(function(x){
       var ed=vsCanEdit();
-      return '<tr><td><b>'+esc(x.house)+'</b> <span class="muted">'+pvQName(x.q)+'</span>'+(vsExpCount(kind,x.q,x.house)?' <span class="badge b-exp">⏱ истёк: '+vsExpCount(kind,x.q,x.house)+'</span>':'')+'</td><td'+(ed?' style="cursor:pointer" title="Нажмите, чтобы изменить количество квартир" onclick="vsSetTotal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')"':'')+'>'+(x.total||0)+'</td><td>'+(x.checked||0)+'</td><td>'+pvBar(x.pct||0)+' <b>'+Math.round((x.pct||0)*10)/10+'%</b></td>'+   
-      '<td>'+(ed?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
+      return '<tr><td><b>'+esc(x.house)+'</b> <span class="muted">'+pvQName(x.q)+'</span>'+(vsExpCount(kind,x.q,x.house)?' <span class="badge b-exp">⏱ истёк: '+vsExpCount(kind,x.q,x.house)+'</span>':'')+'</td><td'+(ed?' style="cursor:pointer" title="Нажмите, чтобы изменить количество квартир" onclick="vsSetTotal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')"':'')+'>'+(x.total||0)+'</td><td>'+(x.checked||0)+'</td><td>'+pvBar(x.pct||0)+' <b>'+Math.round((x.pct||0)*10)/10+'%</b></td>'+
+      '<td class="hgcell">'+(kind==='seals'?vsHouseGrid(kind,x.q,x.house):'')+'</td><td>'+(ed?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
   }).join('')+'</table>';
   }
   var arr=vsAllHouses(kind,q);
@@ -17711,7 +17711,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=595;
+var APP_BUILD=596;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
