@@ -4213,6 +4213,21 @@ function vsHouseGrid(kind,q,house){
   });
   return '<div class="hgridmini">'+gh+'</div>';
 }
+function vsAllHouses(kind,q){
+  var out=[],seen={};
+  (S.houses||[]).forEach(function(h){
+    if(!h||h.deleted)return;
+    if(String(h.quarter||'').trim()!==String(q))return;
+    var nm=mapHouse(h.name||'').trim();
+    if(!nm)return;
+    var k=nm.toUpperCase();
+    if(seen[k])return;seen[k]=1;
+    var rec=vsFind(kind==='vdpo'?S.vdpo:S.seals,q,nm);
+    out.push({q:q,house:nm,total:rec?rec.total:0,checked:rec?rec.checked:0,pct:rec?rec.pct:0,recId:rec?rec.id:null,acts:rec?rec.acts:null});
+  });
+  out.sort(function(a,b){return hkey(a.house)<hkey(b.house)?-1:(hkey(a.house)>hkey(b.house)?1:0);});
+  return out;
+}
 function vsSearch(){
   var el=app.querySelector('#vsq');if(!el)return;
   UI['vsq'+(el.getAttribute('data-kind')||'vdpo')]=el.value;
