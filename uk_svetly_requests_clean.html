@@ -372,7 +372,7 @@
 /* sync493: график работы */
 .sgwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;} .sgwrap::-webkit-scrollbar{display:none;}
 .apsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin:4px 0 8px;}
- .hgridmini{display:flex;flex-wrap:wrap;gap:2px;max-width:100%;max-height:96px;overflow-y:auto;}
+ .hgridmini{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:2px;max-width:480px;max-height:96px;overflow-y:auto;}
  .hgridmini .gcell{flex:0 0 auto;min-width:22px;height:22px;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;cursor:pointer;user-select:none;background:#fff;color:#1b1b1b;}
  .hgridmini .gcell.st-g{background:rgba(47,168,100,.4);}
  .hgridmini .gcell.st-y{background:rgba(240,162,70,.45);}
@@ -4204,6 +4204,13 @@ function vsTable(kind,q){
 }
 function vsHouseGrid(kind,q,house){
   var l=apsList(kind,q,house);
+  var rec=vsFind(kind==='vdpo'?S.vdpo:S.seals,q,house);
+  var total=(rec&&rec.total)||0;
+  if(total){
+    var have={};l.forEach(function(a){have[String(a.apart).toUpperCase()]=1;});
+    for(var i=1;i<=total;i++)if(!have[String(i)])l.push({id:kind+'|'+q+'|'+house+'|'+i,kind:kind,q:q,house:house,apart:i,done:0,date:'',note:''});
+    l.sort(function(a,b){var x=parseInt(String(a.apart),10)||0,y=parseInt(String(b.apart),10)||0;return x-y;});
+  }
   if(!l.length)return '<span class="muted" style="font-size:11px">—</span>';
   var gh='';
   l.forEach(function(a){
@@ -4807,7 +4814,13 @@ function apsGridToggle(kind,q,house){
 function apsCellMenu(kind,q,house,apid,cell){
   var old=document.getElementById('aps-cellmenu');
   if(old)old.remove();
-  var a=apsRec(apid);if(!a)return;
+  var a=apsRec(apid);
+  if(!a){
+    if(!vsCanEdit())return;
+    var p=String(apid).split('|');if(p.length<4)return;
+    a={id:apid,kind:p[0],q:p[1],house:p[2],apart:p[3],done:0,date:'',note:'',updatedAt:now().getTime()};
+    A.push(a);saveAps();
+  }
   var ed=vsCanEdit();
   var cur=apsSt(a);
   var m=document.createElement('div');
@@ -17698,7 +17711,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=594;
+var APP_BUILD=595;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
