@@ -4262,10 +4262,10 @@ function sealsPrint(allQ){
     +'.phouse{break-inside:avoid;page-break-inside:avoid;margin:0 0 4px;border:1px solid #888;padding:2px 4px;border-radius:3px}'
     +'.ph{display:flex;justify-content:space-between;gap:6px;font-size:9.5px}'
     +'.g{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}'
-    +'.c{min-width:15px;padding:0 2px;height:14px;line-height:14px;border:1px solid #999;background:#fff;text-align:center;font-size:8.5px;border-radius:2px}'
+    +'.c{width:19px;height:15px;line-height:15px;border:1px solid #999;background:#fff;text-align:center;font-size:8px;border-radius:2px;box-sizing:border-box;flex:0 0 auto}' /* [v607] фикс. размер ячейки — ряды ровные */
     +'.c.g{background:#d9d9d9;border-color:#666;color:#333}'
     +'.c.y{background:#808080;border-color:#555;color:#fff}'
-    +'.c.excl{font-weight:700;font-size:11px;line-height:12px;border:2px solid #000;color:#000;background:#fff}'
+    +'.c.excl{font-weight:700;font-size:10px;line-height:11px;border:2px solid #000;color:#000;background:#fff;box-sizing:border-box}'
     +'.lg{margin-right:10px;white-space:nowrap}.lg .c{display:inline-block;vertical-align:middle}'
     +'.tot{margin-top:8px;border-top:1.5px solid #333;padding-top:3px;font-size:10px}'
     +'</style></head><body>'
@@ -17777,7 +17777,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=606;
+var APP_BUILD=607;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
