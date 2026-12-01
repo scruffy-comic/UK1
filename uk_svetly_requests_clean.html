@@ -13898,6 +13898,8 @@ function vMine(){
   if(!me)return '<div class="card"><h2>Мои заявки</h2><div class="empty">Выберите, кто работает на этом устройстве, — на вкладке «Экспорт / Настройки». После этого здесь появятся заявки, назначенные на вас.<br><br><button class="btn p" onclick="UI.tab=\'data\';renderTabs();render()">Перейти в настройки</button></div></div>';
   var reqs=live(S.requests).filter(function(r){return workerAssigned(r,me);});
   var watching=live(S.requests).filter(function(r){return isOpen(r)&&!workerAssigned(r,me)&&(r.watchers||[]).indexOf(me)>=0;});
+  var myName=workerName(me)||''; /* [v616] созданные мной */
+  var mineCre=live(S.requests).filter(function(r){return !r.parentId&&myName&&createdByOf(r)===myName;});
   var open=reqs.filter(function(r){return isOpen(r);}).sort(function(a,b){return activeOf(b)-activeOf(a);});
   var openDom=open.filter(function(r){return rtOf(r)==='dom';});
   var openKv=open.filter(function(r){return rtOf(r)!=='dom';});
@@ -13943,7 +13945,13 @@ function vMine(){
     return '<button class="btn s'+(UI.mineTab===id?' p':'')+'" onclick="UI.mineTab=\''+id+'\';render()">'+label+(n?' · '+n:'')+'</button>';
   }
   var body='';
-  if(UI.mineTab==='my'){
+  if(UI.mineTab==='cre'){ /* [v616] созданные мной */
+    var creO=mineCre.filter(function(r){return isOpen(r);}).sort(function(a2,b2){return b2.createdAt-a2.createdAt;});
+    var creC=mineCre.filter(function(r){return !isOpen(r);}).sort(function(a2,b2){return (b2.updatedAt||0)-(a2.updatedAt||0);});
+    body=(creO.length?'<h3 style="margin:4px 0 6px">Открытые — '+creO.length+'</h3><div class="lcards">'+creO.map(card).join('')+'</div>':'')+
+         (creC.length?'<h3 style="margin:14px 0 6px">Завершённые — '+creC.length+'</h3><div class="lcards">'+creC.map(card).join('')+'</div>':'')+
+         (!creO.length&&!creC.length?'<div class="card"><div class="empty">Созданных вами заявок пока нет</div></div>':'');
+  }else if(UI.mineTab==='my'){
     body=open.length?
       ((openDom.length?'<h3 style="margin:4px 0 6px">🏢 Общедомовые — '+openDom.length+'</h3><div class="lcards">'+openDom.map(card).join('')+'</div>':'')+
        (openKv.length?'<h3 style="margin:4px 0 6px">🏠 Квартирные — '+openKv.length+'</h3><div class="lcards">'+openKv.map(card).join('')+'</div>':''))
@@ -13958,7 +13966,7 @@ function vMine(){
   }
   return '<h2 style="margin:4px 0 0">Мои заявки — '+esc(workerName(me))+'</h2>'+
     '<div style="border-bottom:1px solid var(--line);margin:8px 0 10px"></div>'+
-    '<div class="row" style="gap:6px;margin:0 0 10px">'+mtab('my','Мои',open.length)+mtab('today','Сегодня',today.length)+mtab('done','Завершённые',closed.length)+'</div>'+
+    '<div class="row" style="gap:6px;margin:0 0 10px">'+mtab('my','Мои',open.length)+(mineCre.length?mtab('cre','Созданные мной',mineCre.length):'')+mtab('today','Сегодня',today.length)+mtab('done','Завершённые',closed.length)+'</div>'+
     body;
 }
 
@@ -14202,7 +14210,9 @@ function workerTabs(){
   var dk=nm.indexOf('дорогкуп')>=0||nm.indexOf('дорогокуп')>=0;
   var pc=devIsPC();
   var elec=w&&!w.admin&&String(w.role||'').toLowerCase().indexOf('электрик')>=0;
+  var jur=w&&!w.admin&&/юрист/i.test(String(w.role||'')); /* [v616] юрист: свои + наблюдаемые + создание заявок */
   if(dk)return pc?['mine','ee','data']:['mine','data'];
+  if(jur)return ['mine','new','data'];
   if(!S.settings.workerMode)return null;
   return (pc||elec)?['mine','ee','data']:['mine','data'];
 }
@@ -14889,6 +14899,15 @@ function reqTrashDrop(e){
 function openReqW(id){
   var r=null;for(var i=0;i<S.requests.length;i++)if(S.requests[i].id===id)r=S.requests[i];
   if(!r)return;
+  try{ /* [v616] работник не открывает чужие заявки */
+    if(S.settings.workerMode&&!isWorkerAdmin(S.settings.identity)){
+      var me=S.settings.identity;
+      var ok=workerAssigned(r,me)||(r.watchers||[]).indexOf(me)>=0;
+      var nm=workerName(me)||'';
+      if(!ok&&nm&&createdByOf(r)===nm)ok=true;
+      if(!ok){alert('Заявка №'+(r.num||'')+' недоступна с этого устройства.');return;}
+    }
+  }catch(eG){}
   UI.openId=id;UI.pend=[];UI.pendId=id;UI.replyTo=null;UI.chatQ='';UI.chatLim=0;   try{var _rc=document.querySelector('.lcard[data-lid="'+id+'"], .lcard[data-id="'+id+'"], tr[data-lid="'+id+'"], tr[data-id="'+id+'"]');if(_rc){_rc.classList.add('reqraised');UI.reqRaised=id;}}catch(eR){}   var h=houseById(r.houseId);
   var addr=(h&&h.quarter?'<b>'+esc(h.quarter)+'</b>-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
   var sub=(h&&h.quarter?'квартал '+esc(h.quarter)+', дом '+esc(h.name):'')+(r.entr?', подъезд '+esc(r.entr):'')+(r.apart?', кв. '+esc(r.apart):'')+(r.address?', '+esc(r.address):'');
@@ -17793,7 +17812,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=615;
+var APP_BUILD=616;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
