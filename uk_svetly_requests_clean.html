@@ -526,7 +526,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .dview-h{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #dde3ea}
 .dview-h b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dview-b{overflow:auto;padding:12px;text-align:center;background:#f4f6f8;flex:1}
-.dview-b img{max-width:100%;max-height:68vh}
+.dview-b img{max-width:100%;max-height:68vh}.dzoomw{overflow:auto;flex:1;min-height:0}#dzoombar{display:flex;gap:6px;justify-content:center;padding:2px 0 8px;flex-wrap:wrap}.dviewbg.dviewbg-full{padding:0}.dviewbg.dviewbg-full .dview{max-width:100vw;max-height:100vh;width:100vw;height:100vh;border-radius:0} /* [v614] */
 .dview-f{display:flex;gap:8px;padding:10px 14px;border-top:1px solid #dde3ea;flex-wrap:wrap}
 .dview-load{color:#64748b;font-size:13px;padding:24px}
 #doc-modal{max-height:92vh;overflow-y:auto}
@@ -6511,6 +6511,20 @@ function docDocRowHtml(j,d,di){
   '<span class="when">'+fmt(d.t)+' · '+esc(d.who)+(d.path?' · на Диске':' · локально')+'</span></div>';
 }
 function docViewKeys(e){if(e.key==='Escape')docViewClose();}
+/* [v614] зум/поворот/перетаскивание в просмотре медиа */
+var DOC_Z={z:1,r:0,x:0,y:0};
+function docViewZoomApply(){var el=document.getElementById('dzoomimg');if(!el)return;el.style.transform='translate('+DOC_Z.x+'px,'+DOC_Z.y+'px) rotate('+DOC_Z.r+'deg) scale('+DOC_Z.z+')';el.style.cursor=(DOC_Z.z>1?'grab':'zoom-in');}
+function docViewZoom(d){DOC_Z.z=Math.min(8,Math.max(0.4,DOC_Z.z*(d>0?1.25:0.8)));docViewZoomApply();}
+function docViewZoomReset(){DOC_Z={z:1,r:0,x:0,y:0};docViewZoomApply();}
+function docViewZoomFit(){var w=document.getElementById('dzoomw'),el=document.getElementById('dzoomimg');if(!w||!el)return;DOC_Z={z:Math.min(8,(w.clientWidth-8)/(el.naturalWidth||1)),r:0,x:0,y:0};docViewZoomApply();}
+function docViewZoomFull(){var b=document.getElementById('dviewbg');if(!b)return;b.classList.toggle('dviewbg-full');var el=document.getElementById('dzoomimg');if(b.classList.contains('dviewbg-full'))docViewZoomFit();else docViewZoomReset();}
+function docViewZoomRot(){DOC_Z.r=(DOC_Z.r+90)%360;docViewZoomApply();}
+function docViewZoomWire(){try{var zw=document.getElementById('dzoomw');if(!zw)return;DOC_Z={z:1,r:0,x:0,y:0};
+ zw.addEventListener('wheel',function(e){e.preventDefault();docViewZoom(e.deltaY<0?1:-1);},{passive:false});
+ if(!window.__dzoomWired){window.__dzoomWired=1;var drag=null;
+  window.addEventListener('mousemove',function(e){if(!drag)return;DOC_Z.x=e.clientX-drag.x;DOC_Z.y=e.clientY-drag.y;docViewZoomApply();});
+  window.addEventListener('mouseup',function(){drag=null;});}
+ zw.addEventListener('mousedown',function(e){if(DOC_Z.z<=1)return;drag={x:e.clientX-DOC_Z.x,y:e.clientY-DOC_Z.y};});}catch(e){}}
 function docViewClose(){var b=document.getElementById('dviewbg');if(b)b.parentNode.removeChild(b);
  try{document.removeEventListener('keydown',docViewKeys);}catch(e){}}
 function docPrintUrl(url,name){var w=window.open('','_blank');if(!w){alert('Разрешите всплывающие окна — иначе печать не открыть.');return;}
@@ -6534,11 +6548,11 @@ function docViewShow(id,di,url,name){
     (canDel?'<button class="btn s" onclick="docViewClose();docDelDoc(\''+id+'\',\''+di+'\')">🗑 Удалить</button>':'')+
     '<button class="btn s p" onclick="docPrintUrl(window.__docviewUrl,window.__docviewName)">🖨 Печать</button>'+
     '<button class="btn s" onclick="docViewClose()">Закрыть</button></div>'+
-    '<div class="dview-b" onclick="docViewClose()"><img src="'+url+'"></div>'+
+    '<!-- [v614] просмотр с зумом -->'+'<div class="dview-b"><div id="dzoombar">'+'<button class="btn s" onclick="docViewZoom(-1)">🔍 −</button>'+'<button class="btn s" onclick="docViewZoom(1)">🔍 +</button>'+'<button class="btn s" onclick="docViewZoomReset()">1:1</button>'+'<button class="btn s" onclick="docViewZoomFit()">⛶ По ширине</button>'+'<button class="btn s" onclick="docViewZoomRot()">⟲ Повернуть</button>'+'<button class="btn s p" onclick="docViewZoomFull()">⛶ Во весь экран</button>'+'</div><div id="dzoomw" class="dzoomw"><img id="dzoomimg" src="'+url+'"></div></div>'+
     '<div class="dview-cmt"><div class="dview-cmtfeed" id="dfc-feed">'+(ch||'<div class="dmuted" style="padding:6px 2px">Комментариев к файлу нет.</div>')+'</div>'+
     (docCanEditJob()?'<div class="dc-comp"><input id="dfc-inp" placeholder="комментарий к файлу…" onkeydown="if(event.key===\'Enter\'){docFileComment(\''+id+'\',\''+di+'\');event.preventDefault();}"><button class="btn s p" onclick="docFileComment(\''+id+'\',\''+di+'\')">➤</button></div>':'')+'</div></div>';
   document.body.appendChild(bg);
-  var fb=document.getElementById('dfc-feed');if(fb)fb.scrollTop=fb.scrollHeight;
+  var fb=document.getElementById('dfc-feed');if(fb)fb.scrollTop=fb.scrollHeight;docViewZoomWire(); /* [v614] */
   window.__docviewUrl=url;window.__docviewName=name||'Документ';
   try{document.addEventListener('keydown',docViewKeys);}catch(e){}}
 function docFileComment(id,di){
@@ -17779,7 +17793,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=613;
+var APP_BUILD=614;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
