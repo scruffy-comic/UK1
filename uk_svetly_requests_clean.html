@@ -4370,15 +4370,10 @@ function vsMain(kind){
   var qs=vsQuarters(arr).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
   var title=kind==='vdpo'?'ВДПО — вентканалы и дымоходы':'Пломбировка водяных счётчиков';
   var sel=UI['vs'+kind]||qs[0]||'';
-  if(qs.length&&String(sel)!==''&&qs.indexOf(String(sel))<0){sel=qs[0];UI['vs'+kind]=sel;}
-  if(!qs.length)sel='';
   var agg=vsAgg(arr,sel);
   var aggAll=vsAgg(arr,null);
   var apsN=0;(A||[]).forEach(function(a){if(!a.deleted)apsN++;});
   var h='';
-  if(!live(arr).length){
-    h+='<div class="card" style="border-color:#c07d18"><b>Записи '+(kind==='vdpo'?'ВДПО':'Пломбировки')+' на этом устройстве не загружены.</b><p class="muted" style="margin:6px 0 0">База на Диске цела — нажмите «⇅ Синк» вверху или обновите страницу. Если это чистая сборка без токена, база подтянется после вписания токена или публичной ссылки в «Экспорт / Настройки».</p></div>';
-  }
   if(!apsN){
     if(S.settings.token){
       h+='<div class="card" style="border-color:#c07d18"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b>Квартиры ещё не загружены на этом компьютере.</b><button class="btn s" onclick="pullAps(false)">⬇ Загрузить с Диска</button></div><p class="muted" style="margin:6px 0 0">Обходы и отметки подтягиваются автоматически при открытии приложения — если счётчики остались на нуле, нажмите кнопку или проверьте «Экспорт / Настройки».</p></div>';
@@ -4523,7 +4518,7 @@ if(ch)saveAps();})();
 })();
 function saveAps(){try{localStorage.setItem(APS_KEY,JSON.stringify(A));}catch(e){}}
 var apsTimer=null;
-function apsCommit(){saveAps();clearTimeout(apsTimer);apsTimer=setTimeout(pushAps,4000);}
+function apsCommit(){saveAps();clearTimeout(apsTimer);apsTimer=setTimeout(pushAps,1500);}
 function hkey(h){h=String(h||'');var m=h.match(/^(\d+)-(\d+)([А-ЯЁ])?$/);if(m)return parseInt(m[1],10)*10000000+parseInt(m[2],10)*1000+(m[3]?500:0);m=h.match(/^(\d+)([А-ЯЁ])?$/);if(m)return parseInt(m[1],10)*10000000+(m[2]?500:0);var out=[];h.replace(/\d+|[^-\d]/g,function(p){if(/^\d+$/.test(p))out.push('n'+('00000000'+p).slice(-8));else out.push('s'+p);});return out.join('');}
 function mapHouse(h){return String(h||'').replace(/(\d)А(\d)/g,'$1-$2');}
 function apsApartKey(v){var m=String(v||'').match(/^(\d+)(.*)$/);return m?[parseInt(m[1],10),m[2]]:[1e9,String(v||'')];}
@@ -5209,7 +5204,7 @@ function apsSyncUp(silent){
 function pushAps(){
   if(!S.settings.token)return;
   if(!A.length)return;
-  pullAps(true).then(function(){
+  pullAps(true).catch(function(e){console.warn('квартиры пулл: '+e.message);}).then(function(){
     return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(j){return fetch(j.href,{method:'PUT',body:JSON.stringify({v:1,aps:A})}).then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);});});
@@ -17720,7 +17715,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=598;
+var APP_BUILD=599;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -17771,6 +17766,7 @@ render();
 geoAutoSend();
 syncPill((S.settings.token||S.settings.publicLink)?'busy':'','',(S.settings.token||S.settings.publicLink)?'⏳ синхронизация…':'офлайн — синк не настроен');
 qInit();setInterval(qTick,4000);document.addEventListener('visibilitychange',function(){if(!document.hidden)qTick();});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&S.settings.token&&A.length){try{pushAps();}catch(e){}}});
 window.__app_ok=true;
 
 /* ================= ВКЛАДКА «ПОКАЗАНИЯ ЭЭ» (v252) ================= */
