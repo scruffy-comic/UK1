@@ -206,9 +206,11 @@
   .lc-fold:active{background:var(--panel2);}
   .lc-due{margin-left:2px;}
   .lc-fdesc{font-weight:700;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;word-break:break-word;min-width:0;}
-  .lc-cols{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:7px;}
-  .lc-col{flex:1 1 140px;min-width:120px;}
-  .lc-maincol{flex:1.6 1 180px;}
+  .lc-cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:start;margin-top:7px;} /* [v606] фикс. колонки: Заявитель/Исполнители/Наблюдатели всегда на одной вертикали */
+  .lc-col{min-width:0;}
+  .lc-maincol{min-width:0;}
+  @media (max-width:900px){.lc-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}.lc-maincol{grid-column:1/-1;}}
+  @media (max-width:560px){.lc-cols{grid-template-columns:minmax(0,1fr);}.lc-maincol{grid-column:auto;}}
   
   .lc-sub{margin-left:14px;}
   .lcard.lc-new{background:linear-gradient(90deg,rgba(240,176,70,.16),rgba(240,176,70,.04));box-shadow:inset 3px 0 0 #f0b046,0 1px 3px rgba(0,0,0,.2);}
@@ -10197,7 +10199,7 @@ function rowCardHtml(r,cp){
             '<div class="lc-col">'+
         '<div class="muted" style="font-size:11.5px;margin-bottom:2px">Заявитель</div>'+
         (r.name?'<div style="font-size:12.5px">'+esc(r.name)+'</div>':'<div class="muted" style="font-size:12.5px">—</div>')+
-        (r.phone?'<div style="font-size:12.5px">'+esc(r.phone)+'</div>':'')+
+        '<div style="font-size:12.5px">'+(r.phone?esc(r.phone):'<span class="muted">—</span>')+'</div>'+
         (r.createdBy?'<div class="muted" style="font-size:11.5px;margin-top:3px">Поставил: '+esc(r.createdBy)+'</div>':'')+
       '</div>'+'<div class="lc-col">'+
         '<div class="muted" style="font-size:11.5px;margin-bottom:2px">Исполнители</div>'+
@@ -17775,7 +17777,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=605;
+var APP_BUILD=606;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
