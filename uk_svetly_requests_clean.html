@@ -3841,7 +3841,7 @@ function hdrUpdate(){
   var hh=document.querySelector('header');
   if(!hh)return;
   var mob=false;try{mob=window.matchMedia('(max-width:760px)').matches;}catch(e0){}
-  var full=mob&&!!isWorkerOnly();
+  var full=mob; /* [01.12] пока: на телефонах шапка с меню всегда закреплена сверху */
   hh.classList.toggle('hdr-full',full);
   document.body.classList.toggle('hdr-full-body',full);
 }
@@ -16524,7 +16524,7 @@ function vArch(){
   }).join('');
   var q=(UI.archQ||'').toLowerCase();
   var stmtOnly=(UI.archStmt||false);
-  var all=live(S.requests).concat(S.requests.filter(function(r){return r.deleted;})).filter(function(r,i,ar){return ar.indexOf(r)===i;});
+  var all=live(S.requests);
   if(stmtOnly)all=all.filter(function(r){return r.src==='statement';});
   if(UI.archM)all=all.filter(function(r){var d=new Date(r.createdAt);return (d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2))===UI.archM;});
   if(q){
@@ -17715,7 +17715,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=599;
+var APP_BUILD=601;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
