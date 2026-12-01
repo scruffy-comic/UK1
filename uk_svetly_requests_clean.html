@@ -4239,7 +4239,7 @@ function sealsPrint(allQ){
         var have={};l.forEach(function(a){have[String(a.apart).toUpperCase()]=1;});
         for(var i=1;i<=x.total;i++)if(!have[String(i)])l.push({apart:i,done:0});
       }
-      var cells='',c=0,per=11; /* [v611] таблица: все ячейки ряда строго на одной строке */
+      var cells='',c=0,per=12; /* [v611→v612] 12 ячеек в ряду — дом с 12 кв. всегда одной строкой */
       l.forEach(function(a,idx){
         var st=String(a.st||'');if(!st&&a.done)st='g';
         if(st)c++;
@@ -17779,7 +17779,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=611;
+var APP_BUILD=612;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
