@@ -16577,7 +16577,7 @@ function refreshRows(){
 UI.archQ='';UI.archM='';UI.archStmt=false;
 function vArch(){
   var months={};
-  live(S.requests).forEach(function(r){var d=new Date(r.createdAt);var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);months[k]=1;});
+  S.requests.filter(Boolean).forEach(function(r){var d=new Date(r.createdAt);var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);months[k]=1;});
   var MON_RU=['','январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
   var mOpts=Object.keys(months).sort().reverse().map(function(k){
     var parts=k.split('-');var nm=MON_RU[parseInt(parts[1],10)]||parts[1];
@@ -16586,7 +16586,7 @@ function vArch(){
   }).join('');
   var q=(UI.archQ||'').toLowerCase();
   var stmtOnly=(UI.archStmt||false);
-  var all=live(S.requests);
+  var all=S.requests.filter(Boolean); /* [v608] удалённые снова в архиве — с бейджем «удалена» */
   if(stmtOnly)all=all.filter(function(r){return r.src==='statement';});
   if(UI.archM)all=all.filter(function(r){var d=new Date(r.createdAt);return (d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2))===UI.archM;});
   if(q){
@@ -17777,7 +17777,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=607;
+var APP_BUILD=608;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
