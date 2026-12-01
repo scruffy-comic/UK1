@@ -4859,7 +4859,7 @@ function apsCellSet(kind,apid,st,q,house,btn){
     delete a.st;a.done=0;a.date='';
   }
   a.updatedAt=now().getTime();
-  saveAps();syncPctAll();save();commit();
+  syncPctAll();save();commit();apsCommit(); /* [v602] отметка сразу уходит на Диск (квартиры.json), а не только в localStorage */
   apsCellClose();
   if(APS_M){
     APS_M.__dirty=true;
@@ -17715,7 +17715,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=601;
+var APP_BUILD=602;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
