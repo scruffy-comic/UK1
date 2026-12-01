@@ -4239,15 +4239,17 @@ function sealsPrint(allQ){
         var have={};l.forEach(function(a){have[String(a.apart).toUpperCase()]=1;});
         for(var i=1;i<=x.total;i++)if(!have[String(i)])l.push({apart:i,done:0});
       }
-      var cells='',c=0;
-      l.forEach(function(a){
+      var cells='',c=0,per=11; /* [v611] таблица: все ячейки ряда строго на одной строке */
+      l.forEach(function(a,idx){
         var st=String(a.st||'');if(!st&&a.done)st='g';
         if(st)c++;
-        cells+=st==='r'?'<div class="c excl">!</div>':'<div class="c'+(st?' '+st:'')+'">'+esc(String(a.apart))+'</div>';
+        var cell=(st==='r')?'<td class="excl">!</td>':'<td class="'+(st||'')+'">'+esc(String(a.apart))+'</td>';
+        cells+=(idx%per===0)?((idx?'</tr><tr>':'<tr>')+cell):(cell);
       });
+      if(cells)cells+='</tr>';
       qT+=l.length;qC+=c;tot.t+=l.length;tot.c+=c;
       var pct=l.length?Math.round(c/l.length*1000)/10:0;
-      homes+='<div class="phouse"><div class="ph"><b>'+esc(x.house)+'</b><span>'+(x.total?(l.length+' кв · '+c+' · '+pct+'%'):'кол-во не задано')+'</span></div>'+(cells?'<div class="g">'+cells+'</div>':'')+'</div>';
+      homes+='<div class="phouse"><div class="ph"><b>'+esc(x.house)+'</b><span>'+(x.total?(l.length+' кв · '+c+' · '+pct+'%'):'кол-во не задано')+'</span></div>'+(cells?'<table class="gt">'+cells+'</table>':'')+'</div>';
     });
     var qp=qT?Math.round(qC/qT*1000)/10:0;
     secs+='<h2>Квартал '+esc(pvQName(q))+' — '+hs.length+' дом. · '+qT+' кв. · опломб. '+qC+' ('+qp+'%)</h2><div class="pcols">'+homes+'</div>';
@@ -4261,7 +4263,7 @@ function sealsPrint(allQ){
     +'.pcols{column-count:3;column-gap:12px}'
     +'.phouse{break-inside:avoid;page-break-inside:avoid;margin:0 0 4px;border:1px solid #888;padding:2px 4px;border-radius:3px}'
     +'.ph{display:flex;justify-content:space-between;gap:6px;font-size:9.5px}'
-    +'.g{display:grid;grid-template-columns:repeat(auto-fill,19px);gap:2px;margin-top:2px}' /* [v609] сетка вместо flex — ряды не гуляют при печати */
+    +'.gt{border-collapse:collapse;margin-top:2px}'+'.gt td{width:19px;height:15px;border:1px solid #555;text-align:center;font-size:8px;padding:0;vertical-align:middle;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+'.gt td.g{background:#d9d9d9;border-color:#333;color:#000}'+'.gt td.y{background:#808080;border-color:#000;color:#fff}'+'.gt td.excl{font-weight:700;border-color:#000;color:#000}' /* [v609] сетка вместо flex — ряды не гуляют при печати */
     +'.c{width:19px;height:15px;border:1px solid #555;background:#fff;font-size:8px;border-radius:2px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}' /* [v607] фикс. размер ячейки — ряды ровные */
     +'.c.g{background:#d9d9d9;border-color:#333;color:#000}'
     +'.c.y{background:#808080;border-color:#000;color:#fff}'
@@ -17777,7 +17779,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=610;
+var APP_BUILD=611;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
