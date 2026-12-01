@@ -4221,47 +4221,49 @@ function vsHouseGrid(kind,q,house){
   return '<div class="hgridmini">'+gh+'</div>';
 }
 function sealsPrint(allQ){
-  var arr=(S.seals||[]).filter(function(x){return x&&!x.deleted&&(x.total||0)>0;});
-  if(!arr.length){alert('Пломбировка пуста — печатать нечего.');return;}
-  var qs=[];arr.forEach(function(x){var q=String(x.q||'');if(qs.indexOf(q)<0)qs.push(q);});
+  var qs=[];
+  (S.houses||[]).forEach(function(h){if(!h||h.deleted)return;var q=String(h.quarter||'').trim();if(q&&/^\d+$/.test(q)&&qs.indexOf(q)<0)qs.push(q);});
   qs.sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
-  if(!allQ){var sel=String(UI['vsseals']||qs[0]||'');var qs2=qs.filter(function(q){return q===sel;});qs=qs2.length?qs2:qs;}
+  if(!allQ){var sel=String(UI['vsseals']||'');var q2=qs.filter(function(q){return q===sel;});if(q2.length)qs=q2;}
+  if(!qs.length){alert('Нет домов — печатать нечего.');return;}
   var tot={h:0,t:0,c:0};var secs='';
   qs.forEach(function(q){
-    var hs=arr.filter(function(x){return String(x.q)===String(q);}).sort(function(a,b){return hkey(a.house)<hkey(b.house)?-1:(hkey(a.house)>hkey(b.house)?1:0);});
+    var hs=vsAllHouses('seals',q);
     var qT=0,qC=0,homes='';
     hs.forEach(function(x){
-      var l=apsList('seals',x.q,x.house);
-      var have={};l.forEach(function(a){have[String(a.apart).toUpperCase()]=1;});
-      for(var i=1;i<=(x.total||0);i++)if(!have[String(i)])l.push({apart:i,done:0});
-      l.sort(function(a,b){var p=parseInt(String(a.apart),10)||0,pp=parseInt(String(b.apart),10)||0;return p-pp;});
+      tot.h++;
+      var l=x.total?apsList('seals',x.q,x.house):[];
+      if(x.total){
+        var have={};l.forEach(function(a){have[String(a.apart).toUpperCase()]=1;});
+        for(var i=1;i<=x.total;i++)if(!have[String(i)])l.push({apart:i,done:0});
+      }
       var cells='',c=0;
       l.forEach(function(a){
         var st=String(a.st||'');if(!st&&a.done)st='g';
         if(st)c++;
-        cells+='<div class="c'+(st?' '+st:'')+'">'+esc(String(a.apart))+'</div>';
+        cells+=st==='r'?'<div class="c excl">!</div>':'<div class="c'+(st?' '+st:'')+'">'+esc(String(a.apart))+'</div>';
       });
-      qT+=l.length;qC+=c;tot.h++;tot.t+=l.length;tot.c+=c;
+      qT+=l.length;qC+=c;tot.t+=l.length;tot.c+=c;
       var pct=l.length?Math.round(c/l.length*1000)/10:0;
-      homes+='<div class="phouse"><div class="ph"><b>'+esc(x.house)+'</b><span>'+l.length+' кв · '+c+' · '+pct+'%</span></div><div class="g">'+cells+'</div></div>';
+      homes+='<div class="phouse"><div class="ph"><b>'+esc(x.house)+'</b><span>'+(x.total?(l.length+' кв · '+c+' · '+pct+'%'):'кол-во не задано')+'</span></div>'+(cells?'<div class="g">'+cells+'</div>':'')+'</div>';
     });
     var qp=qT?Math.round(qC/qT*1000)/10:0;
     secs+='<h2>Квартал '+esc(pvQName(q))+' — '+hs.length+' дом. · '+qT+' кв. · опломб. '+qC+' ('+qp+'%)</h2><div class="pcols">'+homes+'</div>';
   });
   var gp=tot.t?Math.round(tot.c/tot.t*1000)/10:0;
-  var legend='<span class="lg"><span class="c"></span> не опломб.</span><span class="lg"><span class="c g"></span> плановая</span><span class="lg"><span class="c y"></span> по заявке</span><span class="lg"><span class="c r"></span> срыв</span>';
+  var legend='<span class="lg"><span class="c"></span> не опломб.</span><span class="lg"><span class="c g"></span> плановая (светло-серая)</span><span class="lg"><span class="c y"></span> по заявке (тёмно-серая)</span><span class="lg"><span class="c excl">!</span> срыв</span>';
   var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Пломбировка — печать</title><style>'
     +'body{font-family:Arial,Helvetica,sans-serif;font-size:9px;margin:8px;color:#111}'
     +'h1{font-size:14px;margin:0 0 2px}.sub{color:#555;font-size:9.5px;margin-bottom:6px}'
     +'h2{font-size:11px;margin:10px 0 4px;border-bottom:1px solid #999;padding-bottom:1px}'
-    +'.pcols{column-count:2;column-gap:12px}'
-    +'.phouse{break-inside:avoid;page-break-inside:avoid;margin:0 0 5px;border:1px solid #bbb;padding:2px 4px;border-radius:3px}'
+    +'.pcols{column-count:3;column-gap:12px}'
+    +'.phouse{break-inside:avoid;page-break-inside:avoid;margin:0 0 4px;border:1px solid #888;padding:2px 4px;border-radius:3px}'
     +'.ph{display:flex;justify-content:space-between;gap:6px;font-size:9.5px}'
     +'.g{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}'
-    +'.c{min-width:16px;padding:0 2px;height:14px;line-height:14px;border:1px solid #a5a5a5;background:#f2f2f2;text-align:center;font-size:8.5px;border-radius:2px}'
-    +'.c.g{background:#bfe6c8;border-color:#6fae84;color:#155c33}'
-    +'.c.y{background:#ffe9a8;border-color:#cfa94a;color:#7a5c00}'
-    +'.c.r{background:#ffc4c4;border-color:#d47171;color:#8b1a1a}'
+    +'.c{min-width:15px;padding:0 2px;height:14px;line-height:14px;border:1px solid #999;background:#fff;text-align:center;font-size:8.5px;border-radius:2px}'
+    +'.c.g{background:#d9d9d9;border-color:#666;color:#333}'
+    +'.c.y{background:#808080;border-color:#555;color:#fff}'
+    +'.c.excl{font-weight:700;font-size:11px;line-height:12px;border:2px solid #000;color:#000;background:#fff}'
     +'.lg{margin-right:10px;white-space:nowrap}.lg .c{display:inline-block;vertical-align:middle}'
     +'.tot{margin-top:8px;border-top:1.5px solid #333;padding-top:3px;font-size:10px}'
     +'</style></head><body>'
@@ -4444,7 +4446,7 @@ function vsMain(kind){
   '</div>'+
   '<div class="row" style="margin-top:10px">'+
     (S.settings.token?'<button class="btn s" style="margin-bottom:8px" onclick="apsSyncUp(false)" title="Объединить локальный список квартир с Диском и выгрузить">⬆ Квартиры на Диск</button>':'')+
-    (kind==='seals'?'<button class="btn s" style="margin-bottom:8px" onclick="sealsPrint(0)" title="Печатная форма: сетка квартир по каждому дому выбранного квартала">🖨 Печать квартала</button><button class="btn s" style="margin-bottom:8px" onclick="sealsPrint(1)" title="Все кварталы и все дома списка — компактно">🖨 Печать всего</button>':'')+
+    (kind==='seals'?'<button class="btn s" style="margin-bottom:8px" onclick="sealsPrint(0)" title="Сетка квартир по каждому дому выбранного квартала">🖨 Печать квартала</button><button class="btn s" style="margin-bottom:8px" onclick="sealsPrint(1)" title="Все кварталы и все дома списка — компактно">🖨 Печать всего</button>':'')+
     '<div class="stat"><div class="n">'+agg.houses+'</div><div class="t">домов</div></div>'+
     '<div class="stat"><div class="n">'+agg.total+'</div><div class="t">квартир</div></div>'+
     '<div class="stat"><div class="n">'+agg.checked+'</div><div class="t">'+(kind==='vdpo'?'обследовано':'пломб')+'</div></div>'+
@@ -17773,7 +17775,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=604;
+var APP_BUILD=605;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
