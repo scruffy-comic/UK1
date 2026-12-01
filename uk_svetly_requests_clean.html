@@ -4226,7 +4226,7 @@ function sealsPrint(allQ){
   var qs=[];
   (S.houses||[]).forEach(function(h){if(!h||h.deleted)return;var q=String(h.quarter||'').trim();if(q&&/^\d+$/.test(q)&&qs.indexOf(q)<0)qs.push(q);});
   qs.sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
-  if(!allQ){var sel=String(UI['vsseals']||'');var q2=qs.filter(function(q){return q===sel;});if(q2.length)qs=q2;}
+  if(!allQ){var sel=String(UI['vsseals']||''); /* [v613] если квартал не трогали, UI пуст — берём первый квартал списка пломбировки, как показывает селект */ if(!sel)sel=String((vsQuarters(S.seals||[]).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);})[0])||''); var q2=qs.filter(function(q){return q===sel;});if(q2.length)qs=q2;}
   if(!qs.length){alert('Нет домов — печатать нечего.');return;}
   var tot={h:0,t:0,c:0};var secs='';
   qs.forEach(function(q){
@@ -17779,7 +17779,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=612;
+var APP_BUILD=613;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
