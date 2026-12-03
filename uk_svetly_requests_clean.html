@@ -333,6 +333,8 @@
   #wind-list .wc{border:1px solid var(--line);border-radius:7px;min-height:27px;display:flex;align-items:center;justify-content:center;font-size:11.5px;cursor:pointer;background:var(--panel3);color:var(--mut)}
   #wind-list .wc.has{background:var(--cg);color:var(--cgt);font-weight:600;border-color:transparent}
   #wind-list .wc.warn{background:#e8a13c;color:#fff;font-weight:600;border-color:transparent}
+  .wtoast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--cg);color:var(--cgt);padding:9px 14px;border-radius:10px;font-size:13px;z-index:999;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .wtoast.bad{background:#c0392b;color:#fff}
   .wmode main{padding:14px 10px 60px;}
   .wmode .card{padding:14px;}
   .wmode h2{font-size:20px;}
@@ -8369,11 +8371,18 @@ function wIndSet(ls,val){
   save();commit();render();
 }
 function wBotPath(m){return 'disk:/УК/показания_воды/инд_'+m+'.json';}
+function wToast(txt, bad){
+  var el=document.getElementById('w-toast');
+  if(!el){el=document.createElement('div');el.id='w-toast';document.body.appendChild(el);}
+  el.textContent=txt; el.className='wtoast'+(bad?' bad':'');
+  clearTimeout(wToast._t);
+  wToast._t=setTimeout(function(){el.style.display='none';},4200);
+}
 function wBotPull(silent){
-  if(!S.settings.token)return silent?0:(syncMsg('Нужен токен в Настройках'),0);
+  if(!S.settings.token){if(!silent){wToast('Нужен токен в Настройках — синхронизация не настроена', true);alert('Вода · «С бота»: в Настройках не заполнен токен Диска — приложение не может читать журнал бота.');}return 0;}
   var m=UI.wiM||ym();
   return fRetry(API+'/resources/download?path='+encodeURIComponent(wBotPath(m)),{headers:authH()}).then(function(r){
-    if(r.status===404){if(!silent)syncMsg('Журнал бота за месяц пуст (нет передач)');return 0;}
+    if(r.status===404){if(!silent)wToast('Журнал бота за месяц пуст (нет передач)');return 0;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){
@@ -8387,11 +8396,17 @@ function wBotPull(silent){
       if(!cur||(e.ts||0)>(cur.t||0)){S.wind.months[m][ls]={v:parseFloat(e.v),t:e.ts,who:e.name||'житель',via:'bot',uid:e.uid};added++;}
     }
     if((j.ver||0)>=(S.wind.botVer||0))S.wind.botVer=j.ver||0;
-    if(added){save();commit();if(!silent)syncMsg('С бота получено показаний: '+added+' (записей в журнале: '+total+')');}
-    else if(!silent)syncMsg(total?('С бота новых нет — в журнале записей: '+total+', все уже есть в приложении'):'Журнал бота пуст за этот месяц');
+    if(added){save();commit();wToast('С бота получено показаний: '+added+' (записей в журнале: '+total+')');}
+    else if(!silent)wToast(total?('С бота новых нет — в журнале записей: '+total+', все уже есть в приложении'):'Журнал бота пуст за этот месяц');
     if(UI.tab==='water'&&UI.wMode==='ind')render();
     return added;
-  }).catch(function(e){if(!silent)syncMsg('⚠ бот: '+String(e.message||e).slice(0,120));return 0;});
+  }).catch(function(e){
+    if(!silent){
+      wToast('⚠ бот: '+String(e.message||e).slice(0,120), true);
+      alert('Вода · «С бота»: ошибка.\n'+String(e.message||e)+'\n\nТокен: '+(S.settings.token?('есть, '+String(S.settings.token).length+' симв.'):'НЕТ')+'\nМесяц: '+m+'\nПуть: '+wBotPath(m));
+    }
+    return 0;
+  });
 }
 function u8ToDataUrl(u8){
   var s='',chunks=[];
@@ -18431,7 +18446,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=645;
+var APP_BUILD=646;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
