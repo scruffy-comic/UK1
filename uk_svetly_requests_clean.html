@@ -323,16 +323,16 @@
   .wmode .tabs button{font-size:16px;padding:11px 16px;}  .wseg{display:inline-flex;border:1px solid var(--panel3);border-radius:999px;overflow:hidden;margin:4px 0 8px}
   .wseg button{border:none;background:transparent;color:var(--mut);padding:7px 16px;font-size:14px;cursor:pointer}
   .wseg button.cur{background:var(--cg);color:var(--cgt);font-weight:600}
-  #wind-list .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
-  #wind-list .wsec{margin-bottom:14px}
-  #wind-list .wsech{font-weight:700;font-size:14px;margin:2px 0 6px;display:flex;align-items:center;gap:8px}
+  #wind-list .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px}
+  #wind-list .wsec{margin-bottom:10px}
+  #wind-list .wsech{font-weight:700;font-size:14px;margin:2px 0 5px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
   #wind-list .whcnt{font-weight:400;font-size:12px;color:var(--mut)}
-  #wind-list .wcell{border:1px solid var(--line);border-radius:10px;padding:5px 7px;display:flex;flex-direction:column;gap:4px}
-  #wind-list .wcellh{display:flex;justify-content:space-between;align-items:center}
-  #wind-list .wckv{font-size:12.5px;font-weight:600}
-  #wind-list .wmini{font-size:10.5px;color:var(--mut);min-height:12px;line-height:1.25}
-  #wind-list .wcell input{width:100%;text-align:right;font-size:13px;padding:2px 5px}
-  #wind-list .wpill{min-width:22px;text-align:center;padding:2px 5px;font-size:12px}
+  #wind-list .wharr{font-size:11px;color:var(--mut);margin-left:2px}
+  #wind-list .wsec.closed .wgrid{display:none}
+  #wind-list .wsec.closed .wharr{transform:rotate(-90deg)}
+  #wind-list .wc{border:1px solid var(--line);border-radius:7px;min-height:27px;display:flex;align-items:center;justify-content:center;font-size:11.5px;cursor:pointer;background:var(--panel3);color:var(--mut)}
+  #wind-list .wc.has{background:var(--cg);color:var(--cgt);font-weight:600;border-color:transparent}
+  #wind-list .wc.warn{background:#e8a13c;color:#fff;font-weight:600;border-color:transparent}
   .wmode main{padding:14px 10px 60px;}
   .wmode .card{padding:14px;}
   .wmode h2{font-size:20px;}
@@ -8287,19 +8287,20 @@ function vWind(){
       var e=wiEntry(r.ls,m);
       if(e)p2++;
       var prev=wiPrevFor(r.ls,m);
-      var pc,pt;
-      if(!e){pc='none';pt='—';}
-      else if(prev!=null&&prev!==''&&wNum(e.v)<wNum(prev)-1e-9){pc='part';pt='⚠';}
-      else if(prev!=null&&prev!==''&&wNum(e.v)===wNum(prev)){pc='red';pt='=';}
-      else {pc='ok';pt='✓';}
+      var cls='wc';
+      if(!e)cls+=' none';
+      else{
+        var pn=(prev!=null&&prev!=='')?wNum(prev):null;
+        var vn=wNum(e.v);
+        if(pn!=null&&vn<pn-1e-9)cls+=' warn';
+        else cls+=' has';
+      }
       var info=(r.h+' '+r.kv+' '+r.ls).toLowerCase();
-      var sub=e?(' '+(e.via==='bot'?'🤖':'✍')+' '+wTs(e.t)):'';
-      return '<div class="wcell" data-wls="'+esc(r.ls)+'" data-info="'+esc(info)+'" title="ЛС '+esc(r.ls)+' · зав. № '+esc(r.sn||'')+' · прош. '+(prev===''||prev==null?'—':wFmtV(prev))+'">'+
-        '<div class="wcellh"><span class="wckv">'+esc(r.kv)+'</span><span class="wpill '+pc+'" title="'+esc(pt==='⚠'?'меньше прошлого':(pt==='='?'= прошлому':''))+'">'+pt+'</span></div>'+
-        '<input id="wi-in-'+esc(r.ls)+'" inputmode="decimal" value="'+(e?esc(String(e.v).replace('.',',')):'')+'" placeholder="—">'+
-        '<div class="wmini">'+sub+'</div></div>';
+      var tip=e?((e.who||'житель')+' · '+(e.via==='bot'?'🤖 бот':'✍ вручную')+' · '+wTs(e.t)+' · показание '+wFmtV(e.v)):'нет передачи';
+      tip+='\nЛС '+r.ls+' · зав. № '+(r.sn||'—')+(prev!=null&&prev!==''?(' · прош. '+wFmtV(prev)):'');
+      return '<div class="'+cls+'" data-wls="'+esc(r.ls)+'" data-info="'+esc(info)+'" title="'+esc(tip)+'">'+esc(r.kv)+'</div>';
     }).join('');
-    return '<div class="wsec"><div class="wsech">🏠 Дом '+esc(h)+' <span class="whcnt">'+p2+' из '+rs.length+'</span></div><div class="wgrid">'+cells+'</div></div>';
+    return '<div class="wsec"><div class="wsech">🏠 Дом '+esc(h)+' <span class="whcnt">'+p2+' из '+rs.length+'</span><span class="wharr">▾</span></div><div class="wgrid">'+cells+'</div></div>';
   }).join('');
   return html+'<div class="card" id="wind-list">'+body+'</div>';
 }
@@ -8333,6 +8334,8 @@ function bindWind(){
   var mm=app2.querySelector('#wi-m');if(mm)mm.onchange=function(){UI.wiM=this.value;UI.wiLS=null;render();};
   var rows=app2.querySelectorAll('[data-wls]');
   for(var j=0;j<rows.length;j++){(function(el){el.onclick=function(ev){if(ev.target&&ev.target.tagName==='INPUT')return;UI.wiLS=el.getAttribute('data-wls');render();};})(rows[j]);}
+  var secs=app2.querySelectorAll('.wsec .wsech');
+  for(var c=0;c<secs.length;c++){(function(el){el.onclick=function(){el.parentNode.classList.toggle('closed');};})(secs[c]);}
   var ins=app2.querySelectorAll('input[id^="wi-in-"]');
   for(var w=0;w<ins.length;w++){(function(el){var ls=el.id.substring(6);el.onchange=function(){wIndSet(ls,this.value);};el.onkeydown=function(ev){if(ev.key==='Enter')this.blur();};})(ins[w]);}
   var fl=app2.querySelector('#wi-s');if(fl)fl.oninput=function(){wIndFilter(this.value);};
@@ -18428,7 +18431,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=644;
+var APP_BUILD=645;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
