@@ -320,7 +320,9 @@
   .mini{font-size:12px;color:#8b98ab;}
   .chev{color:#5a6472;font-size:20px;}
   .wcm{width:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--panel3);border-radius:10px;font-size:14px;outline:none;background:var(--panel);color:var(--txt);}
-  .wmode .tabs button{font-size:16px;padding:11px 16px;}
+  .wmode .tabs button{font-size:16px;padding:11px 16px;}  .wseg{display:inline-flex;border:1px solid var(--panel3);border-radius:999px;overflow:hidden;margin:4px 0 8px}
+  .wseg button{border:none;background:transparent;color:var(--mut);padding:7px 16px;font-size:14px;cursor:pointer}
+  .wseg button.cur{background:var(--cg);color:var(--cgt);font-weight:600}
   .wmode main{padding:14px 10px 60px;}
   .wmode .card{padding:14px;}
   .wmode h2{font-size:20px;}
@@ -3643,6 +3645,7 @@ function norm(){
   });
   WATER_SEED.forEach(function(w){
     if(!S.water.some(function(x){return x.q===w.q&&x.house===w.house&&!x.deleted;}))S.water.push({id:'w|'+w.q+'|'+w.house,q:w.q,house:w.house,entr:w.entr,addr:w.q==='Школьная 22'||w.q==='Дорожная 23'?'ул. '+w.q+' д. '+w.house:('квартал '+w.q+' д. '+w.house),main:[],byp:[],m:[{main:[],byp:[]}],updatedAt:0,deleted:false});
+  windEnsure();
   });
   function houseRefCount(){var cnt={};['requests','owners','debtors','transfers','staff','docs','drafts','sealPend'].forEach(function(n){(S[n]||[]).forEach(function(o){if(o&&o.houseId){cnt[o.houseId]=(cnt[o.houseId]||0)+1;}});});return cnt;}
   (function dedupHouses(){
@@ -3859,7 +3862,7 @@ function render(){
   if(UI.tab==='new'){nCatAuto();newDupCheck();nfMapInit();}
   if(UI.tab==='owners')ownerSearch();
   if((UI.tab==='vdpo'||UI.tab==='seals')&&S.settings.token&&!live(A).length&&now().getTime()-APS_LAST_TRY>60000){APS_LAST_TRY=now().getTime();pullAps(true);}
-  if(UI.tab==='water')bindWater();
+  if(UI.tab==='water'){if(UI.wMode==='ind'){bindWind();if(now().getTime()-(S._botPullTs||0)>60000){S._botPullTs=now().getTime();wBotPull(true);}}else bindWater();}
   if(UI.tab==='bot')botInit(UI.botData?true:false);
   var bs=app.querySelector('#botsplit');
   if(bs)bs.onmousedown=function(ev){
@@ -7649,6 +7652,265 @@ function vDocs(){
 }
 function vVdpo(){return vsMain('vdpo');}
 function vSeals(){return vsMain('seals');}
+!function(e){if("object"==typeof exports&&"undefined"!=typeof module)module.exports=e();else if("function"==typeof define&&define.amd)define([],e);else{("undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:this).pako=e()}}(function(){return function r(o,s,f){function l(t,e){if(!s[t]){if(!o[t]){var i="function"==typeof require&&require;if(!e&&i)return i(t,!0);if(d)return d(t,!0);var n=new Error("Cannot find module '"+t+"'");throw n.code="MODULE_NOT_FOUND",n}var a=s[t]={exports:{}};o[t][0].call(a.exports,function(e){return l(o[t][1][e]||e)},a,a.exports,r,o,s,f)}return s[t].exports}for(var d="function"==typeof require&&require,e=0;e<f.length;e++)l(f[e]);return l}({1:[function(e,t,i){"use strict";var n="undefined"!=typeof Uint8Array&&"undefined"!=typeof Uint16Array&&"undefined"!=typeof Int32Array;i.assign=function(e){for(var t,i,n=Array.prototype.slice.call(arguments,1);n.length;){var a=n.shift();if(a){if("object"!=typeof a)throw new TypeError(a+"must be non-object");for(var r in a)t=a,i=r,Object.prototype.hasOwnProperty.call(t,i)&&(e[r]=a[r])}}return e},i.shrinkBuf=function(e,t){return e.length===t?e:e.subarray?e.subarray(0,t):(e.length=t,e)};var a={arraySet:function(e,t,i,n,a){if(t.subarray&&e.subarray)e.set(t.subarray(i,i+n),a);else for(var r=0;r<n;r++)e[a+r]=t[i+r]},flattenChunks:function(e){var t,i,n,a,r,o;for(t=n=0,i=e.length;t<i;t++)n+=e[t].length;for(o=new Uint8Array(n),t=a=0,i=e.length;t<i;t++)r=e[t],o.set(r,a),a+=r.length;return o}},r={arraySet:function(e,t,i,n,a){for(var r=0;r<n;r++)e[a+r]=t[i+r]},flattenChunks:function(e){return[].concat.apply([],e)}};i.setTyped=function(e){e?(i.Buf8=Uint8Array,i.Buf16=Uint16Array,i.Buf32=Int32Array,i.assign(i,a)):(i.Buf8=Array,i.Buf16=Array,i.Buf32=Array,i.assign(i,r))},i.setTyped(n)},{}],2:[function(e,t,i){"use strict";var f=e("./common"),a=!0,r=!0;try{String.fromCharCode.apply(null,[0])}catch(e){a=!1}try{String.fromCharCode.apply(null,new Uint8Array(1))}catch(e){r=!1}for(var l=new f.Buf8(256),n=0;n<256;n++)l[n]=252<=n?6:248<=n?5:240<=n?4:224<=n?3:192<=n?2:1;function d(e,t){if(t<65534&&(e.subarray&&r||!e.subarray&&a))return String.fromCharCode.apply(null,f.shrinkBuf(e,t));for(var i="",n=0;n<t;n++)i+=String.fromCharCode(e[n]);return i}l[254]=l[254]=1,i.string2buf=function(e){var t,i,n,a,r,o=e.length,s=0;for(a=0;a<o;a++)55296==(64512&(i=e.charCodeAt(a)))&&a+1<o&&56320==(64512&(n=e.charCodeAt(a+1)))&&(i=65536+(i-55296<<10)+(n-56320),a++),s+=i<128?1:i<2048?2:i<65536?3:4;for(t=new f.Buf8(s),a=r=0;r<s;a++)55296==(64512&(i=e.charCodeAt(a)))&&a+1<o&&56320==(64512&(n=e.charCodeAt(a+1)))&&(i=65536+(i-55296<<10)+(n-56320),a++),i<128?t[r++]=i:(i<2048?t[r++]=192|i>>>6:(i<65536?t[r++]=224|i>>>12:(t[r++]=240|i>>>18,t[r++]=128|i>>>12&63),t[r++]=128|i>>>6&63),t[r++]=128|63&i);return t},i.buf2binstring=function(e){return d(e,e.length)},i.binstring2buf=function(e){for(var t=new f.Buf8(e.length),i=0,n=t.length;i<n;i++)t[i]=e.charCodeAt(i);return t},i.buf2string=function(e,t){var i,n,a,r,o=t||e.length,s=new Array(2*o);for(i=n=0;i<o;)if((a=e[i++])<128)s[n++]=a;else if(4<(r=l[a]))s[n++]=65533,i+=r-1;else{for(a&=2===r?31:3===r?15:7;1<r&&i<o;)a=a<<6|63&e[i++],r--;1<r?s[n++]=65533:a<65536?s[n++]=a:(a-=65536,s[n++]=55296|a>>10&1023,s[n++]=56320|1023&a)}return d(s,n)},i.utf8border=function(e,t){var i;for((t=t||e.length)>e.length&&(t=e.length),i=t-1;0<=i&&128==(192&e[i]);)i--;return i<0?t:0===i?t:i+l[e[i]]>t?i:t}},{"./common":1}],3:[function(e,t,i){"use strict";t.exports=function(e,t,i,n){for(var a=65535&e|0,r=e>>>16&65535|0,o=0;0!==i;){for(i-=o=2e3<i?2e3:i;r=r+(a=a+t[n++]|0)|0,--o;);a%=65521,r%=65521}return a|r<<16|0}},{}],4:[function(e,t,i){"use strict";t.exports={Z_NO_FLUSH:0,Z_PARTIAL_FLUSH:1,Z_SYNC_FLUSH:2,Z_FULL_FLUSH:3,Z_FINISH:4,Z_BLOCK:5,Z_TREES:6,Z_OK:0,Z_STREAM_END:1,Z_NEED_DICT:2,Z_ERRNO:-1,Z_STREAM_ERROR:-2,Z_DATA_ERROR:-3,Z_BUF_ERROR:-5,Z_NO_COMPRESSION:0,Z_BEST_SPEED:1,Z_BEST_COMPRESSION:9,Z_DEFAULT_COMPRESSION:-1,Z_FILTERED:1,Z_HUFFMAN_ONLY:2,Z_RLE:3,Z_FIXED:4,Z_DEFAULT_STRATEGY:0,Z_BINARY:0,Z_TEXT:1,Z_UNKNOWN:2,Z_DEFLATED:8}},{}],5:[function(e,t,i){"use strict";var s=function(){for(var e,t=[],i=0;i<256;i++){e=i;for(var n=0;n<8;n++)e=1&e?3988292384^e>>>1:e>>>1;t[i]=e}return t}();t.exports=function(e,t,i,n){var a=s,r=n+i;e^=-1;for(var o=n;o<r;o++)e=e>>>8^a[255&(e^t[o])];return-1^e}},{}],6:[function(e,t,i){"use strict";t.exports=function(){this.text=0,this.time=0,this.xflags=0,this.os=0,this.extra=null,this.extra_len=0,this.name="",this.comment="",this.hcrc=0,this.done=!1}},{}],7:[function(e,t,i){"use strict";t.exports=function(e,t){var i,n,a,r,o,s,f,l,d,c,u,h,b,m,w,k,_,g,v,p,x,y,S,E,Z;i=e.state,n=e.next_in,E=e.input,a=n+(e.avail_in-5),r=e.next_out,Z=e.output,o=r-(t-e.avail_out),s=r+(e.avail_out-257),f=i.dmax,l=i.wsize,d=i.whave,c=i.wnext,u=i.window,h=i.hold,b=i.bits,m=i.lencode,w=i.distcode,k=(1<<i.lenbits)-1,_=(1<<i.distbits)-1;e:do{b<15&&(h+=E[n++]<<b,b+=8,h+=E[n++]<<b,b+=8),g=m[h&k];t:for(;;){if(h>>>=v=g>>>24,b-=v,0===(v=g>>>16&255))Z[r++]=65535&g;else{if(!(16&v)){if(0==(64&v)){g=m[(65535&g)+(h&(1<<v)-1)];continue t}if(32&v){i.mode=12;break e}e.msg="invalid literal/length code",i.mode=30;break e}p=65535&g,(v&=15)&&(b<v&&(h+=E[n++]<<b,b+=8),p+=h&(1<<v)-1,h>>>=v,b-=v),b<15&&(h+=E[n++]<<b,b+=8,h+=E[n++]<<b,b+=8),g=w[h&_];i:for(;;){if(h>>>=v=g>>>24,b-=v,!(16&(v=g>>>16&255))){if(0==(64&v)){g=w[(65535&g)+(h&(1<<v)-1)];continue i}e.msg="invalid distance code",i.mode=30;break e}if(x=65535&g,b<(v&=15)&&(h+=E[n++]<<b,(b+=8)<v&&(h+=E[n++]<<b,b+=8)),f<(x+=h&(1<<v)-1)){e.msg="invalid distance too far back",i.mode=30;break e}if(h>>>=v,b-=v,(v=r-o)<x){if(d<(v=x-v)&&i.sane){e.msg="invalid distance too far back",i.mode=30;break e}if(S=u,(y=0)===c){if(y+=l-v,v<p){for(p-=v;Z[r++]=u[y++],--v;);y=r-x,S=Z}}else if(c<v){if(y+=l+c-v,(v-=c)<p){for(p-=v;Z[r++]=u[y++],--v;);if(y=0,c<p){for(p-=v=c;Z[r++]=u[y++],--v;);y=r-x,S=Z}}}else if(y+=c-v,v<p){for(p-=v;Z[r++]=u[y++],--v;);y=r-x,S=Z}for(;2<p;)Z[r++]=S[y++],Z[r++]=S[y++],Z[r++]=S[y++],p-=3;p&&(Z[r++]=S[y++],1<p&&(Z[r++]=S[y++]))}else{for(y=r-x;Z[r++]=Z[y++],Z[r++]=Z[y++],Z[r++]=Z[y++],2<(p-=3););p&&(Z[r++]=Z[y++],1<p&&(Z[r++]=Z[y++]))}break}}break}}while(n<a&&r<s);n-=p=b>>3,h&=(1<<(b-=p<<3))-1,e.next_in=n,e.next_out=r,e.avail_in=n<a?a-n+5:5-(n-a),e.avail_out=r<s?s-r+257:257-(r-s),i.hold=h,i.bits=b}},{}],8:[function(e,t,i){"use strict";var z=e("../utils/common"),R=e("./adler32"),N=e("./crc32"),O=e("./inffast"),C=e("./inftrees"),I=1,D=2,T=0,U=-2,F=1,n=852,a=592;function L(e){return(e>>>24&255)+(e>>>8&65280)+((65280&e)<<8)+((255&e)<<24)}function r(){this.mode=0,this.last=!1,this.wrap=0,this.havedict=!1,this.flags=0,this.dmax=0,this.check=0,this.total=0,this.head=null,this.wbits=0,this.wsize=0,this.whave=0,this.wnext=0,this.window=null,this.hold=0,this.bits=0,this.length=0,this.offset=0,this.extra=0,this.lencode=null,this.distcode=null,this.lenbits=0,this.distbits=0,this.ncode=0,this.nlen=0,this.ndist=0,this.have=0,this.next=null,this.lens=new z.Buf16(320),this.work=new z.Buf16(288),this.lendyn=null,this.distdyn=null,this.sane=0,this.back=0,this.was=0}function o(e){var t;return e&&e.state?(t=e.state,e.total_in=e.total_out=t.total=0,e.msg="",t.wrap&&(e.adler=1&t.wrap),t.mode=F,t.last=0,t.havedict=0,t.dmax=32768,t.head=null,t.hold=0,t.bits=0,t.lencode=t.lendyn=new z.Buf32(n),t.distcode=t.distdyn=new z.Buf32(a),t.sane=1,t.back=-1,T):U}function s(e){var t;return e&&e.state?((t=e.state).wsize=0,t.whave=0,t.wnext=0,o(e)):U}function f(e,t){var i,n;return e&&e.state?(n=e.state,t<0?(i=0,t=-t):(i=1+(t>>4),t<48&&(t&=15)),t&&(t<8||15<t)?U:(null!==n.window&&n.wbits!==t&&(n.window=null),n.wrap=i,n.wbits=t,s(e))):U}function l(e,t){var i,n;return e?(n=new r,(e.state=n).window=null,(i=f(e,t))!==T&&(e.state=null),i):U}var d,c,u=!0;function H(e){if(u){var t;for(d=new z.Buf32(512),c=new z.Buf32(32),t=0;t<144;)e.lens[t++]=8;for(;t<256;)e.lens[t++]=9;for(;t<280;)e.lens[t++]=7;for(;t<288;)e.lens[t++]=8;for(C(I,e.lens,0,288,d,0,e.work,{bits:9}),t=0;t<32;)e.lens[t++]=5;C(D,e.lens,0,32,c,0,e.work,{bits:5}),u=!1}e.lencode=d,e.lenbits=9,e.distcode=c,e.distbits=5}function j(e,t,i,n){var a,r=e.state;return null===r.window&&(r.wsize=1<<r.wbits,r.wnext=0,r.whave=0,r.window=new z.Buf8(r.wsize)),n>=r.wsize?(z.arraySet(r.window,t,i-r.wsize,r.wsize,0),r.wnext=0,r.whave=r.wsize):(n<(a=r.wsize-r.wnext)&&(a=n),z.arraySet(r.window,t,i-n,a,r.wnext),(n-=a)?(z.arraySet(r.window,t,i-n,n,0),r.wnext=n,r.whave=r.wsize):(r.wnext+=a,r.wnext===r.wsize&&(r.wnext=0),r.whave<r.wsize&&(r.whave+=a))),0}i.inflateReset=s,i.inflateReset2=f,i.inflateResetKeep=o,i.inflateInit=function(e){return l(e,15)},i.inflateInit2=l,i.inflate=function(e,t){var i,n,a,r,o,s,f,l,d,c,u,h,b,m,w,k,_,g,v,p,x,y,S,E,Z=0,B=new z.Buf8(4),A=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];if(!e||!e.state||!e.output||!e.input&&0!==e.avail_in)return U;12===(i=e.state).mode&&(i.mode=13),o=e.next_out,a=e.output,f=e.avail_out,r=e.next_in,n=e.input,s=e.avail_in,l=i.hold,d=i.bits,c=s,u=f,y=T;e:for(;;)switch(i.mode){case F:if(0===i.wrap){i.mode=13;break}for(;d<16;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(2&i.wrap&&35615===l){B[i.check=0]=255&l,B[1]=l>>>8&255,i.check=N(i.check,B,2,0),d=l=0,i.mode=2;break}if(i.flags=0,i.head&&(i.head.done=!1),!(1&i.wrap)||(((255&l)<<8)+(l>>8))%31){e.msg="incorrect header check",i.mode=30;break}if(8!=(15&l)){e.msg="unknown compression method",i.mode=30;break}if(d-=4,x=8+(15&(l>>>=4)),0===i.wbits)i.wbits=x;else if(x>i.wbits){e.msg="invalid window size",i.mode=30;break}i.dmax=1<<x,e.adler=i.check=1,i.mode=512&l?10:12,d=l=0;break;case 2:for(;d<16;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(i.flags=l,8!=(255&i.flags)){e.msg="unknown compression method",i.mode=30;break}if(57344&i.flags){e.msg="unknown header flags set",i.mode=30;break}i.head&&(i.head.text=l>>8&1),512&i.flags&&(B[0]=255&l,B[1]=l>>>8&255,i.check=N(i.check,B,2,0)),d=l=0,i.mode=3;case 3:for(;d<32;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.head&&(i.head.time=l),512&i.flags&&(B[0]=255&l,B[1]=l>>>8&255,B[2]=l>>>16&255,B[3]=l>>>24&255,i.check=N(i.check,B,4,0)),d=l=0,i.mode=4;case 4:for(;d<16;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.head&&(i.head.xflags=255&l,i.head.os=l>>8),512&i.flags&&(B[0]=255&l,B[1]=l>>>8&255,i.check=N(i.check,B,2,0)),d=l=0,i.mode=5;case 5:if(1024&i.flags){for(;d<16;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.length=l,i.head&&(i.head.extra_len=l),512&i.flags&&(B[0]=255&l,B[1]=l>>>8&255,i.check=N(i.check,B,2,0)),d=l=0}else i.head&&(i.head.extra=null);i.mode=6;case 6:if(1024&i.flags&&(s<(h=i.length)&&(h=s),h&&(i.head&&(x=i.head.extra_len-i.length,i.head.extra||(i.head.extra=new Array(i.head.extra_len)),z.arraySet(i.head.extra,n,r,h,x)),512&i.flags&&(i.check=N(i.check,n,h,r)),s-=h,r+=h,i.length-=h),i.length))break e;i.length=0,i.mode=7;case 7:if(2048&i.flags){if(0===s)break e;for(h=0;x=n[r+h++],i.head&&x&&i.length<65536&&(i.head.name+=String.fromCharCode(x)),x&&h<s;);if(512&i.flags&&(i.check=N(i.check,n,h,r)),s-=h,r+=h,x)break e}else i.head&&(i.head.name=null);i.length=0,i.mode=8;case 8:if(4096&i.flags){if(0===s)break e;for(h=0;x=n[r+h++],i.head&&x&&i.length<65536&&(i.head.comment+=String.fromCharCode(x)),x&&h<s;);if(512&i.flags&&(i.check=N(i.check,n,h,r)),s-=h,r+=h,x)break e}else i.head&&(i.head.comment=null);i.mode=9;case 9:if(512&i.flags){for(;d<16;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(l!==(65535&i.check)){e.msg="header crc mismatch",i.mode=30;break}d=l=0}i.head&&(i.head.hcrc=i.flags>>9&1,i.head.done=!0),e.adler=i.check=0,i.mode=12;break;case 10:for(;d<32;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}e.adler=i.check=L(l),d=l=0,i.mode=11;case 11:if(0===i.havedict)return e.next_out=o,e.avail_out=f,e.next_in=r,e.avail_in=s,i.hold=l,i.bits=d,2;e.adler=i.check=1,i.mode=12;case 12:if(5===t||6===t)break e;case 13:if(i.last){l>>>=7&d,d-=7&d,i.mode=27;break}for(;d<3;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}switch(i.last=1&l,d-=1,3&(l>>>=1)){case 0:i.mode=14;break;case 1:if(H(i),i.mode=20,6!==t)break;l>>>=2,d-=2;break e;case 2:i.mode=17;break;case 3:e.msg="invalid block type",i.mode=30}l>>>=2,d-=2;break;case 14:for(l>>>=7&d,d-=7&d;d<32;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if((65535&l)!=(l>>>16^65535)){e.msg="invalid stored block lengths",i.mode=30;break}if(i.length=65535&l,d=l=0,i.mode=15,6===t)break e;case 15:i.mode=16;case 16:if(h=i.length){if(s<h&&(h=s),f<h&&(h=f),0===h)break e;z.arraySet(a,n,r,h,o),s-=h,r+=h,f-=h,o+=h,i.length-=h;break}i.mode=12;break;case 17:for(;d<14;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(i.nlen=257+(31&l),l>>>=5,d-=5,i.ndist=1+(31&l),l>>>=5,d-=5,i.ncode=4+(15&l),l>>>=4,d-=4,286<i.nlen||30<i.ndist){e.msg="too many length or distance symbols",i.mode=30;break}i.have=0,i.mode=18;case 18:for(;i.have<i.ncode;){for(;d<3;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.lens[A[i.have++]]=7&l,l>>>=3,d-=3}for(;i.have<19;)i.lens[A[i.have++]]=0;if(i.lencode=i.lendyn,i.lenbits=7,S={bits:i.lenbits},y=C(0,i.lens,0,19,i.lencode,0,i.work,S),i.lenbits=S.bits,y){e.msg="invalid code lengths set",i.mode=30;break}i.have=0,i.mode=19;case 19:for(;i.have<i.nlen+i.ndist;){for(;k=(Z=i.lencode[l&(1<<i.lenbits)-1])>>>16&255,_=65535&Z,!((w=Z>>>24)<=d);){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(_<16)l>>>=w,d-=w,i.lens[i.have++]=_;else{if(16===_){for(E=w+2;d<E;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(l>>>=w,d-=w,0===i.have){e.msg="invalid bit length repeat",i.mode=30;break}x=i.lens[i.have-1],h=3+(3&l),l>>>=2,d-=2}else if(17===_){for(E=w+3;d<E;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}d-=w,x=0,h=3+(7&(l>>>=w)),l>>>=3,d-=3}else{for(E=w+7;d<E;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}d-=w,x=0,h=11+(127&(l>>>=w)),l>>>=7,d-=7}if(i.have+h>i.nlen+i.ndist){e.msg="invalid bit length repeat",i.mode=30;break}for(;h--;)i.lens[i.have++]=x}}if(30===i.mode)break;if(0===i.lens[256]){e.msg="invalid code -- missing end-of-block",i.mode=30;break}if(i.lenbits=9,S={bits:i.lenbits},y=C(I,i.lens,0,i.nlen,i.lencode,0,i.work,S),i.lenbits=S.bits,y){e.msg="invalid literal/lengths set",i.mode=30;break}if(i.distbits=6,i.distcode=i.distdyn,S={bits:i.distbits},y=C(D,i.lens,i.nlen,i.ndist,i.distcode,0,i.work,S),i.distbits=S.bits,y){e.msg="invalid distances set",i.mode=30;break}if(i.mode=20,6===t)break e;case 20:i.mode=21;case 21:if(6<=s&&258<=f){e.next_out=o,e.avail_out=f,e.next_in=r,e.avail_in=s,i.hold=l,i.bits=d,O(e,u),o=e.next_out,a=e.output,f=e.avail_out,r=e.next_in,n=e.input,s=e.avail_in,l=i.hold,d=i.bits,12===i.mode&&(i.back=-1);break}for(i.back=0;k=(Z=i.lencode[l&(1<<i.lenbits)-1])>>>16&255,_=65535&Z,!((w=Z>>>24)<=d);){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(k&&0==(240&k)){for(g=w,v=k,p=_;k=(Z=i.lencode[p+((l&(1<<g+v)-1)>>g)])>>>16&255,_=65535&Z,!(g+(w=Z>>>24)<=d);){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}l>>>=g,d-=g,i.back+=g}if(l>>>=w,d-=w,i.back+=w,i.length=_,0===k){i.mode=26;break}if(32&k){i.back=-1,i.mode=12;break}if(64&k){e.msg="invalid literal/length code",i.mode=30;break}i.extra=15&k,i.mode=22;case 22:if(i.extra){for(E=i.extra;d<E;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.length+=l&(1<<i.extra)-1,l>>>=i.extra,d-=i.extra,i.back+=i.extra}i.was=i.length,i.mode=23;case 23:for(;k=(Z=i.distcode[l&(1<<i.distbits)-1])>>>16&255,_=65535&Z,!((w=Z>>>24)<=d);){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(0==(240&k)){for(g=w,v=k,p=_;k=(Z=i.distcode[p+((l&(1<<g+v)-1)>>g)])>>>16&255,_=65535&Z,!(g+(w=Z>>>24)<=d);){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}l>>>=g,d-=g,i.back+=g}if(l>>>=w,d-=w,i.back+=w,64&k){e.msg="invalid distance code",i.mode=30;break}i.offset=_,i.extra=15&k,i.mode=24;case 24:if(i.extra){for(E=i.extra;d<E;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}i.offset+=l&(1<<i.extra)-1,l>>>=i.extra,d-=i.extra,i.back+=i.extra}if(i.offset>i.dmax){e.msg="invalid distance too far back",i.mode=30;break}i.mode=25;case 25:if(0===f)break e;if(h=u-f,i.offset>h){if((h=i.offset-h)>i.whave&&i.sane){e.msg="invalid distance too far back",i.mode=30;break}h>i.wnext?(h-=i.wnext,b=i.wsize-h):b=i.wnext-h,h>i.length&&(h=i.length),m=i.window}else m=a,b=o-i.offset,h=i.length;for(f<h&&(h=f),f-=h,i.length-=h;a[o++]=m[b++],--h;);0===i.length&&(i.mode=21);break;case 26:if(0===f)break e;a[o++]=i.length,f--,i.mode=21;break;case 27:if(i.wrap){for(;d<32;){if(0===s)break e;s--,l|=n[r++]<<d,d+=8}if(u-=f,e.total_out+=u,i.total+=u,u&&(e.adler=i.check=i.flags?N(i.check,a,u,o-u):R(i.check,a,u,o-u)),u=f,(i.flags?l:L(l))!==i.check){e.msg="incorrect data check",i.mode=30;break}d=l=0}i.mode=28;case 28:if(i.wrap&&i.flags){for(;d<32;){if(0===s)break e;s--,l+=n[r++]<<d,d+=8}if(l!==(4294967295&i.total)){e.msg="incorrect length check",i.mode=30;break}d=l=0}i.mode=29;case 29:y=1;break e;case 30:y=-3;break e;case 31:return-4;case 32:default:return U}return e.next_out=o,e.avail_out=f,e.next_in=r,e.avail_in=s,i.hold=l,i.bits=d,(i.wsize||u!==e.avail_out&&i.mode<30&&(i.mode<27||4!==t))&&j(e,e.output,e.next_out,u-e.avail_out)?(i.mode=31,-4):(c-=e.avail_in,u-=e.avail_out,e.total_in+=c,e.total_out+=u,i.total+=u,i.wrap&&u&&(e.adler=i.check=i.flags?N(i.check,a,u,e.next_out-u):R(i.check,a,u,e.next_out-u)),e.data_type=i.bits+(i.last?64:0)+(12===i.mode?128:0)+(20===i.mode||15===i.mode?256:0),(0===c&&0===u||4===t)&&y===T&&(y=-5),y)},i.inflateEnd=function(e){if(!e||!e.state)return U;var t=e.state;return t.window&&(t.window=null),e.state=null,T},i.inflateGetHeader=function(e,t){var i;return e&&e.state?0==(2&(i=e.state).wrap)?U:((i.head=t).done=!1,T):U},i.inflateSetDictionary=function(e,t){var i,n=t.length;return e&&e.state?0!==(i=e.state).wrap&&11!==i.mode?U:11===i.mode&&R(1,t,n,0)!==i.check?-3:j(e,t,n,n)?(i.mode=31,-4):(i.havedict=1,T):U},i.inflateInfo="pako inflate (from Nodeca project)"},{"../utils/common":1,"./adler32":3,"./crc32":5,"./inffast":7,"./inftrees":9}],9:[function(e,t,i){"use strict";var I=e("../utils/common"),D=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258,0,0],T=[16,16,16,16,16,16,16,16,17,17,17,17,18,18,18,18,19,19,19,19,20,20,20,20,21,21,21,21,16,72,78],U=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577,0,0],F=[16,16,16,16,17,17,18,18,19,19,20,20,21,21,22,22,23,23,24,24,25,25,26,26,27,27,28,28,29,29,64,64];t.exports=function(e,t,i,n,a,r,o,s){var f,l,d,c,u,h,b,m,w,k=s.bits,_=0,g=0,v=0,p=0,x=0,y=0,S=0,E=0,Z=0,B=0,A=null,z=0,R=new I.Buf16(16),N=new I.Buf16(16),O=null,C=0;for(_=0;_<=15;_++)R[_]=0;for(g=0;g<n;g++)R[t[i+g]]++;for(x=k,p=15;1<=p&&0===R[p];p--);if(p<x&&(x=p),0===p)return a[r++]=20971520,a[r++]=20971520,s.bits=1,0;for(v=1;v<p&&0===R[v];v++);for(x<v&&(x=v),_=E=1;_<=15;_++)if(E<<=1,(E-=R[_])<0)return-1;if(0<E&&(0===e||1!==p))return-1;for(N[1]=0,_=1;_<15;_++)N[_+1]=N[_]+R[_];for(g=0;g<n;g++)0!==t[i+g]&&(o[N[t[i+g]]++]=g);if(0===e?(A=O=o,h=19):1===e?(A=D,z-=257,O=T,C-=257,h=256):(A=U,O=F,h=-1),_=v,u=r,S=g=B=0,d=-1,c=(Z=1<<(y=x))-1,1===e&&852<Z||2===e&&592<Z)return 1;for(;;){for(b=_-S,o[g]<h?(m=0,w=o[g]):o[g]>h?(m=O[C+o[g]],w=A[z+o[g]]):(m=96,w=0),f=1<<_-S,v=l=1<<y;a[u+(B>>S)+(l-=f)]=b<<24|m<<16|w|0,0!==l;);for(f=1<<_-1;B&f;)f>>=1;if(0!==f?(B&=f-1,B+=f):B=0,g++,0==--R[_]){if(_===p)break;_=t[i+o[g]]}if(x<_&&(B&c)!==d){for(0===S&&(S=x),u+=v,E=1<<(y=_-S);y+S<p&&!((E-=R[y+S])<=0);)y++,E<<=1;if(Z+=1<<y,1===e&&852<Z||2===e&&592<Z)return 1;a[d=B&c]=x<<24|y<<16|u-r|0}}return 0!==B&&(a[u+B]=_-S<<24|64<<16|0),s.bits=x,0}},{"../utils/common":1}],10:[function(e,t,i){"use strict";t.exports={2:"need dictionary",1:"stream end",0:"","-1":"file error","-2":"stream error","-3":"data error","-4":"insufficient memory","-5":"buffer error","-6":"incompatible version"}},{}],11:[function(e,t,i){"use strict";t.exports=function(){this.input=null,this.next_in=0,this.avail_in=0,this.total_in=0,this.output=null,this.next_out=0,this.avail_out=0,this.total_out=0,this.msg="",this.state=null,this.data_type=2,this.adler=0}},{}],"/lib/inflate.js":[function(e,t,i){"use strict";var c=e("./zlib/inflate"),u=e("./utils/common"),h=e("./utils/strings"),b=e("./zlib/constants"),n=e("./zlib/messages"),a=e("./zlib/zstream"),r=e("./zlib/gzheader"),m=Object.prototype.toString;function o(e){if(!(this instanceof o))return new o(e);this.options=u.assign({chunkSize:16384,windowBits:0,to:""},e||{});var t=this.options;t.raw&&0<=t.windowBits&&t.windowBits<16&&(t.windowBits=-t.windowBits,0===t.windowBits&&(t.windowBits=-15)),!(0<=t.windowBits&&t.windowBits<16)||e&&e.windowBits||(t.windowBits+=32),15<t.windowBits&&t.windowBits<48&&0==(15&t.windowBits)&&(t.windowBits|=15),this.err=0,this.msg="",this.ended=!1,this.chunks=[],this.strm=new a,this.strm.avail_out=0;var i=c.inflateInit2(this.strm,t.windowBits);if(i!==b.Z_OK)throw new Error(n[i]);if(this.header=new r,c.inflateGetHeader(this.strm,this.header),t.dictionary&&("string"==typeof t.dictionary?t.dictionary=h.string2buf(t.dictionary):"[object ArrayBuffer]"===m.call(t.dictionary)&&(t.dictionary=new Uint8Array(t.dictionary)),t.raw&&(i=c.inflateSetDictionary(this.strm,t.dictionary))!==b.Z_OK))throw new Error(n[i])}function s(e,t){var i=new o(t);if(i.push(e,!0),i.err)throw i.msg||n[i.err];return i.result}o.prototype.push=function(e,t){var i,n,a,r,o,s=this.strm,f=this.options.chunkSize,l=this.options.dictionary,d=!1;if(this.ended)return!1;n=t===~~t?t:!0===t?b.Z_FINISH:b.Z_NO_FLUSH,"string"==typeof e?s.input=h.binstring2buf(e):"[object ArrayBuffer]"===m.call(e)?s.input=new Uint8Array(e):s.input=e,s.next_in=0,s.avail_in=s.input.length;do{if(0===s.avail_out&&(s.output=new u.Buf8(f),s.next_out=0,s.avail_out=f),(i=c.inflate(s,b.Z_NO_FLUSH))===b.Z_NEED_DICT&&l&&(i=c.inflateSetDictionary(this.strm,l)),i===b.Z_BUF_ERROR&&!0===d&&(i=b.Z_OK,d=!1),i!==b.Z_STREAM_END&&i!==b.Z_OK)return this.onEnd(i),!(this.ended=!0);s.next_out&&(0!==s.avail_out&&i!==b.Z_STREAM_END&&(0!==s.avail_in||n!==b.Z_FINISH&&n!==b.Z_SYNC_FLUSH)||("string"===this.options.to?(a=h.utf8border(s.output,s.next_out),r=s.next_out-a,o=h.buf2string(s.output,a),s.next_out=r,s.avail_out=f-r,r&&u.arraySet(s.output,s.output,a,r,0),this.onData(o)):this.onData(u.shrinkBuf(s.output,s.next_out)))),0===s.avail_in&&0===s.avail_out&&(d=!0)}while((0<s.avail_in||0===s.avail_out)&&i!==b.Z_STREAM_END);return i===b.Z_STREAM_END&&(n=b.Z_FINISH),n===b.Z_FINISH?(i=c.inflateEnd(this.strm),this.onEnd(i),this.ended=!0,i===b.Z_OK):n!==b.Z_SYNC_FLUSH||(this.onEnd(b.Z_OK),!(s.avail_out=0))},o.prototype.onData=function(e){this.chunks.push(e)},o.prototype.onEnd=function(e){e===b.Z_OK&&("string"===this.options.to?this.result=this.chunks.join(""):this.result=u.flattenChunks(this.chunks)),this.chunks=[],this.err=e,this.msg=this.strm.msg},i.Inflate=o,i.inflate=s,i.inflateRaw=function(e,t){return(t=t||{}).raw=!0,s(e,t)},i.ungzip=s},{"./utils/common":1,"./utils/strings":2,"./zlib/constants":4,"./zlib/gzheader":6,"./zlib/inflate":8,"./zlib/messages":10,"./zlib/zstream":11}]},{},[])("/lib/inflate.js")});
+/* ==== ZIP-движок (чтение/хирургическая правка/запись/создание) ==== */
+var CRC_T=null;
+function crc32(u8){
+  if(!CRC_T){
+    CRC_T=new Uint32Array(256);
+    for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_T[n]=c>>>0}
+  }
+  var c=0xFFFFFFFF;
+  for(var i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function u16a(u8,p){return u8[p]|(u8[p+1]<<8)}
+function u32a(u8,p){return (u8[p]|(u8[p+1]<<8)|(u8[p+2]<<16)|(u8[p+3]<<24))>>>0}
+function utf8dec(u8){
+  var out='',i=0;
+  while(i<u8.length){
+    var b=u8[i];
+    if(b<0x80){out+=String.fromCharCode(b);i++}
+    else if((b&0xE0)===0xC0){out+=String.fromCharCode(((b&0x1F)<<6)|(u8[i+1]&0x3F));i+=2}
+    else if((b&0xF0)===0xE0){out+=String.fromCharCode(((b&0x0F)<<12)|((u8[i+1]&0x3F)<<6)|(u8[i+2]&0x3F));i+=3}
+    else{out+=String.fromCharCode(((b&0x07)<<18)|((u8[i+1]&0x3F)<<12)|((u8[i+2]&0x3F)<<6)|(u8[i+3]&0x3F));i+=4}
+  }
+  return out;
+}
+function zipParse(u8){
+  var entries=[],p=0;
+  while(p+30<=u8.length&&u8[p]===0x50&&u8[p+1]===0x4B&&u8[p+2]===0x03&&u8[p+3]===0x04){
+    var flags=u16a(u8,p+6),method=u16a(u8,p+8);
+    var crc=u32a(u8,p+14),csize=u32a(u8,p+18),usize=u32a(u8,p+22);
+    var nlen=u16a(u8,p+26),elen=u16a(u8,p+28);
+    var nameBytes=u8.subarray(p+30,p+30+nlen);
+    var name=utf8dec(nameBytes);
+    var dataStart=p+30+nlen+elen;
+    if((flags&0x08)&&!csize){
+      var q=dataStart;
+      while(q+4<=u8.length&&!(u8[q]===0x50&&u8[q+1]===0x4B&&u8[q+2]===0x07&&u8[q+3]===0x08))q++;
+      csize=q-dataStart;usize=csize;
+    }
+    entries.push({name:name,nameBytes:nameBytes,flags:flags,method:method,crc:crc,csize:csize,usize:usize,localOffset:p,localHeaderLen:30+nlen+elen,dataStart:dataStart});
+    p=dataStart+csize;
+    if(flags&0x08)p+=16;
+  }
+  return entries;
+}
+function entryByName(entries,name){
+  for(var i=0;i<entries.length;i++)if(entries[i].name===name)return entries[i];
+  return null;
+}
+function zipGetData(u8,e){
+  var c=u8.subarray(e.dataStart,e.dataStart+e.csize);
+  if(e.method===0)return c;
+  return pako.inflateRaw(c);
+}
+function zipWrite(u8,entries,repl){
+  var parts=[],offs=[],total=0,n=entries.length,i;
+  for(i=0;i<n;i++){
+    var e=entries[i],isRepl=Object.prototype.hasOwnProperty.call(repl,e.name);
+    var localBytes,dataBytes,method,flags,crc,csize,usize;
+    var t=u16a(u8,e.localOffset+10),d=u16a(u8,e.localOffset+12),verNeed=u16a(u8,e.localOffset+4);
+    if(!isRepl){
+      localBytes=u8.subarray(e.localOffset,e.localOffset+e.localHeaderLen);
+      dataBytes=u8.subarray(e.dataStart,e.dataStart+e.csize);
+      method=e.method;flags=e.flags;crc=e.crc;csize=e.csize;usize=e.usize;
+    }else{
+      dataBytes=repl[e.name];
+      crc=crc32(dataBytes);csize=dataBytes.length;usize=dataBytes.length;method=0;flags=0;
+      var h=new Uint8Array(30+e.nameBytes.length);
+      h[0]=0x50;h[1]=0x4B;h[2]=3;h[3]=4;
+      h[4]=20;h[5]=0;h[6]=0;h[7]=0;h[8]=0;h[9]=0;
+      h[10]=t&255;h[11]=(t>>8)&255;h[12]=d&255;h[13]=(d>>8)&255;
+      h[14]=crc&255;h[15]=(crc>>>8)&255;h[16]=(crc>>>16)&255;h[17]=(crc>>>24)&255;
+      h[18]=csize&255;h[19]=(csize>>>8)&255;h[20]=(csize>>>16)&255;h[21]=(csize>>>24)&255;
+      h[22]=usize&255;h[23]=(usize>>>8)&255;h[24]=(usize>>>16)&255;h[25]=(usize>>>24)&255;
+      h[26]=e.nameBytes.length&255;h[27]=(e.nameBytes.length>>8)&255;
+      h[28]=0;h[29]=0;
+      h.set(e.nameBytes,30);
+      localBytes=h;
+    }
+    offs.push({off:total,method:method,flags:flags,crc:crc,csize:csize,usize:usize,t:t,d:d,nameBytes:e.nameBytes,verNeed:verNeed});
+    parts.push(localBytes);parts.push(dataBytes);
+    total+=localBytes.length+dataBytes.length;
+  }
+  var cdStart=total,cdLen=0;
+  for(var j=0;j<n;j++){
+    var o=offs[j],len=o.nameBytes.length;
+    var ch=new Uint8Array(46+len);
+    ch[0]=0x50;ch[1]=0x4B;ch[2]=1;ch[3]=2;
+    ch[4]=20;ch[5]=0;
+    ch[6]=o.verNeed&255;ch[7]=(o.verNeed>>8)&255;
+    ch[8]=o.flags&255;ch[9]=(o.flags>>8)&255;
+    ch[10]=o.method&255;ch[11]=(o.method>>8)&255;
+    ch[12]=o.t&255;ch[13]=(o.t>>8)&255;
+    ch[14]=o.d&255;ch[15]=(o.d>>8)&255;
+    ch[16]=o.crc&255;ch[17]=(o.crc>>>8)&255;ch[18]=(o.crc>>>16)&255;ch[19]=(o.crc>>>24)&255;
+    ch[20]=o.csize&255;ch[21]=(o.csize>>>8)&255;ch[22]=(o.csize>>>16)&255;ch[23]=(o.csize>>>24)&255;
+    ch[24]=o.usize&255;ch[25]=(o.usize>>>8)&255;ch[26]=(o.usize>>>16)&255;ch[27]=(o.usize>>>24)&255;
+    ch[28]=len&255;ch[29]=(len>>8)&255;
+    ch[30]=0;ch[31]=0;
+    ch[32]=0;ch[33]=0;
+    ch[34]=0;ch[35]=0;
+    ch[36]=0;ch[37]=0;
+    ch[38]=0;ch[39]=0;ch[40]=0;ch[41]=0;
+    ch[42]=o.off&255;ch[43]=(o.off>>>8)&255;ch[44]=(o.off>>>16)&255;ch[45]=(o.off>>>24)&255;
+    ch.set(o.nameBytes,46);
+    parts.push(ch);cdLen+=ch.length;total+=ch.length;
+  }
+  var eocd=new Uint8Array(22);
+  eocd[0]=0x50;eocd[1]=0x4B;eocd[2]=5;eocd[3]=6;
+  eocd[4]=0;eocd[5]=0;eocd[6]=0;eocd[7]=0;
+  eocd[8]=n&255;eocd[9]=(n>>8)&255;
+  eocd[10]=n&255;eocd[11]=(n>>8)&255;
+  eocd[12]=cdLen&255;eocd[13]=(cdLen>>>8)&255;eocd[14]=(cdLen>>>16)&255;eocd[15]=(cdLen>>>24)&255;
+  eocd[16]=cdStart&255;eocd[17]=(cdStart>>>8)&255;eocd[18]=(cdStart>>>16)&255;eocd[19]=(cdStart>>>24)&255;
+  eocd[20]=0;eocd[21]=0;
+  parts.push(eocd);total+=22;
+  var out=new Uint8Array(total),q=0;
+  for(var x=0;x<parts.length;x++){out.set(parts[x],q);q+=parts[x].length}
+  return out;
+}
+/* создать новый ZIP (все записи STORED) из [{name, data}] */
+function zipCreate(items){
+  var parts=[],offs=[],total=0;
+  for(var i=0;i<items.length;i++){
+    var nb=[];
+    for(var j=0;j<items[i].name.length;j++)nb.push(items[i].name.charCodeAt(j)&0xFF);
+    var nbA=new Uint8Array(nb);
+    var data=items[i].data,crc=crc32(data),len=data.length;
+    var h=new Uint8Array(30+nbA.length);
+    h[0]=0x50;h[1]=0x4B;h[2]=3;h[3]=4;
+    h[4]=20;h[5]=0;h[6]=0;h[7]=0;h[8]=0;h[9]=0;
+    h[10]=0;h[11]=0;h[12]=0x21;h[13]=0;
+    h[14]=crc&255;h[15]=(crc>>>8)&255;h[16]=(crc>>>16)&255;h[17]=(crc>>>24)&255;
+    h[18]=len&255;h[19]=(len>>>8)&255;h[20]=(len>>>16)&255;h[21]=(len>>>24)&255;
+    h[22]=len&255;h[23]=(len>>>8)&255;h[24]=(len>>>16)&255;h[25]=(len>>>24)&255;
+    h[26]=nbA.length&255;h[27]=(nbA.length>>8)&255;
+    h[28]=0;h[29]=0;
+    h.set(nbA,30);
+    offs.push({off:total,crc:crc,size:len,nb:nbA});
+    parts.push(h);parts.push(data);
+    total+=h.length+data.length;
+  }
+  var cdStart=total,cdLen=0;
+  for(var j2=0;j2<offs.length;j2++){
+    var o=offs[j2],len2=o.nb.length;
+    var ch=new Uint8Array(46+len2);
+    ch[0]=0x50;ch[1]=0x4B;ch[2]=1;ch[3]=2;
+    ch[4]=20;ch[5]=0;ch[6]=20;ch[7]=0;
+    ch[8]=0;ch[9]=0;ch[10]=0;ch[11]=0;
+    ch[12]=0;ch[13]=0;ch[14]=0x21;ch[15]=0;
+    ch[16]=o.crc&255;ch[17]=(o.crc>>>8)&255;ch[18]=(o.crc>>>16)&255;ch[19]=(o.crc>>>24)&255;
+    ch[20]=o.size&255;ch[21]=(o.size>>>8)&255;ch[22]=(o.size>>>16)&255;ch[23]=(o.size>>>24)&255;
+    ch[24]=o.size&255;ch[25]=(o.size>>>8)&255;ch[26]=(o.size>>>16)&255;ch[27]=(o.size>>>24)&255;
+    ch[28]=len2&255;ch[29]=(len2>>8)&255;
+    ch[42]=o.off&255;ch[43]=(o.off>>>8)&255;ch[44]=(o.off>>>16)&255;ch[45]=(o.off>>>24)&255;
+    ch.set(o.nb,46);
+    parts.push(ch);cdLen+=ch.length;total+=ch.length;
+  }
+  var eocd=new Uint8Array(22);
+  eocd[0]=0x50;eocd[1]=0x4B;eocd[2]=5;eocd[3]=6;
+  eocd[4]=0;eocd[5]=0;eocd[6]=0;eocd[7]=0;
+  eocd[8]=offs.length&255;eocd[9]=(offs.length>>8)&255;
+  eocd[10]=offs.length&255;eocd[11]=(offs.length>>8)&255;
+  eocd[12]=cdLen&255;eocd[13]=(cdLen>>>8)&255;eocd[14]=(cdLen>>>16)&255;eocd[15]=(cdLen>>>24)&255;
+  eocd[16]=cdStart&255;eocd[17]=(cdStart>>>8)&255;eocd[18]=(cdStart>>>16)&255;eocd[19]=(cdStart>>>24)&255;
+  eocd[20]=0;eocd[21]=0;
+  parts.push(eocd);total+=22;
+  var out=new Uint8Array(total),q=0;
+  for(var x=0;x<parts.length;x++){out.set(parts[x],q);q+=parts[x].length}
+  return out;
+}
+/* ==== XLSX: хирургия листа ==== */
+function colNum(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+(s.charCodeAt(i)-64);return n}
+function colName(n){var s='';while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s}
+function xmlUnesc(s){return String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')}
+function xmlEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function parseSharedStrings(xml){
+  var out=[],re=/<si>([\s\S]*?)<\/si>/g,m;
+  while((m=re.exec(xml))){
+    var t='',rre=/<t[^>]*>([\s\S]*?)<\/t>/g,tm;
+    while((tm=rre.exec(m[1])))t+=tm[1];
+    out.push(xmlUnesc(t));
+  }
+  return out;
+}
+function attrOf(tag,attr){
+  var m=tag.match(new RegExp(attr+'="([^"]*)"'));
+  return m?m[1]:null;
+}
+/* строки листа: [{r, tag, cells:[{col, xml, type, val}]}] */
+function parseSheetRows(xml){
+  var rows=[],re=/<row\b([^>]*)>([\s\S]*?)<\/row>/g,m;
+  while((m=re.exec(xml))){
+    var rn=parseInt(attrOf(m[1],'r'),10);
+    var cells=[],cm;
+    var cre=/<c\b([^>]*?)\/>|<c\b([^>]*?)>([\s\S]*?)<\/c>/g;
+    while((cm=cre.exec(m[2]))){
+      var attrs=(cm[1]!=null?cm[1]:cm[2])||'',inner=(cm[3]!=null?cm[3]:'');
+      var ref=attrOf('<c '+attrs+'>','r')||'';
+      var colStr=ref.replace(/\d+$/,'');
+      if(!colStr)continue;
+      var col=colNum(colStr);
+      var type=attrOf('<c '+attrs+'>','t')||'n';
+      var vm=inner.match(/<v[^>]*>([\s\S]*?)<\/v>/);
+      var isv=inner.match(/<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/);
+      var val=vm?xmlUnesc(vm[1]):(isv?xmlUnesc(isv[1]):'');
+      cells.push({col:col,ref:colStr+rn,attrs:attrs,type:type,val:val,inner:inner});
+    }
+    rows.push({r:rn,tag:m[1],cells:cells});
+  }
+  return rows;
+}
+/* заполнить колонки 11 (Текущее показание) и 13 (Расход); fills: {rowNum:{K:num, M:num}}; существующие K/M удаляются */
+function fillSheetCells(xml,fills){
+  return xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g,function(m0,attrs,body){
+    var rn=parseInt(attrOf(attrs,'r'),10);
+    var f=Object.prototype.hasOwnProperty.call(fills,rn)?fills[rn]:null;
+    var cre=/<c\b([^>]*?)\/>|<c\b([^>]*?)>([\s\S]*?)<\/c>/g,cm,cells=[];
+    while((cm=cre.exec(body))){
+      var cattrs=(cm[1]!=null?cm[1]:cm[2])||'';
+      var ref=attrOf('<c '+cattrs+'>','r')||'';
+      var colStr=ref.replace(/\d+$/,'');
+      if(!colStr)continue;
+      var col=colNum(colStr);
+      if(f&&(col===11||col===13))continue;
+      cells.push({col:col,xml:cm[0]});
+    }
+    if(!f)return m0;
+    var kXml=(f.K==null)?'':((f.K==='')?('<c r="K'+rn+'"/>'):('<c r="K'+rn+'"><v>'+f.K+'</v></c>'));
+    var mXml=(f.M==null)?'':((f.M==='')?('<c r="M'+rn+'"/>'):('<c r="M'+rn+'"><v>'+f.M+'</v></c>'));
+    var outCells=[],kDone=false;
+    if(kXml!==''&&cells.length===0){outCells.push(kXml);kDone=true}
+    for(var i=0;i<cells.length;i++){
+      var c=cells[i];
+      if(kXml!==''&&!kDone&&c.col>11){outCells.push(kXml);kDone=true}
+      outCells.push(c.xml);
+      if(kXml!==''&&!kDone&&i===cells.length-1){outCells.push(kXml);kDone=true}
+    }
+    if(mXml!=='')outCells.push(mXml);
+    return '<row'+attrs+'>'+outCells.join('')+'</row>';
+  });
+}
+
+function strToUtf8(s){
+  var out=[],i,c;
+  for(i=0;i<s.length;i++){
+    c=s.charCodeAt(i);
+    if(c<0x80)out.push(c);
+    else if(c<0x800)out.push(0xC0|(c>>6),0x80|(c&63));
+    else if(c>=0xD800&&c<=0xDBFF&&i+1<s.length){
+      var c2=s.charCodeAt(i+1);
+      var cp=0x10000+((c-0xD800)<<10)+(c2-0xDC00);
+      out.push(0xF0|(cp>>18),0x80|((cp>>12)&63),0x80|((cp>>6)&63),0x80|(cp&63));
+      i++;
+    }
+    else out.push(0xE0|(c>>12),0x80|((c>>6)&63),0x80|(c&63));
+  }
+  return out;
+}
 /* ---------- Вода: съём показаний СХВ (в стиле ЭЭ) ---------- */
 var W_ST={nekr:'Не работает',tech2:'Течь крана 2 дюйма',tech1:'Течь крана 1 дюйм',techw:'Течь крана набора воды'};
 var W_ST_OLD={zam:'Не крутит — на замену',tech:'Течь крана',dost:'Нет доступа',rep:'Ремонт узла'};
@@ -7679,6 +7941,7 @@ function wHouseBad(r){if(!r||r.st)return '';var out=[];var n=wEntr(r);
   return out.join(' · ');
 }
 function vWater(){
+  if(UI.wMode==='ind'){if(UI.wiLS)return vWindHouse();return vWind();}
   if(UI.wHouse!=null&&UI.wHouse!==undefined)return vWHouse();
   var qs=[];S.water.forEach(function(x){if(!x.deleted&&qs.indexOf(x.q)<0)qs.push(x.q);});
   qs.sort(function(a,b){return wqSort(a)-wqSort(b)||String(a).localeCompare(String(b));});
@@ -7686,7 +7949,7 @@ function vWater(){
   var arr=S.water.filter(function(x){return !x.deleted&&x.q===UI.wq;});
   arr.sort(function(a,b){function key(h){var m=String(h).match(/^(\d+)([А-ЯЁ])?$/);return m?parseInt(m[1],10)*100+(m[2]?m[2].charCodeAt(0)-1000:0):99999;}return key(a.house)-key(b.house);});
   var done=0,bad=0;arr.forEach(function(x){if(wHouseDone(x))done++;if(wHouseBad(x))bad++;});
-  var html='<h2>Вода — показания СХВ · '+esc(wqName(UI.wq))+'</h2>'+
+  var html='<h2>Вода — показания СХВ · '+esc(wqName(UI.wq))+'</h2>'+wSegHtml()+
     '<div class="filters"><select id="wq-sel" onchange="UI.wq=this.value;UI.wHouse=null;render()">'+qs.map(function(q){return '<option value="'+esc(q)+'"'+(q===UI.wq?' selected':'')+'>'+esc(wqName(q))+'</option>';}).join('')+'</select>'+
     '<button class="btn s" onclick="wCsv()">CSV</button><button class="btn s" onclick="wXls()">Excel</button><button class="btn s" onclick="wPrint()">Печать</button><button class="btn s" onclick="wXlsG()">Excel по домам</button><button class="btn s" onclick="wPrintG()">Печать по домам</button></div>'+
     '<div class="muted" style="margin:6px 0">Снято: '+done+' из '+arr.length+(bad?' · аномалий: '+bad:'')+'</div>'+
@@ -7822,6 +8085,7 @@ function wRefreshHouse(){
 function bindWater(){
   var app2=document.getElementById('app');
   if(!app2)return;
+  if(UI.wMode==='ind')return bindWind();
   var rows=app2.querySelectorAll('[data-w]');
   for(var i=0;i<rows.length;i++){rows[i].onclick=function(){openWHouse(parseInt(this.getAttribute('data-w'),10));};}
   var chips=app2.querySelectorAll('[data-wst]');
@@ -7932,6 +8196,313 @@ function wCsvOne(q,house){
   var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   var a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='voda_'+q+'_'+house+'.csv';document.body.appendChild(a2);a2.click();a2.remove();
 }
+/* ---------- Вода: индивидуальные СХВ (v1.62, приём показаний + бот MAX) ---------- */
+var WIND_REF_STR='1|1|5733074955|163300000080018621|0106294363|215;1|2|5733076546|163300000080018974|106367176|260;1|3|5733074742|163300000080018572|106294369|22;1|4|5733073761|163300000080018355|0106367180|296;1|5|5733071639|163300000080017950|106272152|0;1|6|5733071648|163300000080017949|106272142|642;1|7|5733071657|163300000080017948|106272161|125;1|8|5733073646|163300000080018330|106272149|54;1|9|5733071675|163300000080019318|4748378-22|268;1|10|5733071684|163300000080017945|106272154|80;1|11|5733073284|163300000080018244|106272150|390;1|12|5733071709|163300000080017943|106272160|410;1|13|5733071718|163300000080017942|106272158|316.45;1|14|5733071727|163300000080017941|106272144|52;1|15|5733072993|163300000080018180|106272156|311;1|16|5733071745|163300000080017939|106272146|103.433;1|17|5733071754|163300000080017938|106272148|20;1|18|5733071763|163300000080017937|106272157|0;1|19|5733077387|163300000080019149|106272155|307;1|20|5733072850|163300000080018140|106272143|261;1|21|5733071790|163300000080017934|106272145|251;1|22|5733071806|163300000080017933|106272153|195;1|23|5733071815|163300000080017932|106272159|191.822;1|24|5733073512|163300000080018301|106272147|198;1|25|5733071833|163300000080017930|106292741|13;1|26|5733078094|163300000080019345|106292743|441;1|27|5733073585|163300000080018317|106292757|261.044;1|28|5733074867|163300000080018600|106292749|17;1|29|5733079303|163300000080019616|106292742|264;1|30|5733073460|163300000080018289|106292755|802;1|31|5733071897|163300000080017924|106292745|73;1|32|5733072939|163300000080018166|106292744|397;1|33|5733071912|163300000080017922|0106292752|197;1|34|5733071921|163300000080017921|106292751|182;1|35|5733077518|163300000080019177|106292750|86;1|36|5733071949|163300000080017919|106292748|35;1|37|5733071958|163300000080017918|106292758|197;1|38|5733071967|163300000080017917|106292754|136;1|39|5733071976|163300000080017916|106292760|105;1|40|5733071985|163300000080017915|106292746|213;1|41|5733072869|163300000080018142|106292753|535;1|42|5733072009|163300000080020363|SJ902500|66;1|43|5733072018|163300000080017912|106292759|418;1|44|5733073530|163300000080018306|106292756|205;1|45|5733072036|163300000080017910|106292724|465;1|46|5733079242|163300000080019602|106292732|230;1|47|5733072054|163300000080017908|106292739|89;1|48|5733073017|163300000080022711|0105308430|0;1|49|5733073363|163300000080018266|106292737|281;1|50|5733072081|163300000080017905|106292721|446;1|51|5733072090|163300000080017904|106292722|209;1|52|5733072106|163300000080017903|106292725|150;1|53|5733072115|163300000080017902|106292738|13;1|54|5733072124|163300000080017901|0106292727|325;1|55|5733072133|163300000080017900|106292736|157;1|56|5733072142|163300000080018041|вс1933023|475;1|57|5733075088|163300000080018652|106292726|201;1|58|5733072160|163300000080017897|106292729|44;1|59|5733074964|163300000080018623|106292731|179;1|60|5733072188|163300000080017895|106292740|518;1|61|5733072975|163300000080018174|0106292728|469;1|62|5733075361|163300000080018673|106292730|149;1|63|5733072212|163300000080017892|0106292723|335;1|64|5733076449|163300000080021766|S34232080|90;1|65|5733072230|163300000080017890|106274674|320;1|66|5733083351|163300000080020823|0106274669|249;1|67|5733072258|163300000080018373|0104811986|278;1|68|5733072902|163300000080018155|106274661|519;1|69|5733080105|163300000080019941|106274668|292;1|70|5733072285|163300000080017885|106274676|495;1|71|5733072294|163300000080018184|ВС1850418|582;1|72|5733072300|163300000080017883|106274663|196;1|73|5733073275|163300000080018242|106274665|15;1|74|5733072328|163300000080017881|106274680|91;1|75|5733072337|163300000080017880|106274675|149.505;1|76|5733072346|163300000080017879|106274670|290;1|77|5733089249|163300000080022736|ВС1864764|352;1|78|5733072364|163300000080017877|106274671|194;1|79|5733072373|163300000080017876|106274679|117;1|80|5733072382|163300000080017875|0108274662|236;1|81|5733074760|163300000080018576|106274673|157;1|82|5733077323|163300000080022141|А53078623|174;1|83|5733072416|163300000080017872|106274678|34;1|84|5733073381|163300000080018270|104277365|80;2|1|5733067113|163300000080016990|0103996189|119;2|2|5733067122|163300000080016989|0103996197|364;2|3|5733067131|163300000080016988|0103996185|1595;2|4|5733067140|163300000080016987|К-6692-ХВ|0;2|5|5733067159|163300000080016986|К-6693-ХВ|888;2|6|5733067168|163300000080016985|К-6694-ХВ|391;2|7|5733067177|163300000080016984|0103996183|392;2|8|5733067186|163300000080016983|К-6696-ХВ|562;2|9|5733067195|163300000080016982|К-6697-ХВ|713;2|10|5733067201|163300000080016981|0103996194|180;2|11|5733067210|163300000080016980|К-6699-ХВ|421;2|12|5733067229|163300000080016979|К-6700-ХВ|490;2|13|5733067238|163300000080016978|0103996182|344;2|14|5733067247|163300000080016977|К-6702-ХВ|410;2|15|5733067256|163300000080016976|К-6703-ХВ|1;2|16|5733067265|163300000080016975|0103996200|308;2|17|5733067274|163300000080016974|К-6705-ХВ|1040;2|18|5733067283|163300000080016973|К-6706-ХВ|417;2|19|5733067292|163300000080016972|К-6707-ХВ|797;2|20|5733067308|163300000080016971|К-6708-ХВ|332;2|21|5733067317|163300000080016970|К-6709-ХВ|251;2|22|5733067326|163300000080016969|К-6710-ХВ|269.43;2|23|5733067335|163300000080016968|К-6711-ХВ|27;2|24|5733067344|163300000080021040|58808971|242;2|25|5733067353|163300000080016966|0104026186|739;2|26|5733067362|163300000080016965|0104026200|395;2|27|5733067371|163300000080016964|К-6715-ХВ|30;2|28|5733067380|163300000080016963|К-6716-ХВ|479;2|29|5733067399|163300000080016962|К-6717-ХВ|56;2|30|5733067405|163300000080016961|0104026198|488;2|31|5733067414|163300000080016960|0104026188|418;2|32|5733067423|163300000080016959|0104026184|683;2|33|5733067432|163300000080016958|К-6721-ХВ|372;2|34|5733067441|163300000080016957|К-6722-ХВ|442;2|35|5733067450|163300000080016956|К-6723-ХВ|280;2|36|5733067469|163300000080016955|К-6724-ХВ|318;2|37|5733067478|163300000080016954|0104026194|650;2|38|5733067487|163300000080016953|К-6726-ХВ|322;2|39|5733067496|163300000080016952|К-6727-ХВ|483;2|40|5733067502|163300000080016951|К-6728-ХВ|21;2|41|5733067511|163300000080016950|К-6729-ХВ|105;2|42|5733067520|163300000080016949|К-6730-ХВ|324;2|43|5733067539|163300000080016948|К-6731-ХВ|111;2|44|5733067548|163300000080016947|0104011637|23;2|45|5733067557|163300000080016946|0104011621|354;2|46|5733067566|163300000080016945|К-6734-ХВ|384;2|47|5733067575|163300000080016944|К-6735-ХВ|387;2|48|5733067584|163300000080016943|К-6736-ХВ|226;2|49|5733067593|163300000080016942|К-6737-ХВ|270;2|50|5733067609|163300000080016941|К-6738-ХВ|668;2|51|5733067618|163300000080016940|К-6739-ХВ|161;2|52|5733067627|163300000080016939|0104011635|559;2|53|5733067636|163300000080016938|0104011625|399;2|54|5733067645|163300000080016937|К-6742-ХВ|0;2|55|5733067654|163300000080016936|0104011639|566;2|56|5733075121|163300000080018661|0104011634|644;2|57|5733067672|163300000080016934|К-6745-ХВ|588;2|58|5733067681|163300000080016933|К-6746-ХВ|180;3|1|5733079792|163300000080019861|0105122929|404;3|2|5733079808|163300000080019860|0105122940|45;3|3|5733079817|163300000080019859|0105122928|244.72;3|4|5733079826|163300000080019858|0105122921|371;3|5|5733079835|163300000080019857|0105122930|0;3|6|5733079844|163300000080019856|0105122932|386;3|7|5733081788|163300000080020343|0105122934|905;3|8|5733079862|163300000080019854|0105122926|1;3|9|5733079871|163300000080019853|0105122925|291;3|10|5733079880|163300000080019852|0105122927|15;3|11|5733079899|163300000080019851|0105122922|306;3|12|5733079905|163300000080019850|0105122933|47.162;4|1|5733080761|163300000080020111|0104194470|103;4|2|5733079349|163300000080019625|104194472|110;4|3|5733077457|163300000080019165|104194477|62;4|4|5733070597|163300000080017729|104194461|12;4|5|5733070603|163300000080017728|104194474|207;4|6|5733073479|163300000080018292|104194479|228;4|7|5733070621|163300000080017726|104194080|298;4|8|5733073594|163300000080018320|104194069|228;4|9|5733070649|163300000080017724|104194063|150;4|10|5733070658|163300000080017723|104194478|311;4|11|5733073840|163300000080018381|104194463|114;4|12|5733070676|163300000080017721|104194462|181;4|13|5733070685|163300000080017720|104194465|510;4|14|5733072577|163300000080018075|104194075|155;4|15|5733073293|163300000080018247|104194078|199;4|16|5733070719|163300000080017717|104194073|326;4|17|5733070728|163300000080017716|104194070|0;4|18|5733070737|163300000080017715|104194064|350;4|19|5733075370|163300000080018676|104194074|273;4|20|5733070755|163300000080017713|104154077|301;4|21|5733070764|163300000080017712|104194067|561;4|22|5733070773|163300000080017711|104194062|524;4|23|5733070782|163300000080017710|104194072|0;4|24|5733073008|163300000080018183|104194079|47;4|25|5733070807|163300000080017708|ВС672209|200;4|26|5733077581|163300000080019213|ВС672203|161;4|27|5733075051|163300000080018647|ВС672216|476;4|28|5733070834|163300000080017705|ВС672211|267;4|29|5733070843|163300000080017704|0104111067|385;4|30|5733078076|163300000080019342|104194467|237;4|31|5733077864|163300000080019283|104194466|38.567;4|32|5733077712|163300000080019247|104194475|132;4|33|5733070889|163300000080017700|104194471|785;4|34|5733074876|163300000080018603|0104194469|281.519;4|35|5733070904|163300000080017698|104194473|0;4|36|5733070913|163300000080017697|104194480|111;4|37|5733070922|163300000080017696|104194468|226;4|38|5733074885|163300000080018605|104111078|24;4|39|5733070940|163300000080017694|104111072|521;4|40|5733070959|163300000080017693|104111068|104;4|41|5733072841|163300000080018139|104111071|97;4|42|5733072805|163300000080018131|104111069|949;4|43|5733070986|163300000080017690|104111077|174;4|44|5733070995|163300000080017689|104111076|71;4|45|5733072832|163300000080018137|104111063|177;4|46|5733077785|163300000080019264|104111065|225;4|47|5733071028|163300000080017686|104111074|332;4|48|5733073309|163300000080018249|ВС971490|151;5|1|5733075158|163300000080018694|0104805618|114;5|2|5733075167|163300000080018693|0104805601|589;5|3|5733080822|163300000080020125|0104805604|539;5|4|5733075185|163300000080018691|0104805602|125;5|5|5733075194|163300000080018690|0104805605|35;5|6|5733075200|163300000080018689|0104805619|192;5|7|5733075219|163300000080018688|0104805616|13;5|8|5733075228|163300000080018687|0104805620|264;5|9|5733075237|163300000080018686|0104805609|693;5|10|5733075246|163300000080018685|0104805606|;5|11|5733075255|163300000080018684|0104805607|283;5|12|5733075264|163300000080018683|0104805608|415;5|13|5733075273|163300000080018682|0104805610|;5|14|5733075282|163300000080018681|0104805615|81;5|15|5733075291|163300000080018680|0104805614|276;5|16|5733075307|163300000080018679|0104805613|320;5|17|5733075316|163300000080018678|0104805612|472;5|18|5733075325|163300000080018677|0104805611|130;6|1|5733075538|163300000080018850|К-7531-ХВ|118;6|2|5733083555|163300000080020896|0104805617|380;6|3|5733075556|163300000080018848|К-7533-ХВ|156;6|4|5733075565|163300000080018847|К-7534-ХВ|284;6|5|5733075574|163300000080018846|К-7535-ХВ|203;6|6|5733075583|163300000080018845|К-7536-ХВ|0;6|7|5733075592|163300000080018844|К-7537-ХВ|408;6|8|5733075608|163300000080018843|К-7538-ХВ|263;6|9|5733075617|163300000080018842|К-7539-ХВ|168;6|10|5733075626|163300000080018841|К-7540-ХВ|17;6|11|5733075635|163300000080018840|К-7541-ХВ|625;6|12|5733075644|163300000080018839|02720313|121;6|13|5733075653|163300000080018838|К-7543-ХВ|350;6|14|5733080752|163300000080020098|0104789900|195;6|15|5733075671|163300000080018836|К-7545-ХВ|333;6|16|5733075680|163300000080018835|К-7546-ХВ|176;6|17|5733075699|163300000080018834|К-7547-ХВ|380;6|18|5733075705|163300000080018833|К-7548-ХВ|0;6|19|5733075714|163300000080018832|0104789884|222;6|20|5733075723|163300000080018831|К-7550-ХВ|163;6|21|5733075732|163300000080018830|К-7551-ХВ|464;6|22|5733075741|163300000080018829|К-7552-ХВ|177;6|23|5733075750|163300000080018828|К-7553-ХВ|229;6|24|5733075769|163300000080018827|К-7554-ХВ|138;6|25|5733075778|163300000080018826|К-7555-ХВ|575;6|26|5733075787|163300000080018825|0104816995|364;6|27|5733075796|163300000080018824|0104816987|36;6|28|5733075802|163300000080018823|К-7558-ХВ|55;6|29|5733075811|163300000080018822|0104816989|656;6|30|5733075820|163300000080018821|0104816991|567;6|31|5733075839|163300000080018820|К-7561-ХВ|214;6|32|5733075848|163300000080018819|К-7562-ХВ|0;6|33|5733075857|163300000080018818|К-7563-ХВ|343;6|34|5733075866|163300000080018817|К-7564-ХВ|123.782;6|35|5733075875|163300000080018816|К-7565-ХВ|209;6|36|5733075884|163300000080018815|К-7566-ХВ|344;6|37|5733075893|163300000080018814|К-7567-ХВ|90;6|38|5733075909|163300000080018813|К-7568-ХВ|2.6;6|39|5733075918|163300000080018812|0104816997|27.674;6|40|5733075927|163300000080018811|К-7570-ХВ|117;6|41|5733075936|163300000080018810|К-7571-ХВ|224;6|42|5733075945|163300000080018809|К-7572-ХВ|1;6|43|5733075954|163300000080018808|К-7573-ХВ|491;6|44|5733075963|163300000080018807|К-7574-ХВ|262;6|45|5733075972|163300000080018806|0104996664|46;6|46|5733077527|163300000080019179|0104996671|204;6|47|5733075990|163300000080018804|К-7577-ХВ|135;6|48|5733076005|163300000080018803|0104996661|209;6|49|5733076014|163300000080018802|0104996668|109;6|50|5733076023|163300000080018801|0104996674|456;6|51|5733076032|163300000080018800|0104996678|366;6|52|5733076041|163300000080018799|К-7582-ХВ|473;6|53|5733076050|163300000080018798|0104996672|40;6|54|5733076069|163300000080018797|01004996669|59;6|55|5733076078|163300000080018796|К-7585-ХВ|96;6|56|5733076087|163300000080018795|К-7586-ХВ|178;6|57|5733076096|163300000080018794|0104996675|537;6|58|5733076102|163300000080018793|0104996677|353;6|59|5733076111|163300000080018792|К-7589-ХВ|430;6|60|5733076120|163300000080018791|0104996670|88;6|61|5733076139|163300000080018790|К-7591-ХВ|28;6|62|5733077554|163300000080019187|К-7592-ХВ|141;6|63|5733076157|163300000080018788|К-7593-ХВ|;6|64|5733076166|163300000080018787|К-7594-ХВ|167;6|65|5733076485|163300000080018962|К-7595-ХВ|107;6|66|5733076184|163300000080018785|К-7596-ХВ|131;6|67|5733076193|163300000080018784|0104995552|202;6|68|5733076209|163300000080018783|0104995557|4;6|69|5733076218|163300000080018782|0104995551|59;6|70|5733076227|163300000080018781|К-7600-ХВ|352;6|71|5733076236|163300000080018780|К-7601-ХВ|212;6|72|5733076245|163300000080018779|К-7602-ХВ|174;6|73|5733076254|163300000080018778|010499558|216;6|74|5733076263|163300000080018777|К-7604-ХВ|262;6|75|5733076272|163300000080018776|К-7605-ХВ|91;6|76|5733091129|163300000080023682|0104995560|143;6|77|5733076290|163300000080018774|0104995542|50;6|78|5733076306|163300000080018773|К-7608-ХВ|468;6|79|5733079622|163300000080019703|0104995545|76;6|80|5733076324|163300000080018771|0104995544|156;6|81|5733076333|163300000080018770|К-7611-ХВ|166;6|82|5733076342|163300000080018769|К-7612-ХВ|403;6|83|5733091101|163300000080023677|0104995546|250;6|84|5733076360|163300000080018767|К-7614-ХВ|141;7|1|5733074070|163300000080018546|0104507847|117;7|2|5733074089|163300000080018545|0104507842|205;7|3|5733074098|163300000080018544|0104507846|52;7|4|5733074104|163300000080018543|0104507852|176;7|5|5733074113|163300000080018542|0104507860|604;7|6|5733079455|163300000080019650|0104507857|195;7|7|5733074131|163300000080018540|К-7391-ХВ|38;7|8|5733074788|163300000080018581|0104507853|279;7|9|5733074159|163300000080018538|К-7393-ХВ|377;7|10|5733074168|163300000080018537|0104507854|208;7|11|5733074177|163300000080018536|К-7395-ХВ|847;7|12|5733079400|163300000080019639|0104507845|378;7|13|5733074195|163300000080018534|0104507849|730;7|14|5733074803|163300000080018585|0104507850|641;7|15|5733074210|163300000080018532|0104507848|177;7|16|5733074229|163300000080018531|0104507858|222;7|17|5733074238|163300000080018530|К-7401-ХВ|600;7|18|5733077730|163300000080019253|0104507843|420;7|19|5733074256|163300000080018528|0104500195|492;7|20|5733080804|163300000080020120|0104500198|239;7|21|5733074274|163300000080018526|К-7405-ХВ|354;7|22|5733074283|163300000080018525|0104500188|327;7|23|5733077952|163300000080019305|0104500197|165;7|24|5733074308|163300000080018523|К-7408-ХВ|1;7|25|5733074317|163300000080018522|0104500195|537;7|26|5733074326|163300000080022954|25_14786097|60;7|27|5733074335|163300000080018520|0104500181|283;7|28|5733074344|163300000080018519|0104500196|141;7|29|5733074797|163300000080018583|0104500187|146;7|30|5733074362|163300000080018517|К-7414-ХВ|414;7|31|5733076467|163300000080018959|0104500193|374;7|32|5733074380|163300000080018515|0104500186|428;7|33|5733074399|163300000080018514|0104500183|245;7|34|5733074405|163300000080018513|К-7418-ХВ|302;7|35|5733074414|163300000080018512|0104500189|622;7|36|5733074423|163300000080018511|0104500194|258;7|37|5733074432|163300000080018510|0104500190|224;7|38|5733075103|163300000080018657|0104500182|115;7|39|5733074450|163300000080018508|0104631954|51;7|40|5733077970|163300000080019311|0104995395|153;7|41|5733074478|163300000080018506|К-7425-ХВ|768;7|42|5733074487|163300000080018505|0104803775|809;7|43|5733077794|163300000080019266|0104803778|212;7|44|5733074502|163300000080018503|0104803767|404;7|45|5733074511|163300000080018502|0104803761|136;7|46|5733074919|163300000080018612|0104803766|266;7|47|5733074539|163300000080018500|К-7431-ХВ|0.49;7|48|5733074548|163300000080018499|К-7432-ХВ|;7|49|5733074557|163300000080018498|0104803780|21;7|50|5733074566|163300000080018497|0104803768|109;7|51|5733076476|163300000080018961|К-7435-ХВ|0;7|52|5733074584|163300000080018495|К-7436-ХВ|565.6;7|53|5733074593|163300000080018494|0104803770|151;7|54|5733074609|163300000080018493|К-7438-ХВ|292;7|55|5733074618|163300000080018492|К-7439-ХВ|132;7|56|5733079747|163300000080019817|0104803764|155.1;7|57|5733074636|163300000080018490|К-7441-ХВ|325;7|58|5733074645|163300000080018489|0104803773|199;8|1|5733078340|163300000080019506|0105346677|0.517;8|2|5733078359|163300000080019505|0105103511|488;8|3|5733078368|163300000080019504|0105103508|233;8|4|5733078377|163300000080019503|0105346676|119;8|5|5733078386|163300000080019502|0104811717|4;8|6|5733078395|163300000080019501|К-7818-ХВ|102;8|7|5733078401|163300000080019500|0104811715|210;8|8|5733080053|163300000080019916|0104811707|281;8|9|5733078429|163300000080019498|К-7821-ХВ|0;8|10|5733078438|163300000080019497|0104811709|345;8|11|5733078447|163300000080019496|0104611711|253;8|12|5733078456|163300000080019495|0104811716|131.118;8|13|5733078465|163300000080019494|0104811702|1;8|14|5733078474|163300000080019493|К-7826-ХВ|;8|15|5733078483|163300000080019492|0104811706|480;8|16|5733078492|163300000080019491|К-7828-ХВ|95;8|17|5733078508|163300000080019490|0104811719|246;8|18|5733078517|163300000080019489|К-7830-ХВ|56;8|19|5733078526|163300000080019488|0104811708|608;8|20|5733078535|163300000080019487|0104811713|67;8|21|5733078544|163300000080019486|0104811705|0;8|22|5733078553|163300000080019485|0104811718|10;8|23|5733078562|163300000080019484|0104811710|149;8|24|5733084068|163300000080021126|0104811712|0;8|25|5733080707|163300000080020081|К-7837-ХВ|208;8|26|5733078599|163300000080019481|0105346680|0;8|27|5733078605|163300000080019480|К-7839-ХВ|300;8|28|5733078614|163300000080019479|0105346679|84;8|29|5733079996|163300000080019904|0105346678|274;8|30|5733078632|163300000080019477|К-7842-ХВ|0;8|31|5733081724|163300000080020326|0104615606|472;8|32|5733078650|163300000080019475|0105346668|0;8|33|5733078669|163300000080019474|0105346666|149;8|34|5733078678|163300000080019473|К-7846-ХВ|111;8|35|5733078687|163300000080019472|0104631955|24;8|36|5733083050|163300000080020694|0104805677|212;8|37|5733078702|163300000080019470|0104805676|0;8|38|5733078711|163300000080019469|0104631951|243;8|39|5733078720|163300000080019468|0104631956|35;8|40|5733080813|163300000080020123|К-7852-ХВ|193;8|41|5733078748|163300000080019466|0104631959|402;8|42|5733078757|163300000080019465|0105224534|82;8|43|5733078766|163300000080019464|0104507859|116;8|44|5733078775|163300000080019463|0104631958|222;8|45|5733078784|163300000080019462|0104501994|206;8|46|5733081779|163300000080020340|0104501983|4;8|47|5733078809|163300000080019460|К-7859-ХВ|28;8|48|5733078818|163300000080019459|0104501986|0;8|49|5733078827|163300000080019458|0104502000|125;8|50|5733078836|163300000080019457|0104501981|663;8|51|5733078845|163300000080019456|0104501988|222;8|52|5733078854|163300000080019455|К-7864-ХВ|9;8|53|5733078863|163300000080019454|0104501996|225;8|54|5733079987|163300000080019902|0104501982|363;8|55|5733078881|163300000080019452|К-7867-ХВ|;8|56|5733078890|163300000080019451|0104501993|444;8|57|5733078906|163300000080019450|0104501987|268.366;8|58|5733078915|163300000080019449|0104501997|262;8|59|5733078924|163300000080019448|0104501991|250;8|60|5733078933|163300000080019447|0104501995|119;8|61|5733078942|163300000080019446|0104501985|6;8|62|5733078951|163300000080019445|010450898|119;8|63|5733079756|163300000080019818|К-7875-ХВ|275;8|64|5733078979|163300000080019443|0104501992|121;8|65|5733078988|163300000080019442|0105226986|320;8|66|5733078997|163300000080019441|0105226992|538;8|67|5733079002|163300000080019440|0105226996|12;8|68|5733079011|163300000080019439|0105226993|132;8|69|5733079020|163300000080019438|0105226981|90;8|70|5733079677|163300000080019801|0105227000|332;8|71|5733079048|163300000080019436|0105226988|246;8|72|5733079057|163300000080019435|К-7884-ХВ|;8|73|5733079978|163300000080019900|0105226982|8;8|74|5733079075|163300000080019433|К-7886-ХВ|123.47;8|75|5733079084|163300000080019432|0105226985|;8|76|5733079093|163300000080019431|0105226995|338;8|77|5733079109|163300000080019430|К-7889-ХВ|79;8|78|5733079118|163300000080019429|0105226999|235;8|79|5733079127|163300000080019428|0105226984|0;8|80|5733079136|163300000080019427|0105226983|164;8|81|5733079145|163300000080019426|0105226997|1;8|82|5733079695|163300000080019805|0105226987|80;8|83|5733079163|163300000080019424|0105226994|2;8|84|5733079172|163300000080019423|0105226990|122;9|1|5733076564|163300000080019041|К-7634-ХВ|121;9|2|5733078164|163300000080019362|К-7635-ХВ|57;9|3|5733080619|163300000080020055|К-7636-ХВ|14;9|4|5733078030|163300000080019326|0104991415|293;9|5|5733076607|163300000080019037|К-7638-ХВ|824;9|6|5733076616|163300000080019036|0104991402|207;9|7|5733077837|163300000080019274|К-7640-ХВ|379;9|8|5733078085|163300000080019343|0104991417|248;9|9|5733076643|163300000080019033|К-7642-ХВ|348;9|10|5733078003|163300000080019316|0104991416|123;9|11|5733076661|163300000080019031|0104991418|265;9|12|5733076670|163300000080019030|К-7645-ХВ|15;9|13|5733076689|163300000080019029|0104991407|388;9|14|5733079206|163300000080019594|К-7647-ХВ|357;9|15|5733076704|163300000080019027|0104991409|263;9|16|5733078128|163300000080019354|0104991406|457;9|17|5733076722|163300000080019025|0104991408|369;9|18|5733078067|163300000080019336|0104991410|146;9|19|5733076740|163300000080019023|0105149358|228;9|20|5733076759|163300000080019022|0105149348|0;9|21|5733076768|163300000080019021|К-7654-ХВ|252;9|22|5733080017|163300000080019951|55347806|360;9|23|5733078216|163300000080019373|0105149352|85;9|24|5733077819|163300000080019270|0105149351|689;9|25|5733079570|163300000080019692|К-7658-ХВ|435;9|26|5733078100|163300000080019349|0105149359|2.8;9|27|5733079507|163300000080019663|0105149360|378;9|28|5733076838|163300000080019014|0105149345|0;9|29|5733076847|163300000080019013|0105149350|110;9|30|5733076856|163300000080019012|0105149353|41;9|31|5733076865|163300000080019011|0105149347|0;9|32|5733076874|163300000080019010|0105149346|333;9|33|5733077846|163300000080019276|0105149355|215;9|34|5733076892|163300000080019008|0105149343|331;9|35|5733078234|163300000080019377|0105149357|120;9|36|5733078191|163300000080019369|0105149341|354;9|37|5733076926|163300000080019005|0105149349|81.458;9|38|5733076935|163300000080019004|0105149356|86;9|39|5733076944|163300000080019003|0105167097|618;9|40|5733077998|163300000080019314|0105167094|127;9|41|5733076962|163300000080019001|0105167088|146;9|42|5733079437|163300000080019644|0105167095|30;9|43|5733076980|163300000080018999|0105167092|154;9|44|5733076999|163300000080018998|0105167086|280;9|45|5733077004|163300000080018997|0105167084|420;9|46|5733077013|163300000080018996|0105167093|195;9|47|5733077022|163300000080018995|0105167085|313;9|48|5733077873|163300000080019284|0105167090.|98;9|49|5733078058|163300000080019330|0105167081|48;9|50|5733079516|163300000080019665|0105167100|735;9|51|5733079464|163300000080019651|0105167089|136;9|52|5733078146|163300000080019358|0105167087|234;9|53|5733078049|163300000080019328|0105167082|2;9|54|5733078243|163300000080019379|0105167099|192;9|55|5733077101|163300000080018987|0105167090|92;9|56|5733077110|163300000080018986|0105167098|295;9|57|5733077129|163300000080018985|0105167083|482;9|58|5733077138|163300000080018984|0105167096|156;10|1|5733080859|163300000080020149|0105088608|276;10|2|5733080868|163300000080020148|0105137197|8;10|3|5733080877|163300000080020147|0105088602|529;10|4|5733080886|163300000080020146|0105088601|416;10|5|5733080895|163300000080020145|0105088619|218;10|6|5733080901|163300000080020144|0105088615|37;10|7|5733080910|163300000080020143|0105088606|0;10|8|5733080929|163300000080020142|0105088605|4;10|9|5733080938|163300000080020141|0105088610|220;10|10|5733080947|163300000080020140|0105088603|794;10|11|5733080956|163300000080020139|0105088620|387;10|12|5733080965|163300000080020138|0105193144|0;11|1|5733081760|163300000080020338|0105403820|41;11|2|5733080141|163300000080020002|0105403816|102;11|3|5733080150|163300000080020001|0105403802|127;11|4|5733080169|163300000080020000|0105403811|77;11|5|5733080178|163300000080019999|0105403803|270;11|6|5733080187|163300000080019998|0105403815|71;11|7|5733080196|163300000080019997|0105403805|496;11|8|5733080202|163300000080019996|0105403801|0;11|9|5733080211|163300000080019995|0105403813|0;11|10|5733080220|163300000080019994|0105403804|63;11|11|5733080239|163300000080019993|0105403812|92;11|12|5733080248|163300000080019992|0105403814|280;11|13|5733080257|163300000080019991|0105137183|0;11|14|5733080266|163300000080019990|0105403819|34;11|15|5733083564|163300000080020898|0105403810|136;11|16|5733080284|163300000080019988|0105403817|112;11|17|5733080293|163300000080019987|0105137193|243;11|18|5733080309|163300000080019986|0105088614|0;11|19|5733080318|163300000080019985|0105137184|31;11|20|5733080327|163300000080019984|0105137191|17;11|21|5733080336|163300000080019983|0105088618|416;11|22|5733082015|163300000080020456|0105403806|53;11|23|5733081803|163300000080020346|0105403818|410;11|24|5733082033|163300000080020460|0105403807|200;11|25|5733080372|163300000080019979|0105137196|133;11|26|5733080381|163300000080019978|0105137186|158;11|27|5733080390|163300000080019977|0105403808|30;11|28|5733080406|163300000080019976|0105403809|91;11|29|5733081733|163300000080020328|0104617444|7;11|30|5733080424|163300000080019974|0104617451|2;11|31|5733080433|163300000080019973|0104617441|156;11|32|5733080442|163300000080019972|0104617459|11;11|33|5733080451|163300000080019971|0104617453|80;11|34|5733080460|163300000080019970|0105137182|146;11|35|5733080479|163300000080019969|0105137199|125;11|36|5733080488|163300000080019968|0105088604|28;11|37|5733080497|163300000080019967|0105137200|165;11|38|5733082051|163300000080020464|0104617449|1102;11|39|5733080512|163300000080019965|0104617450|251;11|40|5733080521|163300000080019964|0104617460|9;11|41|5733080530|163300000080019963|0104617455|425;11|42|5733080549|163300000080019962|0104617452|127;11|43|5733080558|163300000080019961|0104617443|142;11|44|5733080567|163300000080019960|0104617445|164;11|45|5733081812|163300000080020348|0104617448|143;11|46|5733080585|163300000080019958|0104617447|168.764;11|47|5733081797|163300000080020344|0104617458|217;11|48|5733080600|163300000080019956|0104617456|390;12|1|5733080974|163300000080020181|0104210854|356;12|2|5733080983|163300000080020180|0104210860|25;12|3|5733080992|163300000080020179|0104210841|178;12|4|5733080789|163300000080020178|0104210845|0;12|5|5733081007|163300000080020177|0104210859|49;12|6|5733081016|163300000080020176|0104210855|12;12|7|5733081025|163300000080020175|0104210850|211;12|8|5733081034|163300000080020174|0104210853|188;12|9|5733081043|163300000080020173|0104210858|73;12|10|5733081052|163300000080020172|0104210847|114.993;12|11|5733081061|163300000080020171|0104210851|;12|12|5733081070|163300000080020170|0104210846|65;12|13|5733082024|163300000080020458|0104210857|366;12|14|5733081982|163300000080020449|0104210849|385;12|15|5733081104|163300000080020167|0104210842|174;12|16|5733082121|163300000080020503|0104210848|185;12|17|5733081122|163300000080020165|0104210856|55;12|18|5733081131|163300000080020164|0104210843|159;13|1|5733082149|163300000080020592|0105431208|65;13|2|5733082158|163300000080020591|0105193155|0;13|3|5733082167|163300000080020590|0105137198|47;13|4|5733082176|163300000080020589|0105431207|271;13|5|5733082185|163300000080020588|0105440902|;13|6|5733082194|163300000080020587|0105440903|100;13|7|5733082200|163300000080020586|0105440901|163;13|8|5733082219|163300000080020585|0105440918|125;13|9|5733082228|163300000080020584|0105440917|321;13|10|5733082237|163300000080020583|0105440905|160;13|11|5733083148|163300000080020736|0105440904|27;13|12|5733082255|163300000080020581|0105440916|220;13|13|5733082264|163300000080020580|0105440919|76;13|14|5733083698|163300000080020946|0105440920|106;13|15|5733082282|163300000080020578|0105440908|193;13|16|5733082291|163300000080020577|0105440909|93;13|17|5733082307|163300000080020576|0105440912|17;13|18|5733082316|163300000080020575|0105440911|262;13|19|5733082325|163300000080020574|0105440915|495;13|20|5733082334|163300000080020573|0105440910|0;13|21|5733082343|163300000080020572|0105440907|266;13|22|5733082352|163300000080020571|0105440906|117;13|23|5733082361|163300000080020570|0105440913|0;13|24|5733082370|163300000080020569|0105440914|70;13|25|5733082389|163300000080020568|0105429405|61;13|26|5733082398|163300000080020567|0105429401|800;13|27|5733082404|163300000080020566|0105429404|88;13|28|5733082413|163300000080020565|0105429402|272;13|29|5733082422|163300000080020564|0105429403|16;13|30|5733082431|163300000080020563|0105429409|559;13|31|5733082440|163300000080020562|0105429408|250;13|32|5733082459|163300000080020561|0105429407|170;13|33|5733082468|163300000080020560|0105429406|203;13|34|5733082477|163300000080020559|0105429410|84;13|35|5733082486|163300000080020558|0105429417|177;13|36|5733082495|163300000080020557|0105429416|70;13|37|5733082501|163300000080020556|0105429411|0;13|38|5733083120|163300000080020732|0105429413|243;13|39|5733082529|163300000080020554|0105429414|25;13|40|5733082538|163300000080020553|0105429420|116;13|41|5733082547|163300000080020552|0105429418|246;13|42|5733082556|163300000080020551|0105429419|203;13|43|5733082565|163300000080020550|0105429415|148;13|44|5733082574|163300000080020549|0105429412|154;13|45|5733082583|163300000080020548|0105440973|190;13|46|5733082592|163300000080020547|0105440970|119;13|47|5733082608|163300000080020546|0105440979|47;13|48|5733082617|163300000080020545|0105440975|183;13|49|5733082626|163300000080020544|0105440961|0;13|50|5733082635|163300000080020543|0105440968|235;13|51|5733082644|163300000080020542|0105440965|60;13|52|5733082653|163300000080020541|0105440964|0;13|53|5733082662|163300000080020540|0105440977|50;13|54|5733082671|163300000080020539|0105440969|104;13|55|5733082680|163300000080020538|0105440972|131;13|56|5733082699|163300000080020537|0105440976|0;13|57|5733082705|163300000080020536|0105440966|168;13|58|5733082714|163300000080020535|0105440967|114;13|59|5733082723|163300000080020534|0105440962|198;13|60|5733082732|163300000080020533|0105440971|112;13|61|5733082741|163300000080020532|0105431206|109;13|62|5733082750|163300000080020531|0105440963|171;13|63|5733082769|163300000080020530|0105440974|233;13|64|5733082778|163300000080020529|0105440980|21;13|65|5733082787|163300000080020528|0105428128|0;13|66|5733082796|163300000080020527|0105428123|268.33;13|67|5733082802|163300000080020526|0105428137|240;13|68|5733082811|163300000080020525|0105428140|133;13|69|5733082820|163300000080020524|0105428134|143;13|70|5733082839|163300000080020815|0105137185|20;13|71|5733082848|163300000080020522|0105428138|284;13|72|5733083670|163300000080020941|0105428132|106;13|73|5733082866|163300000080020520|0105428139|306;13|74|5733082875|163300000080020519|0105428131|75;13|75|5733082884|163300000080020518|0105428136|125;13|76|5733082893|163300000080020517|0105428135|296;13|77|5733082909|163300000080020516|0105428122|188;13|78|5733082918|163300000080020515|0105428125|241;13|79|5733082927|163300000080020514|0105428121|24;13|80|5733082936|163300000080020513|0105428126|122;13|81|5733082945|163300000080020512|0105428129|259;13|82|5733082954|163300000080020511|0105428124|255;13|83|5733083485|163300000080020872|0105428127|136;13|84|5733082972|163300000080020509|0105428130|125;14|1|5733081140|163300000080020319|0105250778|0;14|2|5733081159|163300000080020318|0105252777|371;14|3|5733081168|163300000080022743|250321569|66;14|4|5733081177|163300000080020316|К-8096-ХВ|417;14|5|5733083139|163300000080020735|0105252775|128;14|6|5733083661|163300000080020937|0105252779|237;14|7|5733082042|163300000080020463|0105252774|497;14|8|5733081210|163300000080020312|0105252767|657;14|9|5733081229|163300000080020311|0105252770|111;14|10|5733081238|163300000080020310|0105252764|74;14|11|5733081247|163300000080020309|0105252769|536;14|12|5733083689|163300000080020945|0105252772|102;14|13|5733083087|163300000080020710|0105252780|0;14|14|5733082130|163300000080020506|0105252761|453;14|15|5733081283|163300000080020305|0105252765|419;14|16|5733083166|163300000080020742|0105252771|217;14|17|5733081308|163300000080020303|0105252768|237;14|18|5733083625|163300000080020913|0105252762|345;14|19|5733081326|163300000080020301|0105285994|180;14|20|5733081335|163300000080020300|0105285993|100;14|21|5733081344|163300000080020299|0105285996|60;14|22|5733081353|163300000080020298|0105285984|219;14|23|5733081362|163300000080020297|К-8115-ХВ|33;14|24|5733081371|163300000080020296|К-8116-ХВ|59;14|25|5733082088|163300000080020471|К-8117-ХВ|278;14|26|5733081399|163300000080020294|0105286000|343;14|27|5733081405|163300000080020293|0105285989|0;14|28|5733081414|163300000080020292|0105285986|9;14|29|5733081423|163300000080020291|0105285982|134;14|30|5733081432|163300000080020290|К-8122-ХВ|0;14|31|5733081441|163300000080020289|0105285990|38;14|32|5733081450|163300000080020288|К-8124-ХВ|0;14|33|5733083290|163300000080020767|0105085999|187;14|34|5733083193|163300000080020748|0105285983|111;14|35|5733081487|163300000080020285|К-8127-ХВ|121;14|36|5733081496|163300000080020284|К-8128-ХВ|20;14|37|5733082060|163300000080020467|0105285981|163;14|38|5733081511|163300000080020282|К-8130-ХВ|10;14|39|5733081520|163300000080020281|0105280885|46;14|40|5733081539|163300000080020280|0105280899|604;14|41|5733081548|163300000080020279|К-8133-ХВ|218;14|42|5733082079|163300000080020469|0105280891|75;14|43|5733081566|163300000080020277|01052809900|4;14|44|5733083430|163300000080020858|К-8136-ХВ|185;14|45|5733083324|163300000080020812|К-8137-ХВ|247;14|46|5733081593|163300000080020274|0105280888|185;14|47|5733081609|163300000080020273|0105280895|360;14|48|5733081618|163300000080020272|0105280893|73;14|49|5733083157|163300000080020739|К-8141-ХВ|1;14|50|5733083078|163300000080020707|К-8142-ХВ|401;14|51|5733081645|163300000080020269|0105280896|147;14|52|5733081654|163300000080020268|0105280889|170;14|53|5733081663|163300000080020267|0105280882|5;14|54|5733082103|163300000080020475|0105280892|262;14|55|5733082112|163300000080020477|0105280881|224.351;14|56|5733081690|163300000080020264|0105280890|250;14|57|5733081706|163300000080020263|0105280883|16;14|58|5733083175|163300000080020744|0105280886|24';
+function windEnsure(){
+  if(S.wind&&S.wind.ref&&S.wind.ref['21'])return;
+  var old=S.wind||{};
+  var rows=WIND_REF_STR.split(';').filter(Boolean).map(function(t){var p=t.split('|');return {h:p[0],kv:p[1],ls:p[2],ctr:p[3],sn:p[4],prev:p[5]||''};});
+  S.wind={ver:1,refV:(old.refV||0)>=1?old.refV:1,ref:(old.ref||{}),months:(old.months||{}),refM:(old.refM||{}),botVer:(old.botVer||0),templates:(old.templates||{}),prev:(old.prev||{})};
+  S.wind.ref['21']=rows;
+  var pv={};rows.forEach(function(r){pv[r.ls]=r.prev===''?'':parseFloat(r.prev);});
+  S.wind.prev=pv;
+  if(!S.wind.refM['21'])S.wind.refM['21']='01.12.2026';
+  save();
+}
+function wSegHtml(){
+  return '<div class="wseg"><button class="'+(UI.wMode!=='ind'?'cur':'')+'" onclick="wSegSet(\'dom\')">Общедомовые</button><button class="'+(UI.wMode==='ind'?'cur':'')+'" onclick="wSegSet(\'ind\')">Индивидуальные</button></div>';
+}
+function wSegSet(m){UI.wMode=m;UI.wHouse=null;UI.wiLS=null;render();}
+function wiEntry(ls,m){var o=S.wind.months[m]||{};return o[ls]||null;}
+function wiPrevFor(ls,m){
+  var best=null,bm='';
+  Object.keys(S.wind.months).sort().forEach(function(k){if(k<m){var e=S.wind.months[k][ls];if(e&&e.v!=null&&e.v!==''&&k>=bm){best=Number(e.v);bm=k;}}});
+  if(best!==null)return best;
+  var pv=S.wind.prev&&S.wind.prev[ls];
+  return (pv===''||pv==null)?null:pv;
+}
+function windMerge(w){
+  if(!w||typeof w!=='object')return false;
+  S.wind=S.wind||{};S.wind.months=S.wind.months||{};S.wind.ref=S.wind.ref||{};S.wind.refM=S.wind.refM||{};S.wind.templates=S.wind.templates||{};S.wind.prev=S.wind.prev||{};
+  if(!S.wind.refV)S.wind.refV=1;
+  var ch=false;
+  if(w.months)for(var m in w.months){
+    var src=w.months[m]||{};var dst=S.wind.months[m]=S.wind.months[m]||{};
+    for(var ls in src){var a=src[ls];if(!a||a.v==null)continue;var b=dst[ls];
+      if(!b||(a.t||0)>(b.t||0)){dst[ls]=a;ch=true;}
+    }
+  }
+  if((w.refV||0)>(S.wind.refV||0)&&w.ref){
+    S.wind.ref=w.ref;S.wind.prev=w.prev||S.wind.prev;S.wind.refM=w.refM||S.wind.refM;S.wind.templates=w.templates||S.wind.templates;S.wind.refV=w.refV;ch=true;
+  }
+  if((w.botVer||0)>(S.wind.botVer||0))S.wind.botVer=w.botVer;
+  return ch;
+}
+function vWind(){
+  windEnsure();
+  var qs=Object.keys(S.wind.ref).sort(function(a,b){return wqSort(a)-wqSort(b)||String(a).localeCompare(String(b));});
+  if(!UI.wiQ||!S.wind.ref[UI.wiQ])UI.wiQ=qs[0];
+  var m=UI.wiM||ym();
+  var rows=S.wind.ref[UI.wiQ]||[];
+  var passed=0,bot=0,hand=0;
+  rows.forEach(function(r){var e=wiEntry(r.ls,m);if(e){passed++;if(e.via==='bot')bot++;else hand++;}});
+  var html='<h2>Вода — индивидуальные СХВ · '+esc(wqName(UI.wiQ))+'</h2>'+wSegHtml()+
+    '<div class="filters"><select id="wiq-sel" onchange="UI.wiQ=this.value;UI.wiLS=null;render()">'+qs.map(function(q){return '<option value="'+esc(q)+'"'+(q===UI.wiQ?' selected':'')+'>'+esc(wqName(q))+'</option>';}).join('')+'</select>'+
+    '<input type="month" id="wi-m" value="'+esc(m)+'">'+
+    '<button class="btn s" onclick="wBotPull(false)">↻ С бота</button>'+
+    '<label class="btn s" style="position:relative;overflow:hidden">⬆ Импорт бланка<input type="file" id="wi-impfile" accept=".xls,.xlsx" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>'+
+    '<button class="btn s" onclick="wIndFill()">⬇ Заполнить бланк</button>'+
+    '<button class="btn s" onclick="wIndXls()">Excel</button>'+
+    '<button class="btn s" onclick="wIndPrint()">Печать</button>'+
+    '<input id="wi-s" placeholder="кв / ЛС" style="width:110px"></div>';
+  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+bot+' · вручную: '+hand+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'</div>';
+  var list=rows.slice().sort(function(a,b){return (parseInt(a.h,10)-parseInt(b.h,10))||(parseInt(a.kv,10)-parseInt(b.kv,10));});
+  var body=list.map(function(r){
+    var e=wiEntry(r.ls,m);
+    var prev=wiPrevFor(r.ls,m);
+    var pc,pt;
+    if(!e){pc='none';pt='—';}
+    else if(prev!=null&&prev!==''&&wNum(e.v)<wNum(prev)-1e-9){pc='part';pt='⚠ меньше прошлого';}
+    else if(prev!=null&&prev!==''&&wNum(e.v)===wNum(prev)){pc='red';pt='= прошлому';}
+    else {pc='ok';pt='✓';}
+    var info=(r.h+' '+r.kv+' '+r.ls).toLowerCase();
+    return '<div class="wrow" data-wls="'+esc(r.ls)+'" data-info="'+esc(info)+'"><div class="grow"><div class="wname">д. '+esc(r.h)+', кв. '+esc(r.kv)+'</div><div class="mini">ЛС '+esc(r.ls)+' · прошлое '+(prev===''||prev==null?'—':wFmtV(prev))+(e?' · '+(e.via==='bot'?'🤖 бот':'✍ '+(e.who||'')):'')+'</div></div>'+
+      '<input id="wi-in-'+esc(r.ls)+'" inputmode="decimal" style="width:96px;text-align:right;font-size:15px" value="'+(e?esc(String(e.v).replace('.',',')):'')+'" placeholder="—">'+
+      '<span class="wpill '+pc+'">'+pt+'</span></div>';
+  }).join('');
+  return html+'<div class="card" id="wind-list">'+body+'</div>';
+}
+function vWindHouse(){
+  windEnsure();
+  var q=UI.wiQ,ls=UI.wiLS;
+  var r=(S.wind.ref[q]||[]).find(function(x){return x.ls===ls;});
+  if(!r)return vWind();
+  var m=UI.wiM||ym();
+  var e=wiEntry(ls,m);
+  var prev=wiPrevFor(ls,m);
+  var html='<button class="btn s" id="wi-back">← К списку</button>'+
+    '<h2>Вода · д. '+esc(r.h)+', кв. '+esc(r.kv)+'</h2>'+wSegHtml()+
+    '<div class="card"><div class="mini">Лицевой счёт '+esc(r.ls)+(r.ctr?' · код счётчика '+esc(r.ctr):'')+(r.sn?' · зав. №'+esc(r.sn):'')+'</div>'+
+    '<div style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Прошлое:</span><b>'+(prev===''||prev==null?'—':wFmtV(prev))+'</b><span>Текущее:</span><input id="wi-in-'+esc(ls)+'" inputmode="decimal" style="width:110px;text-align:right;font-size:16px" value="'+(e?esc(String(e.v).replace('.',',')):'')+'" placeholder="—"><span>Расход:</span><b>'+(e&&prev!==''&&prev!=null?wFmtV(wNum(e.v)-wNum(prev)):'—')+'</b></div>'+
+    (e?'<div class="mini">Записано: '+esc(fmt(e.t))+' · '+esc(e.who||'')+(e.via==='bot'?' · 🤖 через бот':' · ✍ вручную')+'</div>':'<div class="mini">За месяц показание не передано.</div>')+'</div>';
+  var hist=[];
+  Object.keys(S.wind.months).sort().reverse().forEach(function(mm2){
+    var x=S.wind.months[mm2][ls];
+    if(x)hist.push('<div class="row" style="align-items:center;gap:8px"><b style="min-width:74px">'+esc(mm2)+'</b><span>'+esc(String(x.v).replace('.',','))+'</span><span class="mini">'+esc(x.who||'')+(x.via==='bot'?' · 🤖 бот':' · ✍ вручную')+' · '+esc(fmt(x.t))+'</span></div>');
+  });
+  html+='<div class="card"><div class="mini" style="margin-bottom:6px">История по месяцам</div>'+(hist.join('')||'<div class="mini">Записей пока нет.</div>')+'</div>';
+  return html;
+}
+function bindWind(){
+  var app2=document.getElementById('app');if(!app2)return;
+  var seg=app2.querySelectorAll('.wseg button');
+  for(var i=0;i<seg.length;i++){(function(b){b.onclick=function(){if(b.classList.contains('cur'))return;UI.wMode='dom';UI.wHouse=null;UI.wiLS=null;render();};})(seg[i]);}
+  var sel=app2.querySelector('#wiq-sel');if(sel)sel.onchange=function(){UI.wiQ=this.value;UI.wiLS=null;render();};
+  var mm=app2.querySelector('#wi-m');if(mm)mm.onchange=function(){UI.wiM=this.value;UI.wiLS=null;render();};
+  var rows=app2.querySelectorAll('[data-wls]');
+  for(var j=0;j<rows.length;j++){(function(el){el.onclick=function(ev){if(ev.target&&ev.target.tagName==='INPUT')return;UI.wiLS=el.getAttribute('data-wls');render();};})(rows[j]);}
+  var ins=app2.querySelectorAll('input[id^="wi-in-"]');
+  for(var w=0;w<ins.length;w++){(function(el){var ls=el.id.substring(6);el.onchange=function(){wIndSet(ls,this.value);};el.onkeydown=function(ev){if(ev.key==='Enter')this.blur();};})(ins[w]);}
+  var fl=app2.querySelector('#wi-s');if(fl)fl.oninput=function(){wIndFilter(this.value);};
+  var imp=app2.querySelector('#wi-impfile');if(imp)imp.onchange=function(){wIndImport(this);};
+  var back=app2.querySelector('#wi-back');if(back)back.onclick=function(){UI.wiLS=null;render();};
+}
+function wIndFilter(v){
+  v=String(v||'').toLowerCase();
+  var app2=document.getElementById('app');if(!app2)return;
+  var rows=app2.querySelectorAll('#wind-list [data-wls]');
+  for(var i=0;i<rows.length;i++){
+    var info=rows[i].getAttribute('data-info')||'';
+    rows[i].style.display=(!v||info.indexOf(v)>=0)?'':'none';
+  }
+}
+function wIndSet(ls,val){
+  windEnsure();
+  var q=UI.wiQ,m=UI.wiM||ym();
+  var s=String(val||'').replace(/\s/g,'');
+  S.wind.months[m]=S.wind.months[m]||{};
+  if(!s){
+    if(S.wind.months[m][ls]){delete S.wind.months[m][ls];save();commit();}
+    render();return;
+  }
+  var n=wNum(s);
+  if(n==null||n<0){alert('Показание — неотрицательное число.');render();return;}
+  var prev=wiPrevFor(ls,m);
+  if(prev!=null&&prev!==''&&n<prev-1e-9){if(!confirm('Показание меньше прошлого ('+prev+'). Всё равно записать?')){render();return;}}
+  if(prev!=null&&prev!==''&&n===prev){if(!confirm('Показание равно прошлому. Всё равно записать?')){render();return;}}
+  S.wind.months[m][ls]={v:n,t:now().getTime(),who:whoAm(),via:'hand'};
+  save();commit();render();
+}
+function wBotPath(m){return 'disk:/УК/показания_воды/инд_'+m+'.json';}
+function wBotPull(silent){
+  if(!S.settings.token)return silent?0:(syncMsg('Нужен токен в Настройках'),0);
+  var m=UI.wiM||ym();
+  return fRetry(API+'/resources/download?path='+encodeURIComponent(wBotPath(m)),{headers:authH()}).then(function(r){
+    if(r.status===404){if(!silent)syncMsg('Журнал бота за месяц пуст (нет передач)');return 0;}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j)return 0;
+    S.wind.months[m]=S.wind.months[m]||{};
+    var added=0;
+    for(var ls in (j.rows||{})){
+      var e=j.rows[ls];if(!e||e.v==null)continue;
+      var cur=S.wind.months[m][ls];
+      if(!cur||(e.ts||0)>(cur.t||0)){S.wind.months[m][ls]={v:parseFloat(e.v),t:e.ts,who:e.name||'житель',via:'bot',uid:e.uid};added++;}
+    }
+    if((j.ver||0)>=(S.wind.botVer||0))S.wind.botVer=j.ver||0;
+    if(added){save();commit();if(!silent)syncMsg('С бота получено показаний: '+added);}
+    else if(!silent)syncMsg('С бота изменений нет');
+    if(UI.tab==='water'&&UI.wMode==='ind')render();
+    return added;
+  }).catch(function(e){if(!silent)syncMsg('⚠ бот: '+String(e.message||e).slice(0,60));return 0;});
+}
+function u8ToDataUrl(u8){
+  var s='',chunks=[];
+  for(var i=0;i<u8.length;i+=0x8000)chunks.push(String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)));
+  s=chunks.join('');
+  return 'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+btoa(s);
+}
+function u8FromDataUrl(d){
+  var p=String(d).split(','),b=atob(p[1]||'');
+  var u8=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++)u8[i]=b.charCodeAt(i);
+  return u8;
+}
+function wBlankParse(u8){
+  var entries=zipParse(u8);
+  var e=entryByName(entries,'xl/worksheets/sheet1.xml');
+  if(!e)throw new Error('в бланке нет листа показаний');
+  var xml=utf8dec(zipGetData(u8,e));
+  var sstE=entryByName(entries,'xl/sharedStrings.xml');
+  var sst=parseSharedStrings(sstE?utf8dec(zipGetData(u8,sstE)):'');
+  var rows=parseSheetRows(xml);
+  var mon=null,monD=null,q=null;
+  rows.forEach(function(row){
+    if(row.r===1&&!monD){monD=String(cellVal(row,4,sst)||'').trim();var mt=/(\d{2})\.(\d{2})\.(\d{4})/.exec(monD);if(mt)mon=mt[3]+'-'+mt[2];}
+  });
+  var out=[];
+  rows.forEach(function(row){
+    var pp=String(cellVal(row,1,sst)||'').trim();
+    if(pp.indexOf('№П/П')>=0)return;
+    var ul=String(cellVal(row,2,sst)||'');
+    var kv=String(cellVal(row,5,sst)||'').trim();
+    var ls=String(cellVal(row,6,sst)||'').replace(/\D/g,'');
+    if(!ls)return;
+    if(!q){
+      var mn=/^(\d+)[-Й]/.exec(ul.trim());
+      if(mn)q=mn[1];else if(/ШКОЛ/i.test(ul))q='Школьная 22';else if(/ДОРОЖ/i.test(ul))q='Дорожная 23';
+    }
+    var prev=String(cellVal(row,12,sst)||'').replace(',','.').trim();
+    out.push({row:row.r,h:String(cellVal(row,3,sst)||'').trim(),kv:kv,ls:ls,ctr:String(cellVal(row,7,sst)||'').trim(),sn:String(cellVal(row,8,sst)||'').trim(),prev:prev===''?'':parseFloat(prev)});
+  });
+  return {q:q,mon:mon,monD:monD,rows:out};
+}
+function wIndImport(inp){
+  var f=inp.files&&inp.files[0];if(!f)return;
+  if(f.size>8*1024*1024){alert('Файл больше 8 МБ.');inp.value='';return;}
+  var fr=new FileReader();
+  fr.onerror=function(){alert('Не удалось прочитать файл.');};
+  fr.onload=function(){
+    var u8=new Uint8Array(fr.result),p;
+    try{p=wBlankParse(u8);}catch(e){alert('Не удалось разобрать бланк: '+e.message);inp.value='';return;}
+    if(!p||!p.q){alert('Не распознал квартал в бланке (колонка «Улица»).');inp.value='';return;}
+    if(!p.mon){alert('Не распознал месяц в бланке (строка 1, колонка D «За месяц»).');inp.value='';return;}
+    if(!p.rows.length){alert('В бланке нет строк со счётчиками.');inp.value='';return;}
+    if(!confirm('Импортировать '+p.rows.length+' счётчиков: квартал '+wqName(p.q)+', месяц '+p.mon+'?\nСправочник этого квартала будет заменён, текущие показания за период сохранятся.')){inp.value='';return;}
+    windEnsure();
+    S.wind.ref[p.q]=p.rows;
+    var pv={};
+    Object.keys(S.wind.ref).forEach(function(q2){(S.wind.ref[q2]||[]).forEach(function(r){pv[r.ls]=r.prev===''?'':parseFloat(r.prev);});});
+    S.wind.prev=pv;
+    S.wind.refM[p.q]=p.monD||p.mon;
+    S.wind.templates[p.q+'|'+p.mon]={mon:p.monD||p.mon,data:u8ToDataUrl(u8)};
+    S.wind.refV=(S.wind.refV||0)+1;
+    save();commit();
+    apsEnsureDir('disk:/УК/показания_воды/бланки').then(function(){
+      return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/показания_воды/бланки/'+p.q+'_'+p.mon+'.xls'),{headers:authH()});
+    }).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();})
+    .then(function(j){return fRetry(j.href,{method:'PUT',body:u8,headers:{'Content-Type':'application/octet-stream'}}).then(function(p2){if(!p2.ok)throw new Error('загрузка: HTTP '+p2.status);});})
+    .catch(function(e){syncMsg('⚠ бланк на Диск: '+String(e.message||e).slice(0,50));});
+    syncMsg('Справочник импортирован: '+wqName(p.q)+', '+p.rows.length+' счётчиков, месяц '+p.mon);
+    if(UI.tab==='water')render();
+  };
+  fr.readAsArrayBuffer(f);
+}
+function wIndFill(){
+  windEnsure();
+  var q=UI.wiQ,m=UI.wiM||ym();
+  var tpl=(S.wind.templates||{})[q+'|'+m];
+  var prep=function(u8){
+    try{
+      var entries=zipParse(u8);
+      var e=entryByName(entries,'xl/worksheets/sheet1.xml');
+      if(!e){alert('В бланке нет листа показаний');return;}
+      var xml=utf8dec(zipGetData(u8,e));
+      var sstE=entryByName(entries,'xl/sharedStrings.xml');
+      var sst=parseSharedStrings(sstE?utf8dec(zipGetData(u8,sstE)):'');
+      var rows=parseSheetRows(xml);
+      var fills={},cnt=0;
+      rows.forEach(function(row){
+        var ls=String(cellVal(row,6,sst)||'').replace(/\D/g,'');
+        if(!ls)return;
+        var en=(S.wind.months[m]||{})[ls];
+        if(!en||en.v==null||en.v==='')return;
+        var prev=wiPrevFor(ls,m);
+        var v=wNum(en.v);
+        var exp=(prev!==''&&prev!=null&&v!=null)?(v-prev):null;
+        fills[row.row]={K:String(v),M:exp==null?'':String(exp)};
+        cnt++;
+      });
+      if(!cnt){alert('За '+m+' показаний нет — бланк не заполнен.');return;}
+      var newXml=fillSheetCells(xml,fills);
+      var repl={};repl['xl/worksheets/sheet1.xml']=new Uint8Array(strToUtf8(newXml));
+      var out=zipWrite(u8,entries,repl);
+      downloadBlob(out,wqName(q)+' (заполнен) '+m+'.xls','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      syncMsg('Бланк заполнен: '+cnt+' показаний. Загрузите в Кварплата: Счётчики → Импорт показаний.');
+    }catch(e){alert('Ошибка заполнения: '+e.message);}
+  };
+  if(tpl&&tpl.data){prep(u8FromDataUrl(tpl.data));return;}
+  var path='disk:/УК/показания_воды/бланки/'+q+'_'+m+'.xls';
+  fRetry(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
+    if(r.status===404){alert('Шаблон бланка за '+m+' не найден. Нажмите «Импорт бланка» и загрузите файл из Кварплаты за этот месяц.');return null;}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j)return;
+    return fRetry(j.href).then(function(f){
+      if(!f.ok)throw new Error('файл: HTTP '+f.status);
+      return f.arrayBuffer().then(function(ab){prep(new Uint8Array(ab));});
+    });
+  }).catch(function(e){alert('Не удалось скачать бланк с Диска: '+e.message);});
+}
+function wIndXls(){
+  windEnsure();
+  var q=UI.wiQ,m=UI.wiM||ym();
+  var rows=(S.wind.ref[q]||[]).slice().sort(function(a,b){return (parseInt(a.h,10)-parseInt(b.h,10))||(parseInt(a.kv,10)-parseInt(b.kv,10));});
+  var tr='';
+  rows.forEach(function(r){
+    var e=wiEntry(r.ls,m),prev=wiPrevFor(r.ls,m);
+    var exp=(e&&prev!==''&&prev!=null)?(wNum(e.v)-wNum(prev)):'';
+    tr+='<Row><Cell><Data ss:Type="String">'+xmlEsc(r.h)+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(r.kv)+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(r.ls)+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(r.ctr||'')+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(r.sn||'')+'</Data></Cell><Cell><Data ss:Type="Number">'+(prev===''||prev==null?'':prev)+'</Data></Cell><Cell><Data ss:Type="Number">'+(e&&wNum(e.v)!=null?wNum(e.v):'')+'</Data></Cell><Cell><Data ss:Type="Number">'+(exp===''?'':exp)+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(e?(e.who||''):'')+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(e?fmt(e.t):'')+'</Data></Cell><Cell><Data ss:Type="String">'+xmlEsc(e?(e.via==='bot'?'бот':'вручную'):'')+'</Data></Cell></Row>';
+  });
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#E8ECF2" ss:Pattern="Solid"/></Style></Styles><Worksheet ss:Name="Показания ИСХВ"><Table><Row ss:StyleID="h"><Cell><Data ss:Type="String">Дом</Data></Cell><Cell><Data ss:Type="String">Кв</Data></Cell><Cell><Data ss:Type="String">Лицевой счёт</Data></Cell><Cell><Data ss:Type="String">Код счётчика</Data></Cell><Cell><Data ss:Type="String">Зав. №</Data></Cell><Cell><Data ss:Type="String">Прошлое</Data></Cell><Cell><Data ss:Type="String">Текущее</Data></Cell><Cell><Data ss:Type="String">Расход</Data></Cell><Cell><Data ss:Type="String">Кто</Data></Cell><Cell><Data ss:Type="String">Время</Data></Cell><Cell><Data ss:Type="String">Как</Data></Cell></Row>'+tr+'</Table></Worksheet></Workbook>';
+  downloadBlob(strToUtf8(xml),'инд_'+q+'_'+m+'.xls','application/vnd.ms-excel');
+}
+function wIndPrint(){
+  windEnsure();
+  var q=UI.wiQ,m=UI.wiM||ym();
+  var rows=(S.wind.ref[q]||[]).slice().sort(function(a,b){return (parseInt(a.h,10)-parseInt(b.h,10))||(parseInt(a.kv,10)-parseInt(b.kv,10));});
+  var tr='';
+  rows.forEach(function(r){
+    var e=wiEntry(r.ls,m),prev=wiPrevFor(r.ls,m);
+    var exp=(e&&prev!==''&&prev!=null)?(wNum(e.v)-wNum(prev)):'';
+    tr+='<tr><td>'+esc(r.h)+'</td><td>'+esc(r.kv)+'</td><td>'+esc(r.ls)+'</td><td>'+esc(r.ctr||'')+'</td><td>'+(prev===''||prev==null?'':esc(String(prev).replace('.',',')))+'</td><td>'+(e?esc(String(e.v).replace('.',',')):'')+'</td><td>'+esc(String(exp).replace('.',','))+'</td><td>'+(e?esc(e.who||''):'')+'</td><td>'+(e?esc(fmt(e.t)):'')+'</td><td>'+(e?(e.via==='bot'?'бот':'вручную'):'')+'</td></tr>';
+  });
+  var html='<html><head><meta charset="utf-8"><title>Показания ИСХВ '+esc(wqName(q))+' '+m+'</title><style>body{font-family:Arial;font-size:11px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:3px 5px;text-align:left}th{background:#eee}@page{size:landscape;margin:10mm}</style></head><body><h3>Показания индивидуальных СХВ — '+esc(wqName(q))+' · '+esc(m)+'</h3><table><tr><th>Дом</th><th>Кв</th><th>Лицевой счёт</th><th>Код счётчика</th><th>Прошлое</th><th>Текущее</th><th>Расход</th><th>Кто</th><th>Время</th><th>Как</th></tr>'+tr+'</table></body></html>';
+  var w=window.open('','_blank');w.document.write(html);w.document.close();setTimeout(function(){try{w.print();}catch(e){}},400);
+}
+
 function wRows(){
   var maxE=1;S.water.forEach(function(x){if(!x.deleted){var e=wEntr(x);if(e>maxE)maxE=e;}});
   var head=['Адрес','№ СХВ','Подъездов'];
@@ -10822,6 +11393,7 @@ function fillOwnerName(){
         else if((o.updatedAt||0)>(l.updatedAt||0)){keepActsMerge(l,o);Object.assign(l,o);changed=true;}
       });
     }
+    if(d.wind){var wch=windMerge(d.wind);if(wch){save();commit();}}
     if(changed){norm();save();render();}
     if(S.settings.notify!==false&&!wasSilent){
       try{
@@ -17822,7 +18394,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=638;
+var APP_BUILD=639;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
