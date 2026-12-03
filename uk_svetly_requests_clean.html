@@ -323,9 +323,15 @@
   .wmode .tabs button{font-size:16px;padding:11px 16px;}  .wseg{display:inline-flex;border:1px solid var(--panel3);border-radius:999px;overflow:hidden;margin:4px 0 8px}
   .wseg button{border:none;background:transparent;color:var(--mut);padding:7px 16px;font-size:14px;cursor:pointer}
   .wseg button.cur{background:var(--cg);color:var(--cgt);font-weight:600}
-  #wind-list .wrow{padding:5px 10px}
-  #wind-list .wname{font-size:13.5px}
-  #wind-list .mini{font-size:11px;margin-top:1px;line-height:1.35}
+  #wind-list .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:6px}
+  #wind-list .wsec{margin-bottom:14px}
+  #wind-list .wsech{font-weight:700;font-size:14px;margin:2px 0 6px;display:flex;align-items:center;gap:8px}
+  #wind-list .whcnt{font-weight:400;font-size:12px;color:var(--mut)}
+  #wind-list .wcell{border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+  #wind-list .wcellh{display:flex;justify-content:space-between;align-items:center}
+  #wind-list .wckv{font-size:13px;font-weight:600}
+  #wind-list .wmini{font-size:10.5px;color:var(--mut);min-height:12px;line-height:1.25}
+  #wind-list .wcell input{width:100%;text-align:right;font-size:14px;padding:3px 6px}
   #wind-list .wpill{min-width:22px;text-align:center;padding:2px 5px;font-size:12px}
   .wmode main{padding:14px 10px 60px;}
   .wmode .card{padding:14px;}
@@ -8271,19 +8277,29 @@ function vWind(){
     '<button class="btn s" onclick="wIndPrint()">Печать</button>'+
     '<input id="wi-s" placeholder="кв / ЛС" style="width:110px"></div>';
   html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+bot+' · вручную: '+hand+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'</div>';
-  var list=rows.slice().sort(function(a,b){return (parseInt(a.h,10)-parseInt(b.h,10))||(parseInt(a.kv,10)-parseInt(b.kv,10));});
-  var body=list.map(function(r){
-    var e=wiEntry(r.ls,m);
-    var prev=wiPrevFor(r.ls,m);
-    var pc,pt;
-    if(!e){pc='none';pt='—';}
-    else if(prev!=null&&prev!==''&&wNum(e.v)<wNum(prev)-1e-9){pc='part';pt='⚠';}
-    else if(prev!=null&&prev!==''&&wNum(e.v)===wNum(prev)){pc='red';pt='=';}
-    else {pc='ok';pt='✓';}
-    var info=(r.h+' '+r.kv+' '+r.ls).toLowerCase();
-    return '<div class="wrow" data-wls="'+esc(r.ls)+'" data-info="'+esc(info)+'"><div class="grow"><div class="wname">д. '+esc(r.h)+', кв. '+esc(r.kv)+'</div><div class="mini">ЛС '+esc(r.ls)+' · прош. '+(prev===''||prev==null?'—':wFmtV(prev))+(e?' · '+(e.via==='bot'?'🤖':'✍ '+(e.who||''))+' '+wTs(e.t):'')+'</div></div>'+
-      '<input id="wi-in-'+esc(r.ls)+'" inputmode="decimal" style="width:82px;text-align:right;font-size:14px;padding:4px 6px" value="'+(e?esc(String(e.v).replace('.',',')):'')+'" placeholder="—">'+
-      '<span class="wpill '+pc+'" title="'+esc(pt==='⚠'?'меньше прошлого':(pt==='='?'= прошлому':''))+'">'+pt+'</span></div>';
+  var byH={};
+  rows.forEach(function(r){(byH[r.h]=byH[r.h]||[]).push(r);});
+  var hs=Object.keys(byH).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
+  var body=hs.map(function(h){
+    var rs=byH[h].slice().sort(function(a,b){return parseInt(a.kv,10)-parseInt(b.kv,10);});
+    var p2=0;
+    var cells=rs.map(function(r){
+      var e=wiEntry(r.ls,m);
+      if(e)p2++;
+      var prev=wiPrevFor(r.ls,m);
+      var pc,pt;
+      if(!e){pc='none';pt='—';}
+      else if(prev!=null&&prev!==''&&wNum(e.v)<wNum(prev)-1e-9){pc='part';pt='⚠';}
+      else if(prev!=null&&prev!==''&&wNum(e.v)===wNum(prev)){pc='red';pt='=';}
+      else {pc='ok';pt='✓';}
+      var info=(r.h+' '+r.kv+' '+r.ls).toLowerCase();
+      var sub=e?(' '+(e.via==='bot'?'🤖':'✍')+' '+wTs(e.t)):'';
+      return '<div class="wcell" data-wls="'+esc(r.ls)+'" data-info="'+esc(info)+'" title="ЛС '+esc(r.ls)+' · зав. № '+esc(r.sn||'')+' · прош. '+(prev===''||prev==null?'—':wFmtV(prev))+'">'+
+        '<div class="wcellh"><span class="wckv">'+esc(r.kv)+'</span><span class="wpill '+pc+'" title="'+esc(pt==='⚠'?'меньше прошлого':(pt==='='?'= прошлому':''))+'">'+pt+'</span></div>'+
+        '<input id="wi-in-'+esc(r.ls)+'" inputmode="decimal" value="'+(e?esc(String(e.v).replace('.',',')):'')+'" placeholder="—">'+
+        '<div class="wmini">'+sub+'</div></div>';
+    }).join('');
+    return '<div class="wsec"><div class="wsech">🏠 Дом '+esc(h)+' <span class="whcnt">'+p2+' из '+rs.length+'</span></div><div class="wgrid">'+cells+'</div></div>';
   }).join('');
   return html+'<div class="card" id="wind-list">'+body+'</div>';
 }
@@ -18411,7 +18427,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=642;
+var APP_BUILD=643;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
