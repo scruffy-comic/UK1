@@ -8508,7 +8508,7 @@ function wIndFill(){
         var prev=wiPrevFor(ls,m);
         var v=wNum(en.v);
         var exp=(prev!==''&&prev!=null&&v!=null)?(v-prev):null;
-        fills[row.row]={K:String(v),M:exp==null?'':String(exp)};
+        fills[row.r]={K:String(v),M:exp==null?'':String(exp)};
         cnt++;
       });
       if(!cnt){alert('За '+m+' показаний нет — бланк не заполнен.');return;}
@@ -18452,7 +18452,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=650;
+var APP_BUILD=651;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
