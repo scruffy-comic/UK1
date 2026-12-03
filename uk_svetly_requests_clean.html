@@ -8382,7 +8382,7 @@ function wBotPull(silent){
   if(!S.settings.token){if(!silent){wToast('Нужен токен в Настройках — синхронизация не настроена', true);alert('Вода · «С бота»: в Настройках не заполнен токен Диска — приложение не может читать журнал бота.');}return 0;}
   var m=UI.wiM||ym();
   return fRetry(API+'/resources/download?path='+encodeURIComponent(wBotPath(m)),{headers:authH()}).then(function(r){
-    if(r.status===404){if(!silent)wToast('Журнал бота за месяц пуст (нет передач)');return 0;}
+    if(r.status===404){if(!silent)wToast('Журнал бота за '+m+' пуст (нет передач) · HTTP 404 · путь: '+wBotPath(m));return 0;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){
@@ -8396,8 +8396,8 @@ function wBotPull(silent){
       if(!cur||(e.ts||0)>(cur.t||0)){S.wind.months[m][ls]={v:parseFloat(e.v),t:e.ts,who:e.name||'житель',via:'bot',uid:e.uid};added++;}
     }
     if((j.ver||0)>=(S.wind.botVer||0))S.wind.botVer=j.ver||0;
-    if(added){save();commit();wToast('С бота получено показаний: '+added+' (записей в журнале: '+total+')');}
-    else if(!silent)wToast(total?('С бота новых нет — в журнале записей: '+total+', все уже есть в приложении'):'Журнал бота пуст за этот месяц');
+    if(added){save();commit();wToast('С бота получено показаний: '+added+' (в журнале '+total+', ver '+j.ver+')');}
+    else if(!silent)wToast(total?('С бота новых нет — в журнале записей: '+total+', ver '+j.ver+', все уже есть в приложении'):('Журнал бота за '+m+' пуст (HTTP 200, ver '+j.ver+')'));
     if(UI.tab==='water'&&UI.wMode==='ind')render();
     return added;
   }).catch(function(e){
@@ -18446,7 +18446,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=646;
+var APP_BUILD=647;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
