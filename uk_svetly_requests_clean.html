@@ -8387,6 +8387,10 @@ function wBotPull(silent){
     return r.json();
   }).then(function(j){
     if(!j)return 0;
+    if(!j.href)return j;
+    return fRetry(j.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status+' (файл)');return f.json();});
+  }).then(function(j){
+    if(!j)return 0;
     S.wind.months[m]=S.wind.months[m]||{};
     var added=0;
     var total=Object.keys((j&&j.rows)||{}).length;
@@ -18446,7 +18450,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=647;
+var APP_BUILD=648;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
