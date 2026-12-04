@@ -9927,7 +9927,7 @@ function schedDelMonth(){
 }
 /* ---------- Уборка: дома и дни недели (v3 — sync527; клики по индексу) ---------- */
 var CLEAN_DAYS=['пн','вт','ср','чт','пт','сб','вс'];
-var CLEAN_COLS=['#2ecc71','#fdd835','#9b59b6','#16a2c4','#f4511e','#3949ab','#e05b5b','#8e24aa','#ec407a','#6d4c41','#00bcd4','#00897b','#9ccc65','#ad1457','#546e7a','#1e88e5'];function cleanTxt(c){var r=parseInt(String(c).substr(1,2),16),g=parseInt(String(c).substr(3,2),16),b=parseInt(String(c).substr(5,2),16);return (r*299+g*587+b*114)/1000>160?'#212121':'#ffffff';}
+var CLEAN_COLS=["#e53935","#ef9a9a","#ad1457","#ec407a","#f48fb1","#880e4f","#f4511e","#e65100","#ffb300","#ffcc80","#fdd835","#fff176","#827717","#d4e157","#7cb342","#2ecc71","#1b5e20","#b2dfdb","#00897b","#006064","#00bcd4","#80deea","#03a9f4","#4fc3f7","#1565c0","#0d47a1","#81d4fa","#3949ab","#7e57c2","#4527a0","#8e24aa","#b39ddb","#d1c4e9","#6d4c41","#a1887f","#3e2723","#546e7a","#90a4ae","#263238","#b0bec5"];function cleanTxt(c){var r=parseInt(String(c).substr(1,2),16),g=parseInt(String(c).substr(3,2),16),b=parseInt(String(c).substr(5,2),16);return (r*299+g*587+b*114)/1000>160?'#212121':'#ffffff';}
 function cleanWhoKey(n){return String(n||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();}
 function cleanPersons(){
   var seen={},out=[];
@@ -18466,7 +18466,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=654;
+var APP_BUILD=655;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
