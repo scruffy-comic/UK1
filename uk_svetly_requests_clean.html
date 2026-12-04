@@ -194,6 +194,7 @@
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 2px;}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:middle;border:2px solid #1d2430;box-shadow:0 0 2px rgba(0,0,0,.4);}
   .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px dashed var(--line);flex-wrap:wrap;}
+  .cchip{display:inline-block;padding:3px 10px;margin:2px 3px 2px 0;border-radius:12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;box-shadow:0 1px 2px rgba(0,0,0,.25);}
   #mapnote{font-size:13px;color:var(--warn);min-height:18px;margin:6px 0;}
   #mapfail{display:none;color:var(--bad);font-size:13px;margin-top:8px;}
   .lcards{display:flex;flex-direction:column;gap:10px;}
@@ -9926,7 +9927,7 @@ function schedDelMonth(){
 }
 /* ---------- Уборка: дома и дни недели (v3 — sync527; клики по индексу) ---------- */
 var CLEAN_DAYS=['пн','вт','ср','чт','пт','сб','вс'];
-var CLEAN_COLS=['#2ecc71','#f39c12','#9b59b6','#16a2c4','#e67e22','#5b9bd5','#e05b5b','#2fa864','#8e44ad','#d35400','#27ae60','#2980b9'];
+var CLEAN_COLS=['#2ecc71','#fdd835','#9b59b6','#16a2c4','#f4511e','#3949ab','#e05b5b','#8e24aa','#ec407a','#6d4c41','#00bcd4','#00897b','#9ccc65','#ad1457','#546e7a','#1e88e5'];function cleanTxt(c){var r=parseInt(String(c).substr(1,2),16),g=parseInt(String(c).substr(3,2),16),b=parseInt(String(c).substr(5,2),16);return (r*299+g*587+b*114)/1000>160?'#212121':'#ffffff';}
 function cleanWhoKey(n){return String(n||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();}
 function cleanPersons(){
   var seen={},out=[];
@@ -10027,17 +10028,15 @@ function vClean(){
   var tabs='<div class="row" style="gap:6px;margin:0 0 10px"><button class="btn'+((UI.cleanView||'persons')==='persons'?' p':'')+'" onclick="cleanToggleView(\'persons\')">👥 Уборщицы</button><button class="btn'+((UI.cleanView||'persons')==='scheme'?' p':'')+'" onclick="cleanToggleView(\'scheme\')">🎨 Схема</button><button class="btn'+((UI.cleanView||'persons')==='table'?' p':'')+'" onclick="cleanToggleView(\'table\')">🏠 Все дома — таблица</button></div>';
   if((UI.cleanView||'persons')==='table')return tabs+'<div class="card"><h2>🧹 Уборка — дома по кварталам</h2><div class="muted" style="margin-bottom:6px">Все дома: кто убирает и в какие дни. Цвет — уборщица.</div>'+cleanTableHtml()+'</div>';
   if((UI.cleanView||'persons')==='scheme')return tabs+'<div class="card"><h2>🎨 Схема — кто где убирает</h2>'+cleanSchemeHtml()+'</div>'+qrBlockHtml();
-  var rows=cleanPersons().map(function(nm,ix){
+    var rows=cleanPersons().map(function(nm,ix){
     var k=cleanWhoKey(nm);
     var recs=cleanRecs(k);
-    var tot=0;recs.forEach(function(r){tot+=(r.days||[]).length;});
     var col=cleanCol(k);
-    return '<div class="mrow" style="border-left:5px solid '+col+';padding-left:8px"><button class="btn" data-clean="'+ix+'" style="flex:1;min-width:0;text-align:left;background:transparent;border:none;box-shadow:none;padding:2px 0" onclick="cleanOpenWho('+ix+');event.stopPropagation&&event.stopPropagation()"><b>'+esc(nm)+'</b>'+(recs.length?' <span class="muted" style="font-weight:400">· '+recs.length+' дом(ов) · '+tot+' уборок в неделю</span>':'')+'</button><button class="btn s" data-clean="'+ix+'" onclick="cleanOpenWho('+ix+');event.stopPropagation&&event.stopPropagation()">'+(recs.length?'открыть':'открыть')+' ›</button></div>';
+    return '<span class="cchip" data-clean="'+ix+'" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanOpenWho('+ix+');event.stopPropagation&&event.stopPropagation()">'+esc(cleanShort(nm))+(recs.length?' <span style="font-weight:400;opacity:.8">·'+recs.length+'</span>':'')+'</span>';
   }).join('');
-  var direct=cleanPersons().map(function(nm,ix){return '<button class="btn p" onclick="cleanOpenWho('+ix+')">🧹 '+esc(nm)+' — открыть</button>';}).join(' ');
-  return tabs+'<div class="row" style="gap:6px;margin:0 0 10px">'+direct+'</div><div class="card"><h2>🧹 Уборка — графики</h2>'+
-    '<div class="muted" style="margin-bottom:8px">Уборщицы — из «Персонала домов» (роль «убор…»). Клик по ФИО — дома и дни недели.</div>'+
-    (rows?'<div class="tl">'+rows+'</div>':'<div class="empty">Уборщиц с ролью «убор…» не найдено — добавьте их на вкладке «Персонал».</div>')+
+  return tabs+'<div class="card"><h2>🧹 Уборка — графики</h2>'+
+    '<div class="muted" style="margin-bottom:8px">Уборщицы — из «Персонала домов» (роль «убор…»). Клик по шильдику — дома и дни недели.</div>'+
+    (rows?'<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:2px">'+rows+'</div>':'<div class="empty">Уборщиц с ролью «убор…» не найдено — добавьте их на вкладке «Персонал».</div>')+
     '<div class="muted" style="margin-top:8px;font-size:11px">сборка '+APP_BUILD+'</div>'+
   '</div>';
 }
@@ -18467,7 +18466,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=653;
+var APP_BUILD=654;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
