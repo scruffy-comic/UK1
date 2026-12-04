@@ -8292,7 +8292,9 @@ function vWind(){
     '<button class="btn s" onclick="wIndXls()">Excel</button>'+
     '<button class="btn s" onclick="wIndPrint()">Печать</button>'+
     '<input type="text" id="wi-s" placeholder="поиск по адресу" style="flex:1;min-width:140px"></div>';
-  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+bot+' · вручную: '+hand+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'</div>';
+  var allRows=0,allPassed=0;
+  Object.keys(S.wind.ref).forEach(function(qq){(S.wind.ref[qq]||[]).forEach(function(rr){allRows++;if(wiEntry(rr.ls,m))allPassed++;});});
+  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+bot+' · вручную: '+hand+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b></div>';
   var byH={};
   rows.forEach(function(r){(byH[r.h]=byH[r.h]||[]).push(r);});
   var hs=Object.keys(byH).sort(function(a,b){return parseInt(a,10)-parseInt(b,10);});
@@ -18465,7 +18467,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=652;
+var APP_BUILD=653;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
