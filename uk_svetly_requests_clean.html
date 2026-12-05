@@ -15740,6 +15740,28 @@ function openReqW(id){
     else{finish();}
   };
 }
+function chatKbFix(inp){
+  if(!inp)return;
+  var mb=inp.closest(".modal-bg");
+  if(!mb)return;
+  var fit=function(){
+    try{
+      var vv=window.visualViewport;
+      var kb=vv?Math.round(window.innerHeight-vv.height):0;
+      if(kb>10){ mb.style.paddingBottom=kb+"px"; }
+      setTimeout(function(){ try{ mb.scrollTop=mb.scrollHeight; }catch(eS){} },60);
+    }catch(eK){}
+  };
+  var reset=function(){ try{ mb.style.paddingBottom=""; }catch(eR){} };
+  inp.addEventListener("focus",function(){ setTimeout(fit,60); setTimeout(fit,350); });
+  inp.addEventListener("blur",function(){ setTimeout(function(){ try{ var a=document.activeElement; if(!a||a!==inp) reset(); }catch(eB){} },160); });
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",function(){
+      var a=null;try{a=document.activeElement;}catch(eA){}
+      if(a&&a===inp) fit(); else reset();
+    });
+  }
+}
 function openReq(id){
   if(isWorkerUser()){openReqW(id);return;}
   var r=null;for(var i=0;i<S.requests.length;i++)if(S.requests[i].id===id)r=S.requests[i];
@@ -15852,6 +15874,7 @@ function openReq(id){
     if(window.ResizeObserver){try{new ResizeObserver(cfSync).observe(cfc);}catch(e){}}
   }
   var cfb=m.querySelector('#m-notes');if(cfb)cfb.scrollTop=cfb.scrollHeight;
+  if(m.querySelector("#m-newnote")) chatKbFix(m.querySelector("#m-newnote"));
   hydrateBotPhotos(m);
   m.addEventListener('click',function(e){
     if(e.target===m){closeModal();return;}
@@ -18602,7 +18625,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=661;
+var APP_BUILD=662;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
