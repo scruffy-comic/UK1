@@ -829,12 +829,20 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .cf-box{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:2px;background:var(--panel);}
   .cf-box .chatfeed{flex:1 1 auto;min-height:300px;max-height:58vh;border-radius:0;margin:0;}
   .cf-box .cf-comp{margin-top:0;padding:8px 10px 6px;background:var(--panel);}
-  @media(min-width:640px){
+  @media(min-width:1100px){
     #m-chatcol{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
     #m-chatcol .reqsec{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:hidden;}
     #m-chatcol .cf-box{flex:1 1 auto;min-height:0;position:relative;}
     #m-chatcol .chatfeed{position:absolute;top:0;left:0;right:0;bottom:0;max-height:none;overflow-y:auto;}
     #m-chatcol .cf-comp{margin-top:auto;position:relative;z-index:1;}
+  }
+  /* v660: на узких экранах чат всегда в потоке — поле ввода не перекрывает сообщения */
+  @media(max-width:1099px){
+    #m-chatcol{overflow:visible;}
+    #m-chatcol .reqsec{overflow:visible;display:block;}
+    #m-chatcol .cf-box{height:auto;position:relative;}
+    #m-chatcol .chatfeed{position:static;max-height:52vh;min-height:200px;}
+    #m-chatcol .cf-comp{position:static;z-index:auto;}
   }
   /* дроп файлов в чат */
   .cf-box.cf-drop{border-color:var(--acc);}
@@ -15839,7 +15847,7 @@ function openReq(id){
   if(r.callT)recLoad(null,function(){var bx=document.getElementById('reqrec-box');if(bx)bx.innerHTML=reqRecInner(r);});
   var cfbox=m.querySelector('#m-chatcol .cf-box'),cfc=m.querySelector('#m-chatcol .cf-comp'),cff=m.querySelector('#m-notes');
   if(cfbox&&cfc&&cff){
-    var cfSync=function(){cff.style.bottom=cfc.offsetHeight+'px';};
+    var cfSync=function(){try{if(getComputedStyle(cff).position==='absolute')cff.style.bottom=cfc.offsetHeight+'px';else cff.style.bottom='';}catch(eS){}};
     cfSync();
     if(window.ResizeObserver){try{new ResizeObserver(cfSync).observe(cfc);}catch(e){}}
   }
@@ -18593,7 +18601,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=659;
+var APP_BUILD=660;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
