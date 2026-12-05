@@ -865,7 +865,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .cf-ownmsg .cf-meta{color:#1565c0;}
 .cf-qu{border-left:3px solid var(--cgb);padding:1px 8px;margin-bottom:4px;font-size:12px;color:var(--mut);border-radius:4px;background:var(--panel3);white-space:pre-wrap;}
 .cf-acts{font-size:11px;}
-.cico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:5px;border-radius:7px;font-size:12.5px;text-decoration:none;vertical-align:middle;}
+.cico{display:inline-block;margin:2px 0 0 5px;padding:2px 8px;border-radius:10px;font-size:11px;line-height:1.4;text-decoration:none;white-space:nowrap;vertical-align:middle;}
 .cf-attach{margin:4px 0;}
 .cf-comp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px;}
 .cf-pend{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;}
@@ -16203,9 +16203,9 @@ function cfMsgHtml(r,it){
   var q=c.reply?'<div class="cf-qu">'+esc(c.reply.who||'')+': '+esc(String(c.reply.text||'').slice(0,140))+'</div>':'';
   var edited=c.edited?' <span class="cf-ed" title="изменено '+fmt(c.edited)+'">изменено</span>':'';
   var acts='<span class="cf-acts">'+
-    '<a href="#" class="cico" title="Ответить" onclick="chatReply(\''+r.id+'\','+it.i+');return false">↩</a>'+
-    '<a href="#" class="cico" title="'+(c.res?'Снять результат':'Пометить как результат')+'" style="'+(c.res?'background:rgba(76,175,80,.16);color:#2e7d32;border:1px solid #4caf50;':'color:var(--mut);border:1px solid var(--line);')+'" onclick="chatMark(\''+r.id+'\','+it.i+','+(c.res?'false':'true')+');return false">✓</a>'+
-    '<a href="#" class="cico" title="'+(c.own?'Снять отправку собственнику':'Отметить для собственника')+'" style="'+(c.own?'background:rgba(33,150,243,.14);color:#2196f3;border:1px solid #2196f3;':'color:var(--mut);border:1px solid var(--line);')+'" onclick="chatOwn(\''+r.id+'\','+it.i+','+(c.own?'false':'true')+');return false">📨</a>'+
+    '<a href="#" class="cico" title="Ответить" onclick="chatReply(\''+r.id+'\','+it.i+');return false">↩ Ответить</a>'+
+    '<a href="#" class="cico" title="'+(c.res?'Снять результат':'Пометить как результат')+'" style="'+(c.res?'background:rgba(76,175,80,.16);color:#2e7d32;border:1px solid #4caf50;':'color:var(--mut);border:1px solid var(--line);')+'" onclick="chatMark(\''+r.id+'\','+it.i+','+(c.res?'false':'true')+');return false">'+(c.res?'✓ Результат':'✓ Результат')+'</a>'+
+    '<a href="#" class="cico" title="'+(c.own?'Снять отправку собственнику':'Отметить для собственника')+'" style="'+(c.own?'background:rgba(33,150,243,.14);color:#2196f3;border:1px solid #2196f3;':'color:var(--mut);border:1px solid var(--line);')+'" onclick="chatOwn(\''+r.id+'\','+it.i+','+(c.own?'false':'true')+');return false">📨 Собственнику</a>'+
     '</span>';
   return '<div class="cf-msg'+(mine?' cf-mine':'')+(c.res?' cf-resmsg':'')+(c.own?' cf-ownmsg':'')+'" data-i="'+it.i+'">'+
     '<div class="cf-av" style="background:'+cfColor(c.who)+'">'+esc(ini)+'</div>'+
@@ -18593,7 +18593,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=658;
+var APP_BUILD=659;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
