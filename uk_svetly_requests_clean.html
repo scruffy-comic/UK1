@@ -841,7 +841,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
     #m-chatcol{overflow:visible;}
     #m-chatcol .reqsec{overflow:visible;display:block;}
     #m-chatcol .cf-box{height:auto;position:relative;}
-    #m-chatcol .chatfeed{position:static;max-height:52vh;min-height:200px;}
+    #m-chatcol .chatfeed{position:static;max-height:none;min-height:0;}
     #m-chatcol .cf-comp{position:static;z-index:auto;}
   }
   /* дроп файлов в чат */
@@ -16330,6 +16330,7 @@ function chatRefresh(id){
     box.innerHTML=chatHtml(r);
     chatApplyBg(m);
     box.scrollTop=box.scrollHeight;
+    try{if(UI.chatPin){var _cf=getComputedStyle(box);if(_cf.position==='static')m.scrollTop=m.scrollHeight;UI.chatPin=0;}}catch(eS){}
   }
   var sh=m&&m.querySelector('#cf-shelfsum');if(sh)sh.textContent=shelfCounts(r);
   var shb=m&&m.querySelector('#cf-shelf-body');if(shb)shb.innerHTML=shelfBody(r);
@@ -16402,7 +16403,7 @@ function chatSend(id){
   }
   if(did){
     r.updatedAt=now().getTime();
-    save();commit();chatRefresh(r.id);
+    save();commit();UI.chatPin=1;chatRefresh(r.id);
   }
 }
 function chatMark(id,i,on){
@@ -18601,7 +18602,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=660;
+var APP_BUILD=661;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
