@@ -11872,6 +11872,8 @@ var CALLS_FILE='disk:/УК/звонки_журнал.json';
 var CALLS_CLEAN_TS=parseInt((typeof localStorage!=='undefined'&&localStorage.getItem('calls_clean_ts'))||'0',10)||0;
 var CALLS_FILE_TS=0;
 var CALLS_LIST_TS=0;
+var CALLREP_LINK='https://yadi.sk/d/eBkmW60K-MMF2w';
+var CALLREP_ST={days:null,ts:0,updated:'',note:{},err:'',day:''};
 var CALLS_STATE=window.__CS=window.__CS||(function(){try{var cc=JSON.parse(localStorage.getItem('calls_cache_v1')||'null');if(cc&&Array.isArray(cc.calls))return {calls:cc.calls,callRecs:[]};}catch(e){}return {calls:[],callRecs:[],callLiveNum:null,callLiveT:0};})();
 function callMerge(arr){
   var map={},i,c;
@@ -12434,6 +12436,107 @@ function openContact(key){
   }
   try{contactRender();}catch(e){contactErr(e);}
 }
+/* ==== Журнал звонков за день (расшифровки) ==== */
+function callRepPad(n){return (n<10?'0':'')+n;}
+function callRepToday(){var d=new Date();return d.getFullYear()+'-'+callRepPad(d.getMonth()+1)+'-'+callRepPad(d.getDate());}
+function callRepShow(){
+  var bg=document.getElementById('callrep-bg');
+  if(!bg){
+    bg=document.createElement('div');
+    bg.id='callrep-bg';
+    bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10003;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 8px';
+    document.body.appendChild(bg);
+    bg.onclick=function(ev){if(ev.target===bg)callRepClose();};
+  }
+  CALLREP_ST.day=CALLREP_ST.day||callRepToday();
+  callRepRender();
+  if(!CALLREP_ST.days||Date.now()-CALLREP_ST.ts>120000)callRepLoad();
+}
+function callRepClose(){var el=document.getElementById('callrep-bg');if(el)el.remove();}
+function callRepLoad(){
+  var bg=document.getElementById('callrep-bg');
+  var body=bg&&bg.querySelector('#callrep-body');
+  if(body&&!CALLREP_ST.days)body.innerHTML='<p class="muted">Загружаю журнал с Диска…</p>';
+  fetch(API+'/public/resources/download?public_key='+encodeURIComponent(CALLREP_LINK)).then(function(r){
+    if(!r.ok)throw new Error('публичная ссылка: HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j||!j.href)throw new Error('Диск не дал ссылку');
+    return fetch(j.href);
+  }).then(function(r){
+    if(!r.ok)throw new Error('файл: HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    if(!d||!d.days)throw new Error('неожиданный формат файла');
+    CALLREP_ST.days=d.days||{};CALLREP_ST.updated=d.updated||'';CALLREP_ST.note=d.note||{};CALLREP_ST.ts=Date.now();CALLREP_ST.err='';
+    callRepRender();
+  }).catch(function(e){
+    CALLREP_ST.err=e.message||String(e);
+    callRepRender();
+  });
+}
+function callRepSetDate(v){CALLREP_ST.day=v;callRepRender();}
+function callRepTxt(ev,a){
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  var box=a&&a.closest?a.closest('div'):null;
+  if(!box)return;
+  var t=box.querySelector('.cr-txt');
+  if(!t)return;
+  var open=t.style.display!=='none';
+  t.style.display=open?'none':'block';
+  a.textContent=open?'расшифровка ▾':'свернуть ▴';
+}
+function callRepRender(){
+  var bg=document.getElementById('callrep-bg');if(!bg)return;
+  var day=CALLREP_ST.day||'';
+  var items=(CALLREP_ST.days&&CALLREP_ST.days[day])||[];
+  var dts=Object.keys(CALLREP_ST.days||{}).sort().reverse().slice(0,14);
+  var chips=dts.map(function(d){return '<button class="btn s" style="'+(d===day?'background:#1e88e5;color:#fff;':'')+'" onclick="callRepSetDate(\''+d+'\')">'+d.slice(8,10)+'.'+d.slice(5,7)+'</button>';}).join(' ');
+  var note=(CALLREP_ST.note&&CALLREP_ST.note[day])?'<div class="muted" style="font-size:12px;margin:2px 0 0">ℹ '+esc(CALLREP_ST.note[day])+'</div>':'';
+  var body='';
+  if(CALLREP_ST.err&&!CALLREP_ST.days){
+    body='<p style="color:#c0392b">⚠ Журнал: '+esc(CALLREP_ST.err)+'</p><p class="muted">Журнал пополняется утренней расшифровкой звонков (делает Алиса). Попробуйте «Обновить» позже.</p>';
+  }else if(!items.length){
+    body='<p class="muted">За выбранную дату журнала нет — день ещё не расшифрован или звонков не было.</p>';
+  }else{
+    body=items.map(function(x,i){
+      var meta=[x.phone?('📞 '+esc(x.phone)):'', (x.who&&x.who!=='—')?('👤 '+esc(x.who)):'', (x.addr&&x.addr!=='—')?('🏠 '+esc(x.addr)):''].filter(Boolean).join(' · ');
+      var sum=(x.sum&&x.sum!=='—')?'<div style="margin-top:3px"><b>Кратко:</b> '+esc(x.sum)+'</div>':'';
+      var act=(x.act&&x.act!=='—')?'<div style="margin-top:2px"><b>Действия:</b> '+esc(x.act)+'</div>':'';
+      var rf=((x.req&&x.req!=='—')||(x.fwd&&x.fwd!=='—'))?'<div class="muted" style="font-size:12px;margin-top:2px">№ заявки: '+esc(x.req||'—')+' · Передано: '+esc(x.fwd||'—')+'</div>':'';
+      var txt=x.text?'<div class="cr-txt" style="display:none;margin-top:6px;padding:8px;background:rgba(0,0,0,.045);border-radius:8px;white-space:pre-wrap;font-size:13px;line-height:1.45">'+esc(x.text)+'</div>':'';
+      return '<div style="border:1px solid var(--line,#e3e3e3);border-radius:10px;padding:8px 10px;margin:6px 0">'
+        +'<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b>'+(i+1)+' · '+esc(x.t)+'</b><span class="muted">'+(x.dur?x.dur+' с':'')+(x.disp&&x.disp!=='—'?' · '+esc(x.disp):'')+'</span>'+(x.text?'<a href="#" style="margin-left:auto;font-size:12px" onclick="callRepTxt(event,this)">расшифровка ▾</a>':'')+'</div>'
+        +(meta?'<div class="muted" style="margin-top:3px">'+meta+'</div>':'')
+        +sum+act+rf+txt
+      +'</div>';
+    }).join('');
+  }
+  bg.innerHTML='<div style="background:var(--bg,#fff);color:var(--tx,#222);border-radius:12px;max-width:860px;width:100%;margin:0 auto;padding:14px;position:relative">'
+    +'<button class="btn s" style="position:absolute;top:10px;right:10px" onclick="callRepClose()">✕</button>'
+    +'<h2 style="margin:0 34px 10px 0">📋 Журнал звонков с расшифровками</h2>'
+    +'<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">'
+      +'<input id="callrep-date" type="date" value="'+esc(day)+'" onchange="callRepSetDate(this.value)">'
+      +'<button class="btn s" onclick="callRepLoad()">↻ Обновить</button>'
+      +'<button class="btn p s" onclick="callRepXls()">⬇ Скачать XLSX</button>'
+    +'</div>'
+    +(dts.length?'<div class="muted" style="margin:8px 0 2px;font-size:12px">Дни с журналом: '+chips+'</div>':'')
+    +(CALLREP_ST.updated?'<div class="muted" style="font-size:12px;margin:2px 0 0">Обновлено: '+esc(CALLREP_ST.updated)+'</div>':'')
+    +note
+    +'<div id="callrep-body" style="margin-top:8px">'+body+'</div>'
+  +'</div>';
+}
+function callRepXls(){
+  var day=CALLREP_ST.day||'';
+  var items=(CALLREP_ST.days&&CALLREP_ST.days[day])||[];
+  if(!items.length){alert('За выбранную дату журнала нет.');return;}
+  var dt=callRepPad(parseInt(day.slice(8,10),10))+'.'+day.slice(5,7)+'.'+day.slice(0,4);
+  var rows=[['№','Дата','Время','Диспетчер','Телефон','Кто звонил','Адрес','Длит.','Кратко: что хотел','Наши действия','№ заявки','Передано','Расшифровка']];
+  items.forEach(function(x,i){
+    rows.push([String(i+1),dt,x.t,(x.disp==='—'?'':x.disp),x.phone||'',(x.who==='—'?'':x.who),(x.addr==='—'?'':x.addr),(x.dur?x.dur+' с':''),(x.sum==='—'?'':x.sum),(x.act==='—'?'':x.act),(x.req==='—'?'':x.req),(x.fwd==='—'?'':x.fwd),x.text||'']);
+  });
+  dlXlsx('Журнал звонков '+dt+'.xlsx',[{name:'Журнал',rows:rows}]);
+}
 function contactClose(){
   CALLS_STATE.contactKey=null;
   var el=document.getElementById('contact-bg');
@@ -12494,6 +12597,7 @@ function vCall(){
     '<div class="field" style="min-width:230px;flex:1"><label>Номер телефона</label><input id="call-phone" type="tel" onclick="event.stopPropagation()" oninput="callSearch()" placeholder="8 900 000-00-00"></div>'+
     '<button class="btn p" id="call-find">Найти заявки</button>'+
     '<button class="btn" id="call-new">Новая заявка</button>'+
+    '<button class="btn" id="call-rep">📋 Журнал с расшифровками</button>'+
   '</div>'+
   '<div id="call-log" style="margin-top:10px">'+((CALLS_STATE.calls&&CALLS_STATE.calls.length)?'':'<p class="muted" style="margin:8px 0 4px">Журнал звонков: загружается…</p>')+'</div>'+
   '<div id="call-res">'+UI.callRes+'</div></div>';
@@ -17069,6 +17173,7 @@ app.addEventListener('click',function(e){
   if(UI.tab==='call'){
     if(t.id==='call-find'){callSearch();return;}
     if(t.id==='call-new'){var cp=app.querySelector('#call-phone');startCallNew(cp?cp.value.trim():'','');return;}
+    if(t.id==='call-rep'){callRepShow();return;}
   }
   if(UI.tab==='map'){
     var pn=null;n=t;
@@ -18488,7 +18593,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=656;
+var APP_BUILD=657;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
