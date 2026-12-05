@@ -861,6 +861,8 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .cf-mine .cf-bub{background:var(--cg);border-color:var(--cgb);}
 .cf-resmsg .cf-bub{background:var(--cg);border-color:var(--cgb);box-shadow:0 0 0 2px rgba(76,175,80,.30);}
 .cf-resmsg .cf-meta{color:var(--cgt);font-weight:600;}
+  .cf-ownmsg .cf-bub{background:rgba(33,150,243,.12);border-color:#2196f3;box-shadow:0 0 0 2px rgba(33,150,243,.22);}
+  .cf-ownmsg .cf-meta{color:#1565c0;}
 .cf-qu{border-left:3px solid var(--cgb);padding:1px 8px;margin-bottom:4px;font-size:12px;color:var(--mut);border-radius:4px;background:var(--panel3);white-space:pre-wrap;}
 .cf-acts{font-size:11px;}
 .cf-attach{margin:4px 0;}
@@ -16098,11 +16100,13 @@ function cfMsgHtml(r,it){
   var acts='<span class="cf-acts"> '+
     '<a href="#" class="chat-act" onclick="chatReply(\''+r.id+'\','+it.i+');return false">ответить</a>'+
     (c.res?' <a href="#" class="chat-act" onclick="chatMark(\''+r.id+'\','+it.i+',false);return false">снять результат</a>'
-         :' <a href="#" class="chat-act" onclick="chatMark(\''+r.id+'\','+it.i+',true);return false">результат</a>')+'</span>';
-  return '<div class="cf-msg'+(mine?' cf-mine':'')+(c.res?' cf-resmsg':'')+'" data-i="'+it.i+'">'+
+         :' <a href="#" class="chat-act" onclick="chatMark(\''+r.id+'\','+it.i+',true);return false">результат</a>')+
+    (c.own?' <a href="#" class="chat-act" onclick="chatOwn(\''+r.id+'\','+it.i+',false);return false">снять собственнику</a>'
+         :' <a href="#" class="chat-act" onclick="chatOwn(\''+r.id+'\','+it.i+',true);return false">📨 собственнику</a>')+'</span>';
+  return '<div class="cf-msg'+(mine?' cf-mine':'')+(c.res?' cf-resmsg':'')+(c.own?' cf-ownmsg':'')+'" data-i="'+it.i+'">'+
     '<div class="cf-av" style="background:'+cfColor(c.who)+'">'+esc(ini)+'</div>'+
     '<div class="cf-body">'+
-    '<div class="cf-meta">'+esc(c.who||'')+' · '+fmt(c.t)+edited+acts+'</div>'+
+    '<div class="cf-meta">'+esc(c.who||'')+' · '+fmt(c.t)+edited+(c.own?' <span class="cf-ed" title="отмечено для собственника">📨</span>':'')+acts+'</div>'+
     '<div class="cf-bub" onclick="cfBubbleTap(\''+r.id+'\','+it.i+')">'+q+esc(c.text)+'</div>'+
     cfReacHtml(r,it.i)+
     '</div></div>';
@@ -16305,6 +16309,22 @@ function chatMark(id,i,on){
   r.updatedAt=now().getTime();
   save();commit();chatRefresh(id);
 }
+function chatOwn(id,i,on){
+  var r=chatFind(id);if(!r)return;
+  var msg=(r.notes||[])[i];if(!msg)return;
+  if(on){
+    var dup=(r.ownMsgs||[]).some(function(x){return x.t===msg.t&&x.text===msg.text;});
+    if(!dup)(r.ownMsgs=r.ownMsgs||[]).push({t:msg.t,text:msg.text,who:msg.who});
+    msg.own=true;
+    log(r,'Ответ собственнику: '+msg.text);
+  } else {
+    msg.own=false;
+    r.ownMsgs=(r.ownMsgs||[]).filter(function(x){return !(x.t===msg.t&&x.text===msg.text);});
+    log(r,'Отправка собственнику снята');
+  }
+  r.updatedAt=now().getTime();
+  save();commit();chatRefresh(id);
+}
 function dndBind(m,r){
   var box=m.querySelector('#m-chatcol .cf-box')||m.querySelector('.cf-box');
   if(!box||box.__dnd)return;box.__dnd=1;
@@ -16425,6 +16445,7 @@ function cfMenuShow(id,i,x,y){
     '<div class="cf-menu-acts">'+
     '<a href="#" onclick="cfMenuDo(\'reply\',\''+id+'\','+i+');return false">↩ Ответить</a>'+
     '<a href="#" onclick="cfMenuDo(\'mark\',\''+id+'\','+i+');return false">'+(c.res?'Снять результат':'Результат')+'</a>'+
+    '<a href="#" onclick="cfMenuDo(\'own\',\''+id+'\','+i+');return false">'+(c.own?'Снять отправку собственнику':'📨 Собственнику')+'</a>'+
     (mine?'<a href="#" onclick="cfMenuDo(\'edit\',\''+id+'\','+i+');return false">✎ Изменить</a>':'')+
     (mine?'<a href="#" class="d" onclick="cfMenuDo(\'del\',\''+id+'\','+i+');return false">🗑 Удалить</a>':'')+
     '<a href="#" onclick="cfMenuDo(\'copy\',\''+id+'\','+i+');return false">⧉ Копировать</a>'+
@@ -16449,6 +16470,7 @@ function cfMenuDo(what,id,i){
   var r=chatFind(id);if(!r)return;var c=(r.notes||[])[i];if(!c||c.deleted)return;
   if(what==='reply'){chatReply(id,i);}
   else if(what==='mark'){chatMark(id,i,!c.res);}
+  else if(what==='own'){chatOwn(id,i,!c.own);}
   else if(what==='edit'){chatEdit(id,i);}
   else if(what==='del'){chatDelMsg(id,i);}
   else if(what==='copy'){
@@ -18466,7 +18488,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=655;
+var APP_BUILD=656;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
