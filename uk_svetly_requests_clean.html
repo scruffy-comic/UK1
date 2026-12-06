@@ -14942,7 +14942,9 @@ function cleanOpenWhoKey(k){
   try{
     var ix=-1;cleanPersons().forEach(function(n,ii){if(cleanWhoKey(n)===k)ix=ii;});
     if(ix<0){alert('Уборщица не найдена (сборка '+APP_BUILD+').');return;}
-    cleanOpenWho(ix);
+    try{closeModal();}catch(eCM){}
+    UI.cleanIdx=ix;UI.cleanWho=k;UI.cleanPick=false;UI.cleanQ='';UI.cleanView='persons';UI.tab='sched';SCHED_STATE.g='clean';
+    render();
   }catch(eOW){alert('Не удалось открыть: '+(eOW&&eOW.message||eOW));}
 }
 function staffBlock(hid){
@@ -18661,7 +18663,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=663;
+var APP_BUILD=664;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
