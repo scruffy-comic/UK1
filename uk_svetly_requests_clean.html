@@ -14922,7 +14922,11 @@ function cleanHouseRows(hid,big){
       var nm=String(r.who||'').trim();if(!nm)return;
       var k=cleanWhoKey(nm);
       var it=seen[k];
-      if(!it){it=seen[k]={nm:nm,k:k,days:{}};items.push(it);}
+      if(!it){
+        var ph='';(S.staff||[]).forEach(function(sx){if(sx&&!sx.deleted&&cleanWhoKey(sx.name)===k&&sx.phone&&!ph)ph=String(sx.phone).trim();});
+        it=seen[k]={nm:nm,k:k,ph:ph,days:{}};
+        items.push(it);
+      }
       (r.days||[]).forEach(function(d){it.days[d]=1;});
     });
     if(!items.length)return '';
@@ -14934,9 +14938,14 @@ function cleanHouseRows(hid,big){
       return '<div style="margin:'+(big?'4px 0':'3px 0')+';display:flex;align-items:center;gap:7px;flex-wrap:wrap">'+
         '<span class="cchip" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanPopupByKey(\''+kk+'\')">'+esc(cleanShort(it.nm))+'</span>'+
         (dl?'<span class="muted" style="font-size:'+(big?14:11)+'px">'+esc(dl)+'</span>':'')+
+        (it.ph?'<a href="tel:'+esc(it.ph)+'" style="white-space:nowrap;font-weight:700;font-size:'+(big?15:12)+'px">'+esc(it.ph)+'</a>':'')+
         '</div>';
     }).join('');
   }catch(eC){return '';}
+}
+function cleanPhone(k){
+  var ph='';(S.staff||[]).forEach(function(sx){if(sx&&!sx.deleted&&cleanWhoKey(sx.name)===cleanWhoKey(k)&&sx.phone&&!ph)ph=String(sx.phone).trim();});
+  return ph;
 }
 function cleanPopupByKey(k){
   try{
@@ -14957,6 +14966,7 @@ function cleanPopupByKey(k){
         '<button class="btn s" onclick="closeModal()">Закрыть</button>'+
       '</div>'+
       '<div class="muted">Домов: '+recs.length+' · уборок в неделю: '+tot+'</div>'+
+      (cleanPhone(k)?'<div style="margin-top:4px;font-size:15px">📞 <a href="tel:'+esc(cleanPhone(k))+'" style="font-weight:700">'+esc(cleanPhone(k))+'</a></div>':'')+
       (rows?'<div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0">'+rows+'</div>':'<div class="muted" style="margin:8px 0">Домов в графике нет.</div>')+
       '<div class="row m-btns" style="margin-top:8px">'+
         '<button class="btn" onclick="closeModal()">Закрыть</button>'+
@@ -18692,7 +18702,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=665;
+var APP_BUILD=666;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
