@@ -14932,11 +14932,40 @@ function cleanHouseRows(hid,big){
       var dl=CLEAN_DAYS.map(function(dn,ii){return it.days[ii]?dn:null;}).filter(function(v){return v;}).join(', ');
       var kk=String(it.k).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
       return '<div style="margin:'+(big?'4px 0':'3px 0')+';display:flex;align-items:center;gap:7px;flex-wrap:wrap">'+
-        '<span class="cchip" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanOpenWhoKey(\''+kk+'\')">'+esc(cleanShort(it.nm))+'</span>'+
+        '<span class="cchip" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanPopupByKey(\''+kk+'\')">'+esc(cleanShort(it.nm))+'</span>'+
         (dl?'<span class="muted" style="font-size:'+(big?14:11)+'px">'+esc(dl)+'</span>':'')+
         '</div>';
     }).join('');
   }catch(eC){return '';}
+}
+function cleanPopupByKey(k){
+  try{
+    var ix=-1;cleanPersons().forEach(function(n,ii){if(cleanWhoKey(n)===k)ix=ii;});
+    if(ix<0){alert('Уборщица не найдена (сборка '+APP_BUILD+').');return;}
+    var nm=cleanWhoName(ix),col=cleanCol(k);
+    var recs=cleanRecs(k).slice().sort(function(a,b){return cleanHouseSort(houseById(a.houseId))-cleanHouseSort(houseById(b.houseId));});
+    var tot=0;recs.forEach(function(r){(r.days||[]).forEach(function(d){tot++;});});
+    var rows=recs.map(function(r){
+      var dl=CLEAN_DAYS.map(function(dn,ii){return (r.days||[]).indexOf(ii)>=0?dn:null;}).filter(function(v){return v;});
+      return '<span class="clnchip" style="border-color:'+col+'"><b>'+esc(cleanHouseLabel(r.houseId))+'</b><span class="muted" style="font-size:12px">'+(dl.length?esc(dl.join(', ')):'—')+'</span></span>';
+    }).join('');
+    var m=document.createElement('div');m.className='modal-bg';
+    m.innerHTML='<div class="modal" style="max-width:560px">'+
+      '<div class="row" style="align-items:center;gap:8px;margin-bottom:8px">'+
+        '<span style="display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 9px;border-radius:8px;background:'+col+';color:'+cleanTxt(col)+';font-weight:800;font-size:14px;white-space:nowrap">'+esc(cleanShort(nm))+'</span>'+
+        '<h3 style="margin:0;flex:1;min-width:0">🧹 '+esc(nm)+'</h3>'+
+        '<button class="btn s" onclick="closeModal()">Закрыть</button>'+
+      '</div>'+
+      '<div class="muted">Домов: '+recs.length+' · уборок в неделю: '+tot+'</div>'+
+      (rows?'<div style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0">'+rows+'</div>':'<div class="muted" style="margin:8px 0">Домов в графике нет.</div>')+
+      '<div class="row m-btns" style="margin-top:8px">'+
+        '<button class="btn" onclick="closeModal()">Закрыть</button>'+
+        '<button class="btn p" style="margin-left:auto" onclick="cleanOpenWhoKey('+ix+')">Открыть в Уборке</button>'+
+      '</div>'+
+      '</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){if(e.target===m)closeModal();});
+  }catch(ePW){alert('Не удалось открыть: '+(ePW&&ePW.message||ePW));}
 }
 function cleanOpenWhoKey(k){
   try{
@@ -18663,7 +18692,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=664;
+var APP_BUILD=665;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
