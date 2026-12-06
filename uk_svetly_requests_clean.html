@@ -14907,17 +14907,53 @@ function houseInfoBlock(r){
   var histHtml='заявок нет';
   if(hist.length){var hd2=hist.filter(function(x){return !isOpen(x);});var last=hist.slice().sort(function(a,b){return b.createdAt-a.createdAt;})[0];
     histHtml='<b>'+hist.length+'</b> ('+hd2.length+' закрыто) · последняя: '+esc(last.category||'—')+' '+fmt(last.createdAt);}
+  var clh=cleanHouseRows(h.id,!wm);
+  if(clh)out+='<div style="margin-top:8px"><span class="hh" style="font-size:'+hh+'px">🧹 Уборка</span>'+clh+'</div>';
   out+='<div style="margin-top:8px;font-size:'+fs2+'px;line-height:1.4"><span class="hh" style="font-size:'+hh+'px">История 30 дней</span> '+histHtml+' <span class="btn s" style="cursor:pointer" onclick="houseCard(\''+h.id+'\')">📜 открыть</span></div>';
   out+='</div>';
   return out;
 }
+function cleanHouseRows(hid,big){
+  try{
+    var recs=(S.clean||[]).filter(function(r){return r&&!r.deleted&&r.houseId===hid;});
+    if(!recs.length)return '';
+    var seen={},items=[];
+    recs.forEach(function(r){
+      var nm=String(r.who||'').trim();if(!nm)return;
+      var k=cleanWhoKey(nm);
+      var it=seen[k];
+      if(!it){it=seen[k]={nm:nm,k:k,days:{}};items.push(it);}
+      (r.days||[]).forEach(function(d){it.days[d]=1;});
+    });
+    if(!items.length)return '';
+    items.sort(function(a,b){return a.nm.localeCompare(b.nm,'ru');});
+    return items.map(function(it){
+      var col=cleanCol(it.k);
+      var dl=CLEAN_DAYS.map(function(dn,ii){return it.days[ii]?dn:null;}).filter(function(v){return v;}).join(', ');
+      var kk=String(it.k).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      return '<div style="margin:'+(big?'4px 0':'3px 0')+';display:flex;align-items:center;gap:7px;flex-wrap:wrap">'+
+        '<span class="cchip" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanOpenWhoKey(\''+kk+'\')">'+esc(cleanShort(it.nm))+'</span>'+
+        (dl?'<span class="muted" style="font-size:'+(big?14:11)+'px">'+esc(dl)+'</span>':'')+
+        '</div>';
+    }).join('');
+  }catch(eC){return '';}
+}
+function cleanOpenWhoKey(k){
+  try{
+    var ix=-1;cleanPersons().forEach(function(n,ii){if(cleanWhoKey(n)===k)ix=ii;});
+    if(ix<0){alert('Уборщица не найдена (сборка '+APP_BUILD+').');return;}
+    cleanOpenWho(ix);
+  }catch(eOW){alert('Не удалось открыть: '+(eOW&&eOW.message||eOW));}
+}
 function staffBlock(hid){
   var g=staffByRole(hid);
   var all=g.st.concat(g.rest);
-  if(!all.length)return '<div class="muted">Персонал не указан.</div>';
   var out='';
   if(g.st.length)out+='<div style="margin:4px 0"><b>Старший по дому</b></div>'+g.st.map(staffRowHtml).join('');
   if(g.rest.length)out+='<div style="margin:8px 0 4px"><b>Уборщицы, дворники и прочие</b></div>'+g.rest.map(staffRowHtml).join('');
+  var cl=cleanHouseRows(hid,false);
+  if(cl)out+='<div style="margin-top:8px"><b>🧹 Уборка</b><div style="margin-top:4px">'+cl+'</div></div>';
+  if(!all.length&&!cl)return '<div class="muted">Персонал не указан.</div>';
   return out;
 }
 function staffEdit(id,houseId){
@@ -18625,7 +18661,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=662;
+var APP_BUILD=663;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
