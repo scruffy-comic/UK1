@@ -204,6 +204,29 @@
 #req-arch{position:fixed;right:124px;bottom:96px;width:78px;height:78px;border-radius:50%;border:2px dashed #b08b3a;background:rgba(240,176,70,.14);color:#f0d090;display:none;align-items:center;justify-content:center;font-size:30px;z-index:9000;cursor:copy;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .15s,background .15s;user-select:none;}
 #req-arch.on{display:flex;}
 #req-arch.over{background:rgba(240,176,70,.34);transform:scale(1.14);border-style:solid;}
+/* --- v676: директор --- */
+.dstats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.dstats .dst{flex:1;min-width:104px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;}
+.dstats .dst .n{font-size:21px;font-weight:400;line-height:1.2;}
+.dstats .dst .t{font-size:11.5px;color:#8a8f98;font-weight:300;}
+.dcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;}
+.dcard h3{font-size:13.5px;font-weight:400;margin:0 0 6px;color:var(--tx,#222);letter-spacing:.2px;}
+.dcard svg text{font-weight:300;}
+.dbars{display:flex;align-items:center;gap:8px;margin:5px 0;}
+.dbars .bl{min-width:128px;max-width:150px;font-size:12.5px;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dbars .btrack{flex:1;height:11px;background:rgba(127,127,127,.12);border-radius:6px;overflow:hidden;}
+.dbars .bfill{display:block;height:100%;background:rgba(74,144,217,.5);border-radius:6px;}
+.dbars .bn{min-width:24px;text-align:right;font-size:12.5px;font-weight:300;}
+.dperson{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;}
+.dperson .dn{font-size:15px;font-weight:400;flex:1;min-width:0;}
+.dperson .dcount{font-size:19px;font-weight:400;min-width:30px;text-align:right;}
+.dperson .darr{color:#8a8f98;font-size:12px;}
+.dsub{border-top:1px solid var(--line);margin-top:2px;padding-top:4px;display:none;}
+.dsub.on{display:block;}
+.dreqrow{padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:300;line-height:1.4;}
+.dreqrow:hover{background:rgba(127,127,127,.08);}
+.dreqrow .rr-over{color:#d9534f;}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;}
   .lcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2);}
   .lcard:active{background:var(--panel3);}
   .lc-fold{flex:none;min-width:18px;height:18px;padding:0 3px;border-radius:6px;background:var(--panel3);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;user-select:none;line-height:1;}
@@ -3280,6 +3303,10 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
   <h1>УК <span>Светлый</span> — Заявки</h1>
   <nav class="tabs" id="tabs">
     <button data-t="list" class="on">Заявки</button>
+    <button data-t="dsan" style="display:none">Сантехники</button>
+    <button data-t="delek" style="display:none">Электрики</button>
+    <button data-t="drep" style="display:none">Отчёты</button>
+    <button data-t="djrnl" style="display:none">Журнал</button>
     <button data-t="call">Звонок</button>
     <button data-t="new">Новая заявка</button>
     <button data-t="transfers">Передачи</button>
@@ -3412,6 +3439,239 @@ var WRK_SEED=[{id:"w17934000011",full:"Дорогокупля Игорь Мих�
 var SCH_SEED={};
 function isWorkerOnly(){
   return (S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity))?S.settings.identity:null;
+}
+/* ================= РЕЖИМ ДИРЕКТОРА (v676) ================= */
+function directorMode(){try{return localStorage.getItem('uk_director_mode')==='1';}catch(e){return false;}}
+function dDue(v){if(!v)return '';var s=String(v).slice(0,10).split('-');return (s.length===3)?(s[2]+'.'+s[1]):String(v);}
+function dWorkers(role){
+  var out=[];
+  (S.workers||[]).forEach(function(w){
+    if(!w||w.deleted)return;
+    if(String(w.role||'').toLowerCase().indexOf(role)<0)return;
+    out.push(w);
+  });
+  return out;
+}
+function dActiveFor(wid){
+  return (S.requests||[]).filter(function(r){return r&&!r.deleted&&isOpen(r)&&reqWorkers(r).indexOf(wid)>=0;});
+}
+function dReqSort(a,b){
+  var ovA=(a.dueDate&&dueTs(a)<now().getTime())?0:1, ovB=(b.dueDate&&dueTs(b)<now().getTime())?0:1;
+  if(ovA!==ovB)return ovA-ovB;
+  var uA=a.urgency==='ur'?0:1,uB=b.urgency==='ur'?0:1;
+  if(uA!==uB)return uA-uB;
+  var dA=a.dueDate?dueTs(a):9e15, dB=b.dueDate?dueTs(b):9e15;
+  if(dA!==dB)return dA-dB;
+  return b.createdAt-a.createdAt;
+}
+function vDirSan(){return vDirStaff('сантехник');}
+function vDirElek(){return vDirStaff('электрик');}
+function vDirStaff(role){
+  var all=dWorkers(role);
+  var rows=all.map(function(w){
+    var act=dActiveFor(w.id).sort(dReqSort);
+    var over=act.filter(function(r){return r.dueDate&&dueTs(r)<now().getTime();});
+    var ur=act.filter(function(r){return r.urgency==='ur';});
+    var items=act.map(function(r){
+      var ov=r.dueDate&&dueTs(r)<now().getTime();
+      return '<div class="dreqrow" onclick="dReqPop(\''+r.id+'\')">'
+        +'<span>№'+r.num+'</span> '+esc(addrDash(r))
+        +(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')
+        +(r.category?' · <span style="color:#8a8f98">'+esc(r.category)+'</span>':'')
+        +(r.dueDate?' · срок '+(ov?'<span class="rr-over">'+dDue(r.dueDate)+'</span>':dDue(r.dueDate)):'')
+        +'</div>';
+    }).join('');
+    return '<div class="dcard">'
+      +'<div class="dperson" onclick="dToggle(\''+w.id+'\')">'
+      +'<span class="dn">'+esc(w.name||w.full)+'</span>'
+      +(ur.length?'<span class="badge b-ur">'+ur.length+'</span>':'')
+      +(over.length?'<span class="badge" style="background:rgba(217,83,79,.15);color:#d9534f">'+over.length+' просроч.</span>':'')
+      +'<span class="dcount">'+act.length+'</span>'
+      +'<span class="darr">▾</span></div>'
+      +'<div class="dsub" id="dsub-'+w.id+'">'+(items||'<div class="muted" style="font-size:12.5px;font-weight:300">Активных заявок нет.</div>')+'</div>'
+      +'</div>';
+  }).join('');
+  var tot=0,ovr=0;
+  all.forEach(function(w){var a=dActiveFor(w.id);tot+=a.length;ovr+=a.filter(function(r){return r.dueDate&&dueTs(r)<now().getTime();}).length;});
+  return '<h2 style="margin:4px 0 8px">'+(role==='сантехник'?'🚿':'💡')+' '+(role==='сантехник'?'Сантехники':'Электрики')+'</h2>'
+    +'<div class="dstats">'
+    +'<div class="dst"><div class="n">'+tot+'</div><div class="t">активных заявок</div></div>'
+    +'<div class="dst"><div class="n">'+ovr+'</div><div class="t">просрочено</div></div>'
+    +'<div class="dst"><div class="n">'+all.length+'</div><div class="t">'+(role==='сантехник'?'сантехников':'электриков')+'</div></div>'
+    +'</div>'
+    +(rows||'<div class="card"><div class="empty">Нет сотрудников.</div></div>');
+}
+function dToggle(id){var el=document.getElementById('dsub-'+id);if(el)el.classList.toggle('on');}
+function dPopClose(el){var x=el;while(x&&!(x.className&&String(x.className).indexOf('dbg')>=0))x=x.parentNode;if(x)x.remove();}
+function dReqPop(id){
+  var r=null;for(var i=0;i<(S.requests||[]).length;i++)if(S.requests[i]&&S.requests[i].id===id)r=S.requests[i];
+  if(!r)return;
+  var ws=reqWorkers(r).map(workerName).filter(Boolean);
+  var rows=[['Статус',stName(r.status)],['Адрес',addrDash(r)+(r.address?' · '+r.address:'')],['Категория',r.category||'—'],['Заявитель',(r.name||'—')+(r.phone?' · '+r.phone:'')],['Создана',fmt(r.createdAt)],['Срок',r.dueDate?dDue(r.dueDate):'—'],['Исполнители',ws.length?ws.join(', '):'—']];
+  var bg=document.createElement('div');
+  bg.className='dbg';
+  bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10005;display:flex;align-items:center;justify-content:center;padding:14px';
+  bg.onclick=function(ev){if(ev.target===bg)bg.remove();};
+  bg.innerHTML='<div style="background:var(--bg,#fff);color:var(--tx,#222);border-radius:12px;max-width:520px;width:100%;padding:14px;max-height:86vh;overflow:auto">'
+    +'<div style="font-size:16px;margin-bottom:8px;font-weight:400">№'+r.num+' '+esc(addrDash(r))+(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')+'</div>'
+    +rows.map(function(x){return '<div style="display:flex;gap:10px;padding:4px 0;border-bottom:1px solid rgba(127,127,127,.15)"><span style="min-width:96px;color:#8a8f98;font-size:12.5px;font-weight:300">'+x[0]+'</span><span style="font-size:13.5px;font-weight:300">'+esc(String(x[1]||'—'))+'</span></div>';}).join('')
+    +(r.desc?'<div style="margin-top:8px;font-size:13.5px;line-height:1.45;font-weight:300">'+esc(r.desc)+'</div>':'')
+    +(r.result?'<div style="margin-top:8px;font-size:13.5px;line-height:1.45;font-weight:300"><span style="color:#8a8f98">Результат: </span>'+esc(r.result)+'</div>':'')
+    +'<div style="text-align:right;margin-top:10px"><button class="btn s" onclick="dPopClose(this)">Закрыть</button></div>'
+    +'</div>';
+  document.body.appendChild(bg);
+}
+function dLineChart(bk){
+  var W=720,H=190,pb=26,pt=16,pl=30;
+  var n=Math.max(bk.length,2);
+  var max=1;bk.forEach(function(r){if(r.a>max)max=r.a;if(r.b>max)max=r.b;});
+  max=Math.ceil(max*1.15)||1;
+  var iw=W-pl-10,ih=H-pb-pt;
+  function X(i){return pl+(bk.length>1?i*iw/(n-1):iw/2);}
+  function Y(v){return pt+ih-(v/max*ih);}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">';
+  for(var g=0;g<=4;g++){
+    var y=pt+ih*g/4;
+    var v=Math.round(max*(4-g)/4);
+    s+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-10)+'" y2="'+y+'" stroke="rgba(127,127,127,.16)" stroke-width="1"/>'
+      +'<text x="'+(pl-6)+'" y="'+(y+3)+'" text-anchor="end" font-size="9.5" fill="#8a8f98">'+v+'</text>';
+  }
+  function ln(key,color){
+    var pts=bk.map(function(r,i){return X(i)+','+Y(r[key]);}).join(' ');
+    return '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>';
+  }
+  s+=ln('a','#4a90d9')+ln('b','#2fa56d');
+  bk.forEach(function(r,i){
+    if(r.a)s+='<circle cx="'+X(i)+'" cy="'+Y(r.a)+'" r="1.9" fill="#4a90d9"/>';
+    if(r.b)s+='<circle cx="'+X(i)+'" cy="'+Y(r.b)+'" r="1.9" fill="#2fa56d"/>';
+  });
+  bk.forEach(function(r,i){
+    if(bk.length<=14||(i%3===0))s+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="9" fill="#8a8f98">'+esc(r.l)+'</text>';
+  });
+  s+='</svg>';
+  return s+'<div style="font-size:11px;color:#8a8f98;font-weight:300;margin-top:2px">— поступило (синяя) · — закрыто (зелёная)</div>';
+}
+function dBars(list){
+  var max=1;list.forEach(function(x){if(x.n>max)max=x.n;});
+  return list.map(function(x){
+    var w=Math.round(x.n/max*100);
+    return '<div class="dbars"><span class="bl">'+esc(x.l)+'</span>'
+      +'<span class="btrack"><span class="bfill" style="width:'+w+'%"></span></span>'
+      +'<span class="bn">'+x.n+'</span></div>';
+  }).join('');
+}
+function vDRep(){
+  var days=UI.drepDays||14;
+  var now_=now().getTime();
+  var act=(S.requests||[]).filter(function(r){return r&&!r.deleted&&isOpen(r);});
+  var over=act.filter(function(r){return r.dueDate&&dueTs(r)<now_;});
+  var ur=act.filter(function(r){return r.urgency==='ur';});
+  var cl0=new Date();cl0.setHours(0,0,0,0);
+  var bk=[];
+  for(var i=days-1;i>=0;i--){
+    var d0=new Date(cl0.getTime()-i*86400000),d1=d0.getTime()+86400000;
+    bk.push({a:0,b:0,l:d0.getDate()+'.'+(d0.getMonth()+1)});
+  }
+  (S.requests||[]).forEach(function(r){
+    if(!r||r.deleted)return;
+    for(var k=0;k<bk.length;k++){
+      var d0=cl0.getTime()-(bk.length-1-k)*86400000,d1=d0+86400000;
+      if(!isOpen(r)){var ca=closedAtOf(r);if(ca>=d0&&ca<d1)bk[k].b++;}
+      if(r.createdAt>=d0&&r.createdAt<d1)bk[k].a++;
+    }
+  });
+  var closed7=0;for(var j=Math.max(0,bk.length-7);j<bk.length;j++)closed7+=bk[j].b;
+  var avgAge=0;
+  if(act.length){var su=0;act.forEach(function(r){su+=now_-r.createdAt;});avgAge=Math.round(su/act.length/86400000);}
+  var catM={},catL=[];
+  act.forEach(function(r){var c=r.category||'Без категории';catM[c]=(catM[c]||0)+1;});
+  Object.keys(catM).forEach(function(c){catL.push({l:c,n:catM[c]});});
+  catL.sort(function(a,b){return b.n-a.n;});
+  var wM={},wL=[];
+  act.forEach(function(r){reqWorkers(r).forEach(function(wid){if(wid)wM[wid]=(wM[wid]||0)+1;});});
+  Object.keys(wM).forEach(function(wid){wL.push({l:workerName(wid)||wid,n:wM[wid]});});
+  wL.sort(function(a,b){return b.n-a.n;});
+  return '<h2 style="margin:4px 0 8px">📊 Отчёты</h2>'
+    +'<div class="dchips">'
+    +[7,14,30].map(function(d){return '<button class="btn s'+(days===d?' p':'')+'" onclick="UI.drepDays='+d+';render()">'+d+' дн.</button>';}).join('')
+    +'</div>'
+    +'<div class="dstats">'
+    +'<div class="dst"><div class="n">'+act.length+'</div><div class="t">активных</div></div>'
+    +'<div class="dst"><div class="n">'+over.length+'</div><div class="t">просрочено</div></div>'
+    +'<div class="dst"><div class="n">'+ur.length+'</div><div class="t">аварийных</div></div>'
+    +'<div class="dst"><div class="n">'+closed7+'</div><div class="t">закрыто за 7 дн.</div></div>'
+    +'<div class="dst"><div class="n">'+avgAge+'</div><div class="t">ср. срок активных, дн.</div></div>'
+    +'</div>'
+    +'<div class="dcard"><h3>Поступило / закрыто за '+days+' дней</h3>'+dLineChart(bk)+'</div>'
+    +'<div class="dcard"><h3>Активные по категориям</h3>'+(catL.length?dBars(catL.slice(0,10)):'<p class="muted" style="font-weight:300">Активных заявок нет.</p>')+'</div>'
+    +'<div class="dcard"><h3>Активные по исполнителям</h3>'+(wL.length?dBars(wL.slice(0,12)):'<p class="muted" style="font-weight:300">Исполнители не назначены.</p>')+'</div>';
+}
+function vDJrnl(){
+  var day=UI.djDay||callRepToday();
+  UI.djDay=day;
+  var dts=(CALLREP_ST.days?Object.keys(CALLREP_ST.days).sort().reverse().slice(0,14):[]);
+  var chips=dts.map(function(d){return '<button class="btn s" style="'+(d===day?'background:#1e88e5;color:#fff;':'')+'" onclick="djSetDate(\''+d+'\')">'+d.slice(8,10)+'.'+d.slice(5,7)+'</button>';}).join(' ');
+  var h='<h2 style="margin:4px 0 8px">📞 Журнал входящих</h2>'
+    +'<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">'
+    +'<input type="date" value="'+esc(day)+'" onchange="djSetDate(this.value)">'
+    +'<button class="btn s" onclick="djLoad()">↻ Обновить</button>'
+    +'<button class="btn p s" onclick="djXls()">⬇ Скачать XLSX</button>'
+    +'</div>'
+    +(dts.length?'<div class="muted" style="margin:8px 0 2px;font-size:12px;font-weight:300">Дни с журналом: '+chips+'</div>':'')
+    +(CALLREP_ST.updated?'<div class="muted" style="font-size:12px;margin:2px 0 0;font-weight:300">Обновлено: '+esc(CALLREP_ST.updated)+'</div>':'')
+    +'<div id="dj-body" style="margin-top:8px">'+djItemsHtml(day)+'</div>';
+  if(!CALLREP_ST.days||Date.now()-CALLREP_ST.ts>120000)try{djLoad();}catch(eJ){}
+  return h;
+}
+function djItemsHtml(day){
+  if(CALLREP_ST.err&&!CALLREP_ST.days)return '<p style="color:#c0392b">⚠ Журнал: '+esc(CALLREP_ST.err)+'</p><p class="muted">Журнал пополняется утренней расшифровкой звонков (делает Алиса). Нажмите «Обновить» позже.</p>';
+  var items=(CALLREP_ST.days&&CALLREP_ST.days[day])||[];
+  if(!CALLREP_ST.days)return '<p class="muted">Загружаю журнал с Диска…</p>';
+  if(!items.length)return '<p class="muted">За выбранную дату журнала нет — день ещё не расшифрован или звонков не было.</p>';
+  return items.map(function(x,i){
+    var meta=[x.phone?('📞 '+esc(x.phone)):'', (x.who&&x.who!=='—')?('👤 '+esc(x.who)):'', (x.addr&&x.addr!=='—')?('🏠 '+esc(x.addr)):''].filter(Boolean).join(' · ');
+    var sum=(x.sum&&x.sum!=='—')?'<div style="margin-top:3px;font-weight:300">Кратко: '+esc(x.sum)+'</div>':'';
+    var act=(x.act&&x.act!=='—')?'<div style="margin-top:2px;font-weight:300">Действия: '+esc(x.act)+'</div>':'';
+    var rf=((x.req&&x.req!=='—')||(x.fwd&&x.fwd!=='—'))?'<div class="muted" style="font-size:12px;margin-top:2px;font-weight:300">№ заявки: '+esc(x.req||'—')+' · Передано: '+esc(x.fwd||'—')+'</div>':'';
+    var txt=x.text?'<div class="dj-txt" style="display:none;margin-top:6px;padding:8px;background:rgba(0,0,0,.045);border-radius:8px;white-space:pre-wrap;font-size:13px;line-height:1.45;font-weight:300">'+esc(x.text)+'</div>':'';
+    return '<div style="border:1px solid var(--line,#e3e3e3);border-radius:10px;padding:8px 10px;margin:6px 0">'
+      +'<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:300">'+esc((i+1)+' · '+x.t)+'<span class="muted" style="font-weight:300">'+(x.dur?x.dur+' с':'')+(x.disp&&x.disp!=='—'?' · '+esc(x.disp):'')+'</span>'+(x.text?'<a href="#" style="margin-left:auto;font-size:12px" onclick="djTxt(event,this)">расшифровка ▾</a>':'')+'</div>'
+      +(meta?'<div class="muted" style="margin-top:3px;font-weight:300">'+meta+'</div>':'')
+      +sum+act+rf+txt
+      +'</div>';
+  }).join('');
+}
+function djTxt(ev,a){
+  if(ev&&ev.preventDefault)ev.preventDefault();
+  var box=a&&a.closest?a.closest('div'):null;
+  if(!box)return;
+  var t=box.querySelector('.dj-txt');
+  if(!t)return;
+  var open=t.style.display!=='none';
+  t.style.display=open?'none':'block';
+  a.textContent=open?'расшифровка ▾':'свернуть ▴';
+}
+function djSetDate(v){UI.djDay=v;CALLREP_ST.day=v;render();}
+function djXls(){CALLREP_ST.day=UI.djDay||'';callRepXls();}
+function djLoad(){
+  if(CALLREP_ST.days===null)UI.djErr=UI.djErr||'';
+  fetch(API+'/public/resources/download?public_key='+encodeURIComponent(CALLREP_LINK)).then(function(r){
+    if(!r.ok)throw new Error('публичная ссылка: HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j||!j.href)throw new Error('Диск не дал ссылку');
+    return fetch(j.href);
+  }).then(function(r){
+    if(!r.ok)throw new Error('файл: HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    if(!d||!d.days)throw new Error('неожиданный формат файла');
+    CALLREP_ST.days=d.days||{};CALLREP_ST.updated=d.updated||'';CALLREP_ST.note=d.note||{};CALLREP_ST.ts=Date.now();CALLREP_ST.err='';
+    render();
+  }).catch(function(e){
+    CALLREP_ST.err=e.message||String(e);
+    render();
+  });
 }
 function autoArcLast21(){
   var d=new Date();d.setHours(21,0,0,0);
@@ -3904,7 +4164,7 @@ function render(){
   var pinEl=app.querySelector('#pin-in');
   var pinHad=pinEl?pinEl.value:null;
   var pinFocused=pinEl&&document.activeElement===pinEl;
-  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,ppr:vPpr,ee:vEe})[UI.tab]();
+  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,dsan:vDirSan,delek:vDirElek,drep:vDRep,djrnl:vDJrnl,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,ppr:vPpr,ee:vEe})[UI.tab]();
   if(UI.tab==='call'){callLogEnsure();recLoad();callLogRender();}
   if(UI.tab==='map')initMap();
   if(UI.tab==='docs'&&UI.docMap)docMapInit();
@@ -11010,10 +11270,9 @@ function closedAtOf(r){
   var ca=r.closedAt||0;
   (r.events||[]).forEach(function(e){
     var t=String(e.text||'');
-    /* [v676] закрытие пишется и как «Заявка закрыта: …», и как «Закрыта (выполнено)», и сменой статуса */
-    if(/Заявка закрыта|Закрыта \(|Статус: (Выполнена|Отклонена)/.test(t)&&e.t>ca)ca=e.t;
+    if((t.indexOf('Закрыт')>=0||t.indexOf('Статус: Выполнена')>=0||t.indexOf('Статус: Отклонена')>=0)&&e.t>ca)ca=e.t;
   });
-  if(!ca&&r.resultAt)ca=r.resultAt; /* [v676] запасной ориентир для закрытых без событий */
+  if(!ca&&r.updatedAt)ca=r.updatedAt; /* [v676] закрытые без событий — берём последнее изменение */
   return ca;
 }
 function reqSort(a,b){
@@ -15259,6 +15518,7 @@ function isWorkerAdmin(id){
 }
 function devIsPC(){var iw=(window.innerWidth||0),sw=0;try{sw=Math.min(screen.width,screen.height)}catch(e){}return iw>=1000||sw>=1000;}
 function workerTabs(){
+  if(directorMode())return ['dsan','delek','drep','djrnl','data'];
   var id=S.settings.identity;
   if(!id)return null;
   if(isWorkerAdmin(id))return null;
@@ -15286,13 +15546,14 @@ function applyWorkerTabs(){
   applyViewMode();
   var allow=workerTabs();
   var boss=!!S.settings.bossMode;
+  var dir=directorMode();
   var eeOk=eeTabAllowed();
   if(UI.tab==='ee'&&!eeOk){UI.tab='list';render();return;}
   document.body.classList.toggle('wmode',!!allow);
   var btns=document.querySelectorAll('#tabs button');
   for(var i=0;i<btns.length;i++){
     var bt=btns[i].getAttribute('data-t');
-    var hide=(allow&&allow.indexOf(bt)<0)||(!boss&&(bt==='owners'||bt==='debtors'||bt==='reports'||bt==='ppr'))||(bt==='ee'&&!eeOk);
+    var hide=(allow&&allow.indexOf(bt)<0)||(!dir&&(bt==='dsan'||bt==='delek'||bt==='drep'||bt==='djrnl'))||(!boss&&(bt==='owners'||bt==='debtors'||bt==='reports'||bt==='ppr'))||(bt==='ee'&&!eeOk);
     btns[i].style.display=hide?'none':'';
   }
   if(!boss&&(UI.tab==='owners'||UI.tab==='debtors'||UI.tab==='reports'||UI.tab==='ppr')){UI.tab='list';render();return;}
@@ -15401,6 +15662,8 @@ function vData(){
   '<div class="muted" style="margin:4px 0 0">Кто создал заявку, видно на главной и в карточке. Если в «Кто на этом устройстве» выбрано имя — подпись берётся из него. Иначе — отсюда (для юристов и сотрудников, которых нет в списке). Пусто = «Диспетчер».</div>'+
   '<label class="row" style="align-items:center;gap:6px;margin:8px 0 0"><input type="checkbox" id="s-boss"'+(st.bossMode?' checked':'')+'> 👤 Руководитель: показывать «Собственники», «Должники» и «Отчёты»</label>'+
   '<div class="muted" style="margin-top:4px">Галка должна стоять только на ваших устройствах. На остальных (диспетчеры, работники) эти вкладки скрыты, включая «Отчёты».</div>'+
+  '<label class="row" style="align-items:center;gap:6px;margin:8px 0 0"><input type="checkbox" id="s-dir"'+(directorMode()?' checked':'')+'> 📱 Режим директора (телефон директора): «Сантехники», «Электрики», «Отчёты», «Журнал»</label>'+
+  '<div class="muted" style="margin-top:4px">Галка хранится только на этом устройстве (не синхронизируется). На телефоне директора: впишите/выберите имя в «Кто на этом устройстве», включите эту галку — останутся четыре вкладки плюс «Экспорт / Настройки». Чтобы вернуть обычный вид — снимите галку.</div>'+
   '<label class="row" style="align-items:center;gap:6px;margin:8px 0 0"><input type="checkbox" id="s-wmode"'+(st.workerMode?' checked':'')+'> Показывать только мои заявки (режим работника)</label>'+
   '<div class="muted">На телефоне слесаря выберите его имя и включите «Показывать только мои заявки» — у него останутся только вкладки «Заявки», «Карта», «Настройки» и «Мои заявки», без служебных разделов. В «Настройках» у работника — только смена пользователя и мобильный вид, полные настройки скрыты.</div>'+
   '<label class="row" style="align-items:center;gap:6px;margin:10px 0 0"><input type="checkbox" id="s-mobile"'+(st.mobileView?' checked':'')+'> Мобильный вид (оптимизация под телефон)</label>'+
@@ -17399,6 +17662,7 @@ function refreshModalPhotos(){
 app.addEventListener('change',function(e){
   if(e.target.id==='s-callpop'){try{localStorage.setItem('calls_popup_on',e.target.checked?'1':'0');}catch(e){}render();}
   if(e.target.id==='s-mobile'){S.settings.mobileView=!!e.target.checked;save();applyViewMode();render();}
+  if(e.target.id==='s-dir'){try{localStorage.setItem('uk_director_mode',e.target.checked?'1':'0');}catch(eD){}render();return;}
   if(e.target.id==='s-ident'){S.settings.identity=e.target.value;S.settings.__devT=now().getTime();save();commit();pushDev();render();}
   if(e.target.id==='s-cre'){S.settings.devLabel=e.target.value.trim();save();commit();}
   if(e.target.id==='n-complex'){
