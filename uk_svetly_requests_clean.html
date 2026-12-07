@@ -3592,9 +3592,73 @@ function vDRep(){
   act.forEach(function(r){reqWorkers(r).forEach(function(wid){if(wid)wM[wid]=(wM[wid]||0)+1;});});
   Object.keys(wM).forEach(function(wid){wL.push({l:workerName(wid)||wid,n:wM[wid]});});
   wL.sort(function(a,b){return b.n-a.n;});
+  var p0=now_-days*86400000;
+  var all=(S.requests||[]).filter(function(r){return r&&!r.deleted&&r.createdAt>=p0;});
+  var pl=all.filter(function(r){return r.paid;});
+  var noCnt=all.length-pl.length;
+  var totalS=0;pl.forEach(function(r){if(r.status==='done')totalS+=xNum(r.amount);});
+  var mo=repMonths12();
+  var mAgg=mo.map(function(m){
+    var l=all.filter(function(r){return r.createdAt>=m.a&&r.createdAt<m.b;});
+    var lp=l.filter(function(r){return r.paid;});
+    var s=0;lp.forEach(function(r){if(r.status==='done')s+=xNum(r.amount);});
+    return {l:m.l,n:l.length,p:lp.length,o:l.length-lp.length,d:l.filter(function(r){return r.status==='done';}).length,s:s};
+  });
+  var catM={};
+  all.forEach(function(r){var c=r.category||'Прочее';if(!catM[c])catM[c]={n:0,p:0,s:0};catM[c].n++;if(r.paid){catM[c].p++;if(r.status==='done')catM[c].s+=xNum(r.amount);}});
+  var catL=Object.keys(catM).map(function(c){return {c:c,n:catM[c].n,p:catM[c].p,s:catM[c].s};});
+  catL.sort(function(a,b){return b.n-a.n;});
+  var pay=pl.filter(function(r){return r.status==='done'&&xNum(r.amount)>0;});
+  var gM={},noWs=0;
+  pay.forEach(function(r){
+    var ws=reqWorkers(r);
+    if(!ws.length){noWs+=xNum(r.amount);return;}
+    var sh=xNum(r.amount)/ws.length;
+    for(var gi=0;gi<ws.length;gi++){
+      var wid=ws[gi];
+      if(!gM[wid])gM[wid]={c:0,v:0};
+      gM[wid].c++;gM[wid].v+=sh;
+    }
+  });
+  var grp={san:[],elek:[],oth:[]};
+  Object.keys(gM).forEach(function(wid){
+    var g=wRoleG(wid);
+    if(!grp[g])g='oth';
+    grp[g].push({n:workerName(wid)||wid,c:gM[wid].c,v:gM[wid].v});
+  });
+  function dGrpTable(title,arr){
+    if(!arr.length)return '';
+    arr.sort(function(a,b){return b.v-a.v;});
+    var s=0,tc=0;
+    arr.forEach(function(x){s+=x.v;tc+=x.c;});
+    return '<div class="muted" style="margin:10px 0 4px;font-weight:600">'+esc(title)+'</div>'
+      +'<table class="rtable"><thead><tr><th>Исполнитель</th><th>Заявок</th><th>Доля</th></tr></thead><tbody>'
+      +arr.map(function(x){return '<tr><td>'+esc(x.n)+'</td><td>'+x.c+'</td><td>'+pRub(x.v)+'</td></tr>';}).join('')
+      +'</tbody><tfoot><tr><td><b>Итого</b></td><td>'+tc+'</td><td><b>'+pRub(s)+'</b></td></tr></tfoot></table>';
+  }
+  var dMoney='<div class="dcard"><h3>💰 Всего и платные по месяцам</h3>'
+    +'<table class="rtable"><thead><tr><th>Месяц</th><th>Всего</th><th>Платных</th><th>Обычных</th><th>Выполнено</th><th>Сумма платных (вып.)</th></tr></thead><tbody>'
+    +mAgg.map(function(x){return '<tr><td>'+esc(x.l)+'</td><td>'+(x.n||'—')+'</td><td>'+(x.p||'')+'</td><td>'+(x.o||'')+'</td><td>'+(x.d||'')+'</td><td>'+(x.s?pRub(x.s):'—')+'</td></tr>';}).join('')
+    +'</tbody></table>'
+    +'<div class="muted" style="margin-top:6px">За период: всего '+all.length+' заявок · платных '+pl.length+' · обычных '+noCnt+' · сумма платных (выполнено) '+pRub(totalS)+'</div>'
+    +chartV(mAgg.map(function(x){return {l:x.l,a:x.n,b:x.p};}),{cB:'#f0b429'})
+    +'</div>';
+  var dCats='<div class="dcard"><h3>📂 По категориям (за период)</h3>'
+    +'<table class="rtable"><thead><tr><th>Категория</th><th>Всего</th><th>Платных</th><th>Обычных</th><th>Сумма платных (вып.)</th></tr></thead><tbody>'
+    +catL.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+x.n+'</td><td>'+(x.p||'')+'</td><td>'+(x.n-x.p)+'</td><td>'+(x.s?pRub(x.s):'—')+'</td></tr>';}).join('')
+    +(catL.length?'':'<p class="muted">Заявок за период нет.</p>')
+    +'</tbody></table></div>';
+  var dEarn='<div class="dcard"><h3>🧮 Заработок по платным (доли)</h3>'
+    +'<div class="muted" style="margin-bottom:4px">Сумма выполненной платной заявки делится поровну между исполнителями заявки (3 в смене — по трети). По дате выполнения.</div>'
+    +dGrpTable('Сантехники',grp.san)
+    +dGrpTable('Электрики',grp.elek)
+    +dGrpTable('Прочие исполнители',grp.oth)
+    +(noWs?'<div class="muted" style="margin-top:6px">Без назначенных исполнителей: '+pRub(noWs)+'</div>':'')
+    +(!pay.length?'<p class="muted">Выполненных платных заявок с суммой за период нет.</p>':'')
+    +'</div>';
   return '<h2 style="margin:4px 0 8px">📊 Отчёты</h2>'
     +'<div class="dchips">'
-    +[7,14,30].map(function(d){return '<button class="btn s'+(days===d?' p':'')+'" onclick="UI.drepDays='+d+';render()">'+d+' дн.</button>';}).join('')
+    +[7,14,30,90,365].map(function(d){return '<button class="btn s'+(days===d?' p':'')+'" onclick="UI.drepDays='+d+';render()">'+(d===365?'год':(d===90?'3 мес.':d+' дн.'))+'</button>';}).join('')
     +'</div>'
     +'<div class="dstats">'
     +'<div class="dst"><div class="n">'+act.length+'</div><div class="t">активных</div></div>'
@@ -3605,7 +3669,7 @@ function vDRep(){
     +'</div>'
     +'<div class="dcard"><h3>Поступило / закрыто за '+days+' дней</h3>'+dLineChart(bk)+'</div>'
     +'<div class="dcard"><h3>Активные по категориям</h3>'+(catL.length?dBars(catL.slice(0,10)):'<p class="muted" style="font-weight:300">Активных заявок нет.</p>')+'</div>'
-    +'<div class="dcard"><h3>Активные по исполнителям</h3>'+(wL.length?dBars(wL.slice(0,12)):'<p class="muted" style="font-weight:300">Исполнители не назначены.</p>')+'</div>';
+    +'<div class="dcard"><h3>Активные по исполнителям</h3>'+(wL.length?dBars(wL.slice(0,12)):'<p class="muted" style="font-weight:300">Исполнители не назначены.</p>')+'</div>'+dMoney+dCats+dEarn;
 }
 function vDJrnl(){
   var day=UI.djDay||callRepToday();
@@ -9196,11 +9260,11 @@ function vPaidRep(){
     var l=list.filter(function(r){return workerAssigned(r,w.id);});
     if(!l.length)return;
     var dn=l.filter(function(r){return r.status==='done';});
-    var s=0;dn.forEach(function(r){s+=xNum(r.amount);});
-    wArr.push({n:w.name,c:l.length,d:dn.length,s:s});
+    var s=0,sh=0;dn.forEach(function(r){s+=xNum(r.amount);sh+=xNum(r.amount)/Math.max(1,reqWorkers(r).length);});
+    wArr.push({n:w.name,c:l.length,d:dn.length,s:s,sh:sh});
   });
   wArr.sort(function(a,b){return b.s-a.s;});
-  var wrows=wArr.map(function(w){return '<tr><td>'+esc(w.n)+'</td><td>'+w.c+'</td><td>'+w.d+'</td><td>'+(w.d?pRub(w.s):'—')+'</td></tr>';}).join('');
+  var wrows=wArr.map(function(w){return '<tr><td>'+esc(w.n)+'</td><td>'+w.c+'</td><td>'+w.d+'</td><td>'+(w.d?pRub(w.s):'—')+'</td><td>'+(w.d?pRub(w.sh):'—')+'</td></tr>';}).join('');
   var hsel='<option value="">— все дома —</option>'+live(S.houses).slice().sort(function(a,b){return String(a.quarter+a.name).localeCompare(String(b.quarter+b.name),'ru');}).map(function(h){return '<option value="'+h.id+'"'+(UI.pfh===h.id?' selected':'')+'>'+esc((h.quarter?h.quarter+'-':'')+h.name)+'</option>';}).join('');
   var wsel='<option value="">— все исполнители —</option>'+wList().slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ru');}).map(function(w){return '<option value="'+w.id+'"'+(UI.pfw===w.id?' selected':'')+'>'+esc(w.name)+'</option>';}).join('');
   var t=new Date();
@@ -9227,7 +9291,7 @@ function vPaidRep(){
     '<div class="k">Сумма указана (все платные)</div><div>'+pRub(sAll)+'</div>'+
     '</div>';
   if(mrows)out+='<table class="rtable" style="margin-top:10px"><thead><tr><th>Месяц</th><th>Платных</th><th>Выполнено</th><th>Сумма</th><th>В работе</th></tr></thead><tbody>'+mrows+'</tbody></table>';
-  if(wrows)out+='<table class="rtable" style="margin-top:10px"><thead><tr><th>Исполнитель</th><th>Платных</th><th>Выполнено</th><th>Сумма</th></tr></thead><tbody>'+wrows+'</tbody></table>';
+  if(wrows)out+='<table class="rtable" style="margin-top:10px"><thead><tr><th>Исполнитель</th><th>Платных</th><th>Выполнено</th><th>Сумма</th><th>Доля</th></tr></thead><tbody>'+wrows+'</tbody></table>';
   if(!list.length)out+='<div class="empty">Платных заявок по фильтру нет.</div>';
   return out;
 }
@@ -14000,6 +14064,13 @@ function workerSave(id){
 
 function reqWorkers(r){return (r&&r.workers&&r.workers.length)?r.workers.slice():(r&&r.workerId?[r.workerId]:[]);}
 function reqWatchers(r){return (r&&r.watchers)?r.watchers.slice():[];}
+function wRoleG(id){
+  var w=null;for(var i=0;i<S.workers.length;i++)if(S.workers[i].id===id){w=S.workers[i];break;}
+  var rl=String((w&&w.role)||'').toLowerCase();
+  if(rl.indexOf('электрик')>=0)return 'elek';
+  if(rl.indexOf('сантех')>=0||rl.indexOf('слесар')>=0)return 'san';
+  return 'oth';
+}
 function workerAssigned(r,id){
   var ws=reqWorkers(r);
   if(ws.indexOf(id)>=0)return true;
@@ -15697,7 +15768,7 @@ function isWorkerAdmin(id){
 }
 function devIsPC(){var iw=(window.innerWidth||0),sw=0;try{sw=Math.min(screen.width,screen.height)}catch(e){}return iw>=1000||sw>=1000;}
 function workerTabs(){
-  if(directorMode())return ['dsan','delek','drep','djrnl','priem','data'];
+  if(directorMode())return ['drep','dsan','delek','djrnl','priem','data'];
   var id=S.settings.identity;
   if(!id)return null;
   if(isWorkerAdmin(id))return null;
@@ -15722,6 +15793,7 @@ function applyViewMode(){
   document.body.classList.toggle('mview',!!S.settings.mobileView);
 }
 function applyWorkerTabs(){
+  if(!window.__tabInit){window.__tabInit=1;if(!directorMode()&&S.settings.bossMode)UI.tab='reports';}
   applyViewMode();
   var allow=workerTabs();
   var boss=!!S.settings.bossMode;
@@ -19412,7 +19484,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=678;
+var APP_BUILD=679;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
