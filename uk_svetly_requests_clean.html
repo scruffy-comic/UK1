@@ -491,6 +491,12 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .dirmode .dperson{padding:6px 8px;}
   .dirmode .dreqrow{font-size:12px;padding:4px 7px;}
   .dirmode .dcard{padding:8px 10px;}
+/* sync681: компактные карточки заявок (Мои/Сегодня/Завершённые) в мобильном виде */
+  .mview .lcard{padding:7px 9px;border-radius:9px;}
+  .mview .lc-top{font-size:12px;padding-bottom:4px;}
+  .mview .lc-desc{font-size:11.5px;margin-top:2px;}
+  .mview .lc-meta{font-size:10.5px;margin-top:3px;gap:6px;}
+  .mview .lc-res{font-size:11.5px;}
 /* ---------- Документооборот ---------- */
 .docm-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
 .docm-map{width:100%;height:470px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#e8edf2}
@@ -15413,7 +15419,7 @@ function vMine(){
       (r.desc?'<div class="lc-desc">'+esc(r.desc)+'</div>':'')+
       '<div class="lc-meta"><span>'+fmt(r.createdAt)+'</span><span>'+esc(r.category)+'</span>'+
         (r.dueDate?'<span'+(overdue?' style="color:#e56363;font-weight:600"':'')+'>⏳ срок '+esc(dueDisplay(r))+'</span>':'')+'</div>'+
-      (r.result?'<div style="margin-top:5px;font-size:13px"><b style="color:#1a7a4a">Результат: </b>'+esc(r.result)+'</div>':'')+
+      (r.result?'<div class="lc-res" style="margin-top:4px;font-size:11.5px"><b style="color:#1a7a4a">Результат: </b>'+esc(r.result)+'</div>':'')+
     '</div>';
   }
   function cardOld(r){
@@ -19490,7 +19496,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=680;
+var APP_BUILD=681;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
