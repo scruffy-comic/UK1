@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>УК Светлый — директор</title>
+<style>
+:root{--line:rgba(60,70,80,.14);--muted:#7a848f;--txt:#2b3138;--acc:#4a7dbd;--ok:#3d8b57;--warn:#c25a3a;}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:#f7f7f5;color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;font-weight:400;line-height:1.45;}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:10px 14px 8px;}
+.hrow{display:flex;align-items:baseline;gap:10px;}
+.htitle{font-size:15px;font-weight:400;letter-spacing:.2px;}
+.hright{margin-left:auto;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+.hbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:11.5px;color:var(--muted);cursor:pointer;font-weight:400;}
+.hbtn:active{background:#f0f0ee;}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 14px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:49;white-space:nowrap;}
+nav button{border:none;background:none;font-size:13px;font-weight:400;color:var(--muted);padding:6px 12px;border-radius:16px;cursor:pointer;}
+nav button.on{color:var(--txt);background:#ececea;}
+main{padding:12px 14px 90px;max-width:760px;margin:0 auto;}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.sum span{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:14px;padding:3px 10px;background:#fff;}
+.sum span.hot{color:var(--warn);border-color:rgba(194,90,58,.35);}
+.sec{margin-bottom:16px;}
+.sh{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0 0 6px;font-weight:400;}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.wrow{padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;}
+.wrow:last-child{border-bottom:none;}
+.wline1{display:flex;align-items:baseline;gap:8px;font-size:13.5px;}
+.wline1 .cnt{margin-left:auto;color:var(--acc);font-size:13px;white-space:nowrap;}
+.wline1 .cnt.hot{color:var(--warn);}
+.wmeta{font-size:12px;color:var(--muted);margin-top:2px;}
+.wdet{display:none;border-top:1px solid var(--line);margin:8px -14px -10px;padding:6px 14px 10px;background:#fbfbfa;}
+.wrow.open .wdet{display:block;}
+.ritem{padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px;}
+.ritem:last-child{border-bottom:none;}
+.r1{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;}
+.rnum{color:var(--muted);font-size:12px;}
+.raddr{font-size:13px;}
+.rcat{font-size:11.5px;color:var(--muted);}
+.rst{font-size:11.5px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--muted);}
+.rst.work{color:var(--acc);border-color:rgba(74,125,189,.3);}
+.rst.over{color:var(--warn);border-color:rgba(194,90,58,.35);}
+.rdesc{color:#5a626b;font-size:12.5px;margin-top:3px;}
+.chart{padding:10px 6px 4px;}
+.chart svg{display:block;width:100%;height:auto;}
+.brow{display:flex;align-items:center;gap:8px;padding:3px 14px;font-size:12.5px;}
+.blbl{width:150px;color:#5a626b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar{height:4px;border-radius:2px;background:var(--acc);opacity:.55;min-width:2px;}
+.bar.empty{background:var(--line);opacity:1;min-width:1px;}
+.bval{color:var(--muted);font-size:12px;min-width:34px;text-align:right;}
+.kv{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;}
+.kv:last-child{border-bottom:none;}
+.kv .v{color:var(--muted);}
+.cday{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;}
+.cday:last-child{border-bottom:none;}
+.c1{display:flex;gap:8px;font-size:13px;flex-wrap:wrap;}
+.c1 .t{color:var(--muted);font-size:12.5px;white-space:nowrap;}
+.c1 .who{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap;}
+.c2{color:#5a626b;font-size:12.5px;margin-top:2px;}
+.c3{font-size:12px;color:var(--muted);margin-top:2px;}
+.ctext{display:none;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:#4a5058;white-space:pre-wrap;}
+.cday.open .ctext{display:block;}
+.cmore{font-size:11.5px;color:var(--acc);margin-top:3px;}
+.empty{padding:22px 14px;color:var(--muted);font-size:13px;text-align:center;}
+.note{font-size:11.5px;color:var(--muted);padding:6px 14px;}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b3138;color:#fff;font-size:12.5px;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;}
+#toast.on{opacity:.92;}
+.legend{display:flex;gap:14px;padding:0 14px 6px;font-size:11.5px;color:var(--muted);}
+.legend i{display:inline-block;width:14px;height:0;border-top:1.5px solid currentColor;vertical-align:middle;margin-right:5px;}
+.dchip{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:3px 11px;font-size:12px;color:var(--muted);background:#fff;margin:0 6px 6px 0;cursor:pointer;font-weight:400;}
+.dchip.on{color:var(--txt);border-color:rgba(74,125,189,.45);background:#eef3f8;}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <span class="htitle">УК Светлый · заявки</span>
+    <span class="hright"><span id="syncinfo">загрузка…</span><button class="hbtn" onclick="refreshAll()">↻ Обновить</button></span>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+<div id="toast"></div>
+<script>
+var API='https://cloud-api.yandex.net/v1/disk';
+var BASE_LINK='https://yadi.sk/d/9lqb8xbW_fzfug';
+var CALLREP_LINK='https://yadi.sk/d/eBkmW60K-MMF2w';
+var CATS=['Сантехника','Электрика','Кровля','Мусор / ТБО','Двор и благоустройство','Вентиляция / дымоходы','Подъезд (двери, отделка)','Уборка','Прочее'];
+var STSN={new:'Новая',acc:'Принята',work:'В работе',done:'Выполнена',rej:'Отклонена'};
+var TABS=[['sant','Сантехники'],['elek','Электрики'],['rep','Отчёты'],['calls','Журнал звонков']];
+var DB=null, CALLS=null;
+var UI={tab:'sant',callDay:'',exp:{},cexp:{}};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(m){var el=document.getElementById('toast');el.textContent=m;el.classList.add('on');setTimeout(function(){el.classList.remove('on');},2600);}
+function isOpen(r){return r&&r.status!=='done'&&r.status!=='rej';}
+function houseOf(r){if(!DB||!DB.houses)return '';var h=null;for(var i=0;i<DB.houses.length;i++)if(DB.houses[i]&&DB.houses[i].id===r.houseId)h=DB.houses[i];if(!h)return r.address||'';var q=(h.quarter?h.quarter+'-':'')+h.name;if(r.apart)q+='-'+r.apart;return q;}
+function addrShort(r){var a=houseOf(r);if(r.entr)a+=' (п.'+r.entr+')';return a;}
+function dueTs(r){return r.dueDate?(new Date(r.dueDate).getTime()||0):0;}
+function isOver(r){return isOpen(r)&&r.dueDate&&dueTs(r)<Date.now();}
+function closedAtOf(r){var ca=r.closedAt||0;(r.events||[]).forEach(function(e){var t=String(e.text||'');if(/Заявка закрыта|Закрыта \(|Статус: (Выполнена|Отклонена)/.test(t)&&e.t>ca)ca=e.t;});if(!ca&&r.resultAt)ca=r.resultAt;return ca;}
+function reqWorkers(r){var a=(r&&r.workers&&r.workers.length)?r.workers.slice():(r&&r.workerId?[r.workerId]:[]);return a;}
+function workerName(id){if(!DB)return '—';var w=null;for(var i=0;i<DB.workers.length;i++)if(DB.workers[i]&&DB.workers[i].id===id)w=DB.workers[i];return w?(w.name||w.full||'—'):'—';}
+function fRetry(url,opts){var n=0;function try1(){n++;return fetch(url,opts).then(function(r){if(r.status>=500&&n<3)return new Promise(function(rs){setTimeout(rs,800);}).then(try1);return r;});}return try1();}
+function publicGet(link){return fRetry(API+'/public/resources/download?public_key='+encodeURIComponent(link)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){return fRetry(j.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status);return f.json();});});}
+function pullBase(silent){
+  document.getElementById('syncinfo').textContent='обновление базы…';
+  return publicGet(BASE_LINK).then(function(d){
+    DB=d;render();
+    var t=new Date();document.getElementById('syncinfo').textContent='обновлено '+t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    if(!silent)toast('Заявки обновлены');
+  }).catch(function(e){document.getElementById('syncinfo').textContent='⚠ не удалось: '+String(e.message||e).slice(0,40);});
+}
+function pullCalls(){
+  return publicGet(CALLREP_LINK).then(function(d){CALLS=d;render();}).catch(function(e){toast('Журнал звонков: не удалось загрузить');});
+}
+function refreshAll(){pullBase(true);pullCalls();}
+/* ---------- сводка ---------- */
+function summary(){
+  if(!DB)return '';
+  var reqs=(DB.requests||[]).filter(function(r){return r&&!r.deleted&&!r.parentId;});
+  var open=reqs.filter(isOpen);
+  var ur=open.filter(function(r){return r.urgency==='ur';}).length;
+  var ov=open.filter(isOver).length;
+  var d0=new Date();d0.setHours(0,0,0,0);
+  var td=reqs.filter(function(r){return r.createdAt>=d0.getTime();}).length;
+  var tdc=reqs.filter(function(r){var c=closedAtOf(r);return c&&c>=d0.getTime();}).length;
+  var h='<div class="sum">'
+    +'<span>активных: '+open.length+'</span>'
+    +(ur?'<span class="hot">аварийных: '+ur+'</span>':'')
+    +(ov?'<span class="hot">просрочено: '+ov+'</span>':'')
+    +'<span>создано сегодня: '+td+'</span>'
+    +'<span>закрыто сегодня: '+tdc+'</span>'
+    +'</div>';
+  return h;
+}
+/* ---------- вкладки служб ---------- */
+function catBreakdown(list){
+  var m={};list.forEach(function(r){var c=r.category||'Прочее';m[c]=(m[c]||0)+1;});
+  var keys=Object.keys(m).sort(function(a,b){return m[b]-m[a];});
+  return keys.map(function(k){return k+' '+m[k];}).join(' · ');
+}
+function workerOpen(wid){
+  if(!DB)return [];
+  return (DB.requests||[]).filter(function(r){return r&&!r.deleted&&!r.parentId&&isOpen(r)&&reqWorkers(r).indexOf(wid)>=0;});
+}
+function unassigned(cat){
+  if(!DB)return [];
+  return (DB.requests||[]).filter(function(r){return r&&!r.deleted&&!r.parentId&&isOpen(r)&&(r.category||'')===(cat||'')&&reqWorkers(r).length===0;});
+}
+function reqLine(r,showStatus){
+  var cls=isOver(r)?' over':(r.status==='work'?' work':'');
+  var s='<div class="ritem"><div class="r1">'
+    +'<span class="rnum">№'+(r.num||'—')+'</span>'
+    +'<span class="raddr">'+esc(addrShort(r))+'</span>'
+    +(r.category?'<span class="rcat">'+esc(r.category)+'</span>':'')
+    +(showStatus?'<span class="rst'+cls+'">'+STSN[r.status]+'</span>':'')
+    +(isOver(r)?'<span class="rst over">просрочена</span>':'')
+    +'</div>'
+    +(r.desc?'<div class="rdesc">'+esc(r.desc)+'</div>':'')
+    +'</div>';
+  return s;
+}
+function serviceTab(role,cat){
+  if(!DB)return '<div class="empty">Данные ещё не загружены</div>';
+  var ws=(DB.workers||[]).filter(function(w){return w&&!w.deleted&&(w.role||'')===role;});
+  var h='<div class="sec"><div class="sh">Исполнители · активные заявки</div><div class="card">';
+  if(!ws.length)h+='<div class="empty">Нет исполнителей со ролью «'+role+'»</div>';
+  ws.forEach(function(w){
+    var list=workerOpen(w.id);
+    var cnt=list.length;
+    var ov=list.filter(isOver).length;
+    var key=w.id;
+    var det='';
+    if(list.length){
+      det='<div class="wdet">'+list.sort(function(a,b){return (isOver(b)?1:0)-(isOver(a)?1:0)||b.createdAt-a.createdAt;}).map(function(r){return reqLine(r,true);}).join('')+'</div>';
+    }
+    h+='<div class="wrow'+(UI.exp[key]?' open':'')+'" onclick="UI.exp['+JSON.stringify(key).replace(/"/g,'&quot;')+']=!UI.exp['+JSON.stringify(key).replace(/"/g,'&quot;')+'];render()">'
+      +'<div class="wline1"><span>'+esc(w.name||w.full||'—')+'</span>'
+      +'<span class="cnt'+(ov?' hot':'')+'">'+cnt+(ov?' · просрочено '+ov:'')+'</span></div>'
+      +(cnt?'<div class="wmeta">'+esc(catBreakdown(list))+'</div>':'<div class="wmeta">активных нет</div>')
+      +det+'</div>';
+  });
+  var un=unassigned(cat);
+  if(un.length){
+    var uk='un_'+cat;
+    h+='<div class="wrow'+(UI.exp[uk]?' open':'')+'" onclick="UI.exp[\''+uk+'\']=!UI.exp[\''+uk+'\'];render()">'
+      +'<div class="wline1"><span>Без исполнителя</span><span class="cnt hot">'+un.length+'</span></div>'
+      +'<div class="wmeta">'+esc(catBreakdown(un))+'</div>'
+      +'<div class="wdet">'+un.sort(function(a,b){return b.createdAt-a.createdAt;}).map(function(r){return reqLine(r,true);}).join('')+'</div></div>';
+  }
+  h+='</div></div>';
+  return h;
+}
+/* ---------- отчёты ---------- */
+function svgLine(points,w,h,color){
+  if(points.length<2)return '';
+  var s='';for(var i=0;i<points.length;i++){s+=(i?' ':'')+Math.round(points[i][0])+','+Math.round(points[i][1]);}
+  return '<polyline points="'+s+'" fill="none" stroke="'+color+'" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>';
+}
+function chart14(){
+  if(!DB)return '';
+  var reqs=(DB.requests||[]).filter(function(r){return r&&!r.deleted&&!r.parentId;});
+  var days=[],i,d;
+  for(i=13;i>=0;i--){d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d);}
+  var mk=[],cl=[];
+  days.forEach(function(dd){
+    var a=dd.getTime(),b=a+86400000;
+    mk.push(reqs.filter(function(r){return r.createdAt>=a&&r.createdAt<b;}).length);
+    cl.push(reqs.filter(function(r){var c=closedAtOf(r);return c>=a&&c<b;}).length);
+  });
+  var W=680,H=170,P=26,PT=16;
+  var mx=Math.max(2,Math.max.apply(null,mk.concat(cl)));
+  var x=function(i){return P+ (W-P-14) * (i/(days.length-1));};
+  var y=function(v){return H-PT - (H-PT-14)*(v/mx);};
+  var p1=[],p2=[];
+  for(i=0;i<days.length;i++){p1.push([x(i),y(mk[i])]);p2.push([x(i),y(cl[i])]);}
+  var g='';
+  for(i=0;i<=2;i++){var gy=Math.round(PT+(H-PT-14)*i/2);g+='<line x1="'+P+'" y1="'+gy+'" x2="'+(W-14)+'" y2="'+gy+'" stroke="rgba(60,70,80,.10)" stroke-width="1"/>';}
+  for(i=0;i<days.length;i+=2){var dd=days[i];var lb=dd.getDate()+'.'+('0'+(dd.getMonth()+1)).slice(-2);g+='<text x="'+x(i)+'" y="'+(H-2)+'" font-size="9.5" fill="#8a929b" text-anchor="middle" font-weight="400">'+lb+'</text>';}
+  g+='<text x="'+(P-6)+'" y="'+(PT+10)+'" font-size="9.5" fill="#8a929b" text-anchor="end" font-weight="400">'+mx+'</text>';
+  g+='<text x="'+(P-6)+'" y="'+(H-PT-4)+'" font-size="9.5" fill="#8a929b" text-anchor="end" font-weight="400">0</text>';
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">'
+    +g
+    +svgLine(p1,W,H,'#4a7dbd')
+    +svgLine(p2,W,H,'#3d8b57');
+  for(i=0;i<days.length;i++){
+    svg+='<circle cx="'+x(i)+'" cy="'+y(mk[i])+'" r="1.8" fill="#4a7dbd"/>';
+    svg+='<circle cx="'+x(i)+'" cy="'+y(cl[i])+'" r="1.8" fill="#3d8b57"/>';
+  }
+  svg+='</svg>';
+  var list='';
+  for(i=0;i<days.length;i++){
+    list+='<div class="brow"><span class="blbl">'+days[i].getDate()+'.'+('0'+(days[i].getMonth()+1)).slice(-2)+'</span>'
+      +'<span class="bar'+(mk[i]?'':' empty')+'" style="width:'+Math.round(220*mk[i]/Math.max.apply(null,mk.concat([1])))+'px"></span>'
+      +'<span class="bval">созд. '+mk[i]+'</span>'
+      +'<span class="bar" style="background:#3d8b57;width:'+Math.round(220*cl[i]/Math.max.apply(null,cl.concat([1])))+'px"></span>'
+      +'<span class="bval">закр. '+cl[i]+'</span></div>';
+  }
+  return '<div class="sec"><div class="sh">Заявки за 14 дней</div><div class="card">'
+    +'<div class="legend"><span style="color:#4a7dbd"><i></i>создано</span><span style="color:#3d8b57"><i></i>закрыто</span></div>'
+    +'<div class="chart">'+svg+'</div>'
+    +'<div style="padding:4px 6px 8px">'+list+'</div>'
+    +'</div></div>';
+}
+function bars(items){
+  var mx=1;items.forEach(function(it){if(it[1]>mx)mx=it[1];});
+  return items.map(function(it){
+    return '<div class="brow"><span class="blbl">'+esc(it[0])+'</span>'
+      +'<span class="bar'+(it[1]?'':' empty')+'" style="width:'+Math.round(240*it[1]/mx)+'px"></span>'
+      +'<span class="bval">'+it[1]+'</span></div>';
+  }).join('');
+}
+function reports(){
+  if(!DB)return '<div class="empty">Данные ещё не загружены</div>';
+  var reqs=(DB.requests||[]).filter(function(r){return r&&!r.deleted&&!r.parentId;});
+  var open=reqs.filter(isOpen);
+  var d0=new Date();d0.setHours(0,0,0,0);
+  var pmB=new Date(d0.getFullYear(),d0.getMonth(),1).getTime();
+  var mClosed=reqs.filter(function(r){var c=closedAtOf(r);return c&&c>=pmB;});
+  var withRes=mClosed.filter(function(r){return r.result;});
+  var avgH='';
+  if(withRes.length){
+    var sum=0;withRes.forEach(function(r){sum+=(closedAtOf(r)-r.createdAt);});
+    avgH=(sum/withRes.length/3600000);
+    avgH=avgH>=24?Math.round(avgH/24*10)/10+' дн':Math.round(avgH*10)/10+' ч';
+  }
+  var paid=reqs.filter(function(r){return r.paid&&r.createdAt>=pmB;});
+  var pSum=0;paid.forEach(function(r){pSum+=Number(r.amount||0);});pSum=Math.round(pSum*100)/100;
+  var byCat={},bySrc={};
+  open.forEach(function(r){var c=r.category||'Прочее';byCat[c]=(byCat[c]||0)+1;var s=(r.src==='bot')?'Бот':(r.src==='call'?'Звонок':(r.src==='chat'?'Чат':(r.src==='statement'?'Заявление':(r.src==='verbal'?'Устно':(r.src==='gis'?'ГИС ЖКХ':'Не указан')))));bySrc[s]=(bySrc[s]||0)+1;});
+  var catArr=CATS.filter(function(c){return byCat[c];}).map(function(c){return [c,byCat[c]];});
+  catArr.sort(function(a,b){return b[1]-a[1];});
+  var srcArr=Object.keys(bySrc).sort(function(a,b){return bySrc[b]-bySrc[a];}).map(function(k){return [k,bySrc[k]];});
+  return chart14()
+    +'<div class="sec"><div class="sh">Текущий месяц</div><div class="card">'
+    +'<div class="kv"><span>Закрыто заявок</span><span class="v">'+mClosed.length+'</span></div>'
+    +'<div class="kv"><span>Из них с результатом</span><span class="v">'+withRes.length+'</span></div>'
+    +(avgH?'<div class="kv"><span>Среднее время закрытия</span><span class="v">'+avgH+'</span></div>':'')
+    +'<div class="kv"><span>Платные заявки</span><span class="v">'+paid.length+(pSum?' · '+pSum+' ₽':'')+'</span></div>'
+    +'</div></div>'
+    +'<div class="sec"><div class="sh">Активные по категориям</div><div class="card">'
+    +(catArr.length?bars(catArr):'<div class="empty">Активных заявок нет</div>')
+    +'</div></div>'
+    +'<div class="sec"><div class="sh">Активные по источникам</div><div class="card">'
+    +(srcArr.length?bars(srcArr):'<div class="empty">—</div>')
+    +'</div></div>';
+}
+/* ---------- журнал звонков ---------- */
+function journal(){
+  if(!CALLS)return '<div class="empty">Журнал ещё не загружен — нажмите «↻ Обновить»</div>';
+  var days=Object.keys(CALLS.days||{}).sort().reverse();
+  if(!days.length)return '<div class="empty">Журнал пуст</div>';
+  if(!UI.callDay||days.indexOf(UI.callDay)<0)UI.callDay=days[0];
+  var h='<div class="sec"><div>';
+  days.slice(0,14).forEach(function(dd){
+    h+='<span class="dchip'+(dd===UI.callDay?' on':'')+'" onclick="UI.callDay=\''+dd+'\';render()">'+dd.slice(8,10)+'.'+dd.slice(5,7)+' · '+((CALLS.days[dd]||[]).length)+'</span>';
+  });
+  h+='</div></div>';
+  var items=CALLS.days[UI.callDay]||[];
+  if(CALLS.note&&CALLS.note[UI.callDay])h+='<div class="note">'+esc(CALLS.note[UI.callDay])+'</div>';
+  h+='<div class="sec"><div class="sh">Входящие · '+UI.callDay.slice(8,10)+'.'+UI.callDay.slice(5,7)+'.'+UI.callDay.slice(0,4)+' · всего '+items.length+'</div><div class="card">';
+  if(!items.length)h+='<div class="empty">За этот день записей нет</div>';
+  items.forEach(function(it,i){
+    var key=UI.callDay+'#'+i;
+    var dur=it.dur?(Math.floor(it.dur/60)+':'+('0'+(it.dur%60)).slice(-2)):'';
+    var meta=[];
+    if(it.act)meta.push(it.act);
+    if(it.req&&it.req!=='—')meta.push('заявка №'+it.req);
+    if(it.fwd&&it.fwd!=='—')meta.push('передано: '+it.fwd);
+    var brief=[it.who,it.addr,it.sum].filter(function(x){return x&&x!=='—';}).join(' · ');
+    h+='<div class="cday'+(UI.cexp[key]?' open':'')+'" onclick="UI.cexp['+JSON.stringify(key).replace(/"/g,'&quot;')+']=!UI.cexp['+JSON.stringify(key).replace(/"/g,'&quot;')+'];render()">'
+      +'<div class="c1"><span class="t">'+esc(it.t||'')+(dur?' · '+esc(dur):'')+'</span>'
+      +'<span class="who">'+esc(it.disp||'')+'</span></div>'
+      +'<div class="c2">'+esc(it.phone||'')+'</div>'
+      +(brief?'<div class="c2">'+esc(brief)+'</div>':'')
+      +(meta.length?'<div class="c3">'+esc(meta.join(' · '))+'</div>':'')
+      +'<div class="cmore">расшифровка ▾</div>'
+      +'<div class="ctext">'+esc(it.text||'—')+'</div>'
+      +'</div>';
+  });
+  h+='</div></div>';
+  if(CALLS.updated)h+='<div class="note">Журнал обновлён: '+esc(CALLS.updated)+'</div>';
+  return h;
+}
+/* ---------- каркас ---------- */
+function render(){
+  var nav=document.getElementById('tabs');
+  nav.innerHTML=TABS.map(function(t){return '<button class="'+(UI.tab===t[0]?'on':'')+'" onclick="UI.tab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join('');
+  var v=document.getElementById('view');
+  var body='';
+  if(UI.tab==='sant')body=serviceTab('сантехник','Сантехника');
+  else if(UI.tab==='elek')body=serviceTab('электрик','Электрика');
+  else if(UI.tab==='rep')body=reports();
+  else if(UI.tab==='calls')body=journal();
+  v.innerHTML=summary()+body;
+}
+function boot(){
+  render();
+  pullBase(true);
+  pullCalls();
+  setInterval(function(){pullBase(true);pullCalls();},10*60*1000);
+}
+boot();
+</script>
+</body>
+</html>
