@@ -478,16 +478,15 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 }
 /* sync287: мобильный вид */
   .mview #tabs{gap:3px;}
-  .mview #tabs button{padding:4px 8px;height:30px;font-size:11.5px;}
-  .mview main{padding:8px 6px 0;}
-  .mview .card{padding:8px 8px;}
+  .mview #tabs button{padding:5px 8px;height:30px;font-size:11.5px;}
+  .mview main{padding:10px 6px 0;}
+  .mview .card{padding:10px 8px;}
   .mview .card h2{font-size:15px;}
-  .mview input[type=text],.mview input[type=search],.mview input[type=tel],.mview input[type=number],.mview input:not([type]),.mview select,.mview textarea{font-size:13px;}
-  .mview .btn{min-height:34px;}
-  .mview .btn.s{min-height:28px;}
+  .mview input[type=text],.mview input[type=search],.mview input[type=tel],.mview input[type=number],.mview input:not([type]),.mview select,.mview textarea{font-size:14px;}
+  .mview .btn{min-height:32px;font-size:12.5px;}
   .mview table{font-size:12px;}
-  .mview .kv{grid-template-columns:120px 1fr;}
   body.mview{font-size:13px;}
+  .mview .kv{grid-template-columns:100px 1fr;}
 /* sync680: компактные шрифты в Сантехниках/Электриках в режиме директора */
   .dirmode .dn{font-size:13.5px;}
   .dirmode .dperson{padding:6px 8px;}
@@ -11438,7 +11437,7 @@ function vList(){
   var moreBtn=(lim>0&&totalRows>lim)?'<div class="row" style="margin-top:10px;align-items:center"><button class="btn s" onclick="UI.listLimit=0;render()">Показать все '+totalRows+'</button><span class="muted">Показаны последние '+lim+' из '+totalRows+' (сверху — самые активные)</span></div>':'';
   if(wmMe){
     return '<h2 style="margin:4px 0 10px">Заявки: '+esc(workerName(wmMe))+'</h2>'+
-      (cardRowsAll?'<div class="lcards">'+cardRowsAll+'</div>'
+      (cardRowsAll?'<table class="listtbl"><thead><tr><th>№</th><th>Создана</th><th>Дом / адрес</th><th>Категория</th><th>Статус</th><th>Создал</th><th>Исполнители</th></tr></thead><tbody>'+filtered.map(function(r2){return rowHtml(r2)+subRowsHtml(r2);}).join('')+'</tbody></table>'
         :'<div class="card"><div class="empty">Назначенных вам заявок нет.</div></div>');
   }
   var hOpts=live(S.houses).map(function(h){return '<option value="'+h.id+'"'+(UI.fh===h.id?' selected':'')+'>'+esc((h.quarter?'кв. '+h.quarter+' · ':'')+h.name)+'</option>';}).join('');
@@ -15393,19 +15392,6 @@ function workerSend(){
     dl(new Blob([body],{type:'application/json'}),name);
   }
 }
-function mineRow(r){
-  var h=houseById(r.houseId);
-  var addr=(h&&h.quarter?esc(h.quarter)+'-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
-  var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
-  var sv=seenLoad()[r.id];
-  var ne=newEvents(r);
-  var cnt=ne.total;
-  if(!sv&&isOpen(r))cnt=(r.notes||[]).length+(r.photos||[]).length+(r.resultPhotos||[]).length;
-  return '<div class="mrow" style="cursor:pointer'+(overdue?';background:rgba(208,84,84,.08)':'')+(!isOpen(r)?';opacity:.72':'')+'" onclick="openReq(\''+r.id+'\')">'+
-    '<div style="min-width:0"><b>№'+r.num+'</b> '+addr+(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')+(cnt?' <span class="nbadge">'+cnt+'</span>':'')+
-    (r.category?' · <span class="muted">'+esc(r.category)+'</span>':'')+'</div>'+
-    '<div style="white-space:nowrap">'+reqBadge(r)+(r.dueDate&&isOpen(r)?' <span class="muted"'+(overdue?' style="color:#e56363;font-weight:600"':'')+'>'+esc(dueDisplay(r))+'</span>':'')+'</div></div>';
-}
 function vMine(){
   var me=S.settings.identity;
   if(!me)return '<div class="card"><h2>Мои заявки</h2><div class="empty">Выберите, кто работает на этом устройстве, — на вкладке «Экспорт / Настройки». После этого здесь появятся заявки, назначенные на вас.<br><br><button class="btn p" onclick="UI.tab=\'data\';renderTabs();render()">Перейти в настройки</button></div></div>';
@@ -15419,7 +15405,6 @@ function vMine(){
   var doneToday=reqs.filter(function(r){return !isOpen(r)&&now()-r.updatedAt<86400000;});
   function card(r){
     if(!isWorkerUser())return cardOld(r);
-    return mineRow(r);
     var h=houseById(r.houseId);
     var addr=(h&&h.quarter?esc(h.quarter)+'-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
     var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
@@ -15451,6 +15436,7 @@ function vMine(){
     '</div>';
   }
   var d0=new Date();d0.setHours(0,0,0,0);var s0=d0.getTime(),s1=s0+86400000;
+  var mrow=function(r){return rowHtml(r)+subRowsHtml(r);};
   function isToday(r){var d=r.dueDate?dueTs(r):r.createdAt;return d>=s0&&d<s1;}
   var today=open.filter(function(r){return isToday(r);});
   var closed=reqs.filter(function(r){return !isOpen(r);}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
@@ -15462,21 +15448,21 @@ function vMine(){
   if(UI.mineTab==='cre'){ /* [v616] созданные мной */
     var creO=mineCre.filter(function(r){return isOpen(r);}).sort(function(a2,b2){return b2.createdAt-a2.createdAt;});
     var creC=mineCre.filter(function(r){return !isOpen(r);}).sort(function(a2,b2){return (b2.updatedAt||0)-(a2.updatedAt||0);});
-    body=(creO.length?'<h3 style="margin:4px 0 6px">Открытые — '+creO.length+'</h3><div class="lcards">'+creO.map(card).join('')+'</div>':'')+
-         (creC.length?'<h3 style="margin:14px 0 6px">Завершённые — '+creC.length+'</h3><div class="lcards">'+creC.map(card).join('')+'</div>':'')+
+    body=(creO.length?'<h3 style="margin:4px 0 6px">Открытые — '+creO.length+'</h3><table class="listtbl">'+creO.map(mrow).join('')+'</table>':'')+
+         (creC.length?'<h3 style="margin:14px 0 6px">Завершённые — '+creC.length+'</h3><table class="listtbl">'+creC.map(mrow).join('')+'</table>':'')+
          (!creO.length&&!creC.length?'<div class="card"><div class="empty">Созданных вами заявок пока нет</div></div>':'');
   }else if(UI.mineTab==='my'){
     body=open.length?
-      ((openDom.length?'<h3 style="margin:4px 0 6px">🏢 Общедомовые — '+openDom.length+'</h3><div class="lcards">'+openDom.map(card).join('')+'</div>':'')+
-       (openKv.length?'<h3 style="margin:4px 0 6px">🏠 Квартирные — '+openKv.length+'</h3><div class="lcards">'+openKv.map(card).join('')+'</div>':''))
+      ((openDom.length?'<h3 style="margin:4px 0 6px">🏢 Общедомовые — '+openDom.length+'</h3><table class="listtbl">'+openDom.map(mrow).join('')+'</table>':'')+
+       (openKv.length?'<h3 style="margin:4px 0 6px">🏠 Квартирные — '+openKv.length+'</h3><table class="listtbl">'+openKv.map(mrow).join('')+'</table>':''))
       :'<div class="card"><div class="empty">Открытых заявок нет</div></div>';
-    if(watching.length)body+='<h3 style="margin:14px 0 6px">Наблюдаю</h3><div class="lcards">'+watching.map(card).join('')+'</div>';
+    if(watching.length)body+='<h3 style="margin:14px 0 6px">Наблюдаю</h3><table class="listtbl">'+watching.map(mrow).join('')+'</table>';
   }else if(UI.mineTab==='today'){
-    body=today.length?'<div class="lcards">'+today.map(card).join('')+'</div>':
+    body=today.length?'<table class="listtbl">'+today.map(mrow).join('')+'</table>':
       (open.length?'<div class="card"><div class="empty">Сегодня заявок нет — остальные есть на вкладке «Мои»</div></div>'
                   :'<div class="card"><div class="empty">Заявок нет</div></div>');
   }else{
-    body=closed.length?'<div class="lcards">'+closed.map(card).join('')+'</div>':'<div class="card"><div class="empty">Завершённых заявок нет</div></div>';
+    body=closed.length?'<table class="listtbl">'+closed.map(mrow).join('')+'</table>':'<div class="card"><div class="empty">Завершённых заявок нет</div></div>';
   }
   return '<h2 style="margin:4px 0 0">Мои заявки — '+esc(workerName(me))+'</h2>'+
     '<div style="border-bottom:1px solid var(--line);margin:8px 0 10px"></div>'+
