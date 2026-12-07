@@ -14444,7 +14444,7 @@ function houseCard(id){
   var doneHtml=done.length?done.slice(0,10).map(function(r){return tintRow(r,'tint-done');}).join('')+(done.length>10?'<div class="muted" style="margin-top:4px">и ещё '+(done.length-10)+' закрытых ранее</div>':''):'<div class="muted">Пока ничего не закрыто</div>';
   var m=document.createElement('div');m.className='modal-bg';
   m.innerHTML='<div class="modal">'+
-    '<h3>Дом '+(h.quarter?'<b>'+esc(h.quarter)+'</b>-':'')+esc(h.name)+'</h3>'+
+    '<h3>Дом '+(h.quarter?'<b>'+esc(h.quarter)+'</b>-':'')+esc(h.name)+'</h3>'+(function(){var t=docAreasTxt(h.quarter,h.name);return t?'<div style="margin:6px 0 0"><span class="wtag" style="background:#eef3ff;color:#2a5db0" title="Площади по данным базы актов (лист «Дома»)">'+esc(t)+'</span></div>':'';})()+
     '<div class="stat-cards" style="margin:10px 0">'+
       '<div class="stat"><div class="n">'+open.length+'</div><div class="t">Активные</div></div>'+
       '<div class="stat"><div class="n" style="color:#d64545">'+over.length+'</div><div class="t">Просроченные</div></div>'+
@@ -14982,6 +14982,8 @@ function houseInfoBlock(r){
   var fs2=wm?16:12, hh=wm?13:11;
   var out='<div class="hinfo" style="margin-top:10px;padding:'+(wm?'12px 14px':'8px 10px')+';border:1px solid var(--line);border-radius:10px;background:var(--panel)">';
   out+='<div style="font-weight:700;font-size:'+hh+'px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px">Инфо по дому '+(h.quarter?esc(h.quarter)+'-':'')+esc(h.name)+'</div>';
+  var _da=docAreasTxt(h.quarter,h.name);
+  if(_da)out+='<div style="margin:2px 0 0;font-size:'+fs2+'px;color:#2a5db0;font-weight:600">'+esc(_da)+'</div>';
   var g=staffByRole(h.id);
   var rows=[];
   function stRow(x){return '<div style="margin:'+(wm?'4px 0':'2px 0')+';font-size:'+fs2+'px;line-height:1.35">'+esc(x.name)+(x.role?' ('+esc(x.role)+')':'')+(x.phone?' · <a href="tel:'+esc(x.phone)+'" style="white-space:nowrap;font-weight:700">'+esc(x.phone)+'</a>':'')+(x.note?' — '+esc(x.note):'')+'</div>';}
@@ -18821,7 +18823,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=670;
+var APP_BUILD=671;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
