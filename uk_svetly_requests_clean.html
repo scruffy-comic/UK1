@@ -289,7 +289,7 @@
     .listtbl th:nth-child(2),.listtbl td:nth-child(2),.listtbl th:nth-child(4),.listtbl td:nth-child(4){display:none;}
     .listtbl td{font-size:14px;} .listtbl tr.click td{padding:12px 8px;}
     .kv{grid-template-columns:1fr;} .kv .k{margin-top:6px;}
-    header{padding:10px 12px;} .tabs button{padding:7px 10px;}
+    header{padding:6px 8px;} header h1{font-size:13px;} .tabs{gap:3px;} .tabs button{padding:3px 6px;font-size:11px;border-radius:7px;}
     #map{height:340px;}
   }
   @media print{
@@ -347,7 +347,7 @@
   .mini{font-size:12px;color:#8b98ab;}
   .chev{color:#5a6472;font-size:20px;}
   .wcm{width:100%;margin-top:8px;padding:9px 11px;border:1px solid var(--panel3);border-radius:10px;font-size:14px;outline:none;background:var(--panel);color:var(--txt);}
-  .wmode .tabs button{font-size:16px;padding:11px 16px;}  .wseg{display:inline-flex;border:1px solid var(--panel3);border-radius:999px;overflow:hidden;margin:4px 0 8px}
+  .wmode .tabs button{font-size:11.5px;padding:4px 8px;}  .wseg{display:inline-flex;border:1px solid var(--panel3);border-radius:999px;overflow:hidden;margin:4px 0 8px}
   .wseg button{border:none;background:transparent;color:var(--mut);padding:7px 16px;font-size:14px;cursor:pointer}
   .wseg button.cur{background:var(--cg);color:var(--cgt);font-weight:600}
   #wind-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:start}
@@ -3610,15 +3610,21 @@ function vDRep(){
 function vDJrnl(){
   var day=UI.djDay||callRepToday();
   UI.djDay=day;
-  var dts=(CALLREP_ST.days?Object.keys(CALLREP_ST.days).sort().reverse().slice(0,14):[]);
-  var chips=dts.map(function(d){return '<button class="btn s" style="'+(d===day?'background:#1e88e5;color:#fff;':'')+'" onclick="djSetDate(\''+d+'\')">'+d.slice(8,10)+'.'+d.slice(5,7)+'</button>';}).join(' ');
+  var mon=(UI.djMon||day).slice(0,7);if(mon.length!==7)mon=day.slice(0,7);
+  UI.djMon=mon;
+  var MONS=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+  var dts=Object.keys(CALLREP_ST.days||{}).filter(function(d){return d.slice(0,7)===mon;}).sort().reverse();
+  var chips=dts.map(function(d){return '<button class="btn s" style="padding:2px 6px;font-size:11px;'+(d===day?'background:#1e88e5;color:#fff;':'')+'" onclick="djSetDate(\''+d+'\')">'+d.slice(8,10)+'</button>';}).join(' ');
+  var ymP=mon.split('-');var yP=+ymP[0],mP=+ymP[1];
+  function djShiftM(dm){var x=new Date(yP,mP-1+dm,1);return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2);}
+  var djPrevM=djShiftM(-1),djNextM=djShiftM(1);
   var h='<h2 style="margin:4px 0 8px">📞 Журнал входящих</h2>'
     +'<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">'
     +'<input type="date" value="'+esc(day)+'" onchange="djSetDate(this.value)">'
     +'<button class="btn s" onclick="djLoad()">↻ Обновить</button>'
     +'<button class="btn p s" onclick="djXls()">⬇ Скачать XLSX</button>'
     +'</div>'
-    +(dts.length?'<div class="muted" style="margin:8px 0 2px;font-size:12px;font-weight:300">Дни с журналом: '+chips+'</div>':'')
+    +(CALLREP_ST.days?'<div class="row" style="margin:8px 0 2px;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:300;color:#8b98ab"><button class="btn s" style="padding:1px 7px;font-size:11px" onclick="djSetMonth(\''+djPrevM+'\')">‹</button><b style="font-weight:600;color:var(--txt)">'+MONS[mP-1]+' '+yP+'</b><button class="btn s" style="padding:1px 7px;font-size:11px" onclick="djSetMonth(\''+djNextM+'\')">›</button><span style="margin-left:4px">Дни с журналом:</span> '+(chips||'<span>—</span>')+'</div>':'')
     +(CALLREP_ST.updated?'<div class="muted" style="font-size:12px;margin:2px 0 0;font-weight:300">Обновлено: '+esc(CALLREP_ST.updated)+'</div>':'')
     +'<div id="dj-body" style="margin-top:8px">'+djItemsHtml(day)+'</div>';
   if(!CALLREP_ST.days||Date.now()-CALLREP_ST.ts>120000)try{djLoad();}catch(eJ){}
@@ -3652,7 +3658,8 @@ function djTxt(ev,a){
   t.style.display=open?'none':'block';
   a.textContent=open?'расшифровка ▾':'свернуть ▴';
 }
-function djSetDate(v){UI.djDay=v;CALLREP_ST.day=v;render();}
+function djSetDate(v){UI.djDay=v;UI.djMon=(v||'').slice(0,7)||UI.djMon;CALLREP_ST.day=v;render();}
+function djSetMonth(m){UI.djMon=m;var ds=Object.keys(CALLREP_ST.days||{}).filter(function(d){return d.slice(0,7)===m;}).sort().reverse();if(ds.length&&(UI.djDay||'').slice(0,7)!==m)UI.djDay=ds[0];render();}
 function djXls(){CALLREP_ST.day=UI.djDay||'';callRepXls();}
 function djLoad(){
   if(CALLREP_ST.days===null)UI.djErr=UI.djErr||'';
@@ -19405,7 +19412,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=677;
+var APP_BUILD=678;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
