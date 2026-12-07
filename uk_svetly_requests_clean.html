@@ -11010,8 +11010,10 @@ function closedAtOf(r){
   var ca=r.closedAt||0;
   (r.events||[]).forEach(function(e){
     var t=String(e.text||'');
-    if(t.indexOf('Заявка закрыта')>=0&&e.t>ca)ca=e.t;
+    /* [v676] закрытие пишется и как «Заявка закрыта: …», и как «Закрыта (выполнено)», и сменой статуса */
+    if(/Заявка закрыта|Закрыта \(|Статус: (Выполнена|Отклонена)/.test(t)&&e.t>ca)ca=e.t;
   });
+  if(!ca&&r.resultAt)ca=r.resultAt; /* [v676] запасной ориентир для закрытых без событий */
   return ca;
 }
 function reqSort(a,b){
@@ -18966,7 +18968,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=675;
+var APP_BUILD=676;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
