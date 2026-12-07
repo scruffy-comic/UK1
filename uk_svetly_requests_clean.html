@@ -12420,10 +12420,24 @@ function callLiveRender(){
       '<button class="btn p" onclick="callLiveClose();startCallNew(\''+esc(fmtCallNum(num))+'\',\''+esc(info&&info.name?info.name:'').replace(/'/g,"\\'")+'\','+CALLS_STATE.callLiveT+')">＋ Новая заявка</button>'+
       callTransferBtnHtml(num,(info&&info.name)||'',CALLS_STATE.callLiveT)+
       '<button class="btn" onclick="callLiveClose();openContact(\''+esc(num)+'\')">📇 Карточка контакта</button>'+
+      (!(info&&info.name)?contactAddHtml(num):'')+
       '<button class="btn" onclick="callLiveClose()">Закрыть</button>'+
     '</div>'+
   '</div>';
   bg.innerHTML=html;
+}
+
+function contactAddHtml(num){
+  var p=String(num||'').trim();
+  if(!p)return '';
+  if(/Android/i.test(navigator.userAgent)){
+    return '<a class="btn" style="text-decoration:none" href="intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;S.android.intent.extra.PHONE='+encodeURIComponent(p)+';end">➕ Добавить контакт</a>';
+  }
+  return '<button class="btn" onclick="contactAddPc(\''+p+'\')">➕ Добавить контакт</button>';
+}
+function contactAddPc(p){
+  try{navigator.clipboard.writeText(p);}catch(e){}
+  alert('Номер скопирован: '+p+' — добавьте его в контакты.');
 }
 
 /* ---------- Карточка контакта ---------- */
@@ -12573,6 +12587,7 @@ function contactRender(){
       '<button class="btn p" onclick="contactClose();startCallNew(\''+esc(fmtCallNum(num))+'\',\''+esc(name).replace(/'/g,"\\'")+'\',null)">＋ Новая заявка</button>'+
       callTransferBtnHtml(num,name||'',null)+
       (owns.length?'<button class="btn s" onclick="ownerForm(\''+owns[0].id+'\')">✏️ Изменить собственника</button>':'')+
+      (!name?contactAddHtml(num):'')+
     '</div>'+
     (reqs.length?'<div style="margin:12px 0 6px"><b>Заявки: '+reqs.length+'</b></div><div class="lcards">'+reqs.slice(0,30).map(function(r){return rowCardHtml(r,true);}).join('')+'</div>':'')+
     (calls.length?'<div style="margin:12px 0 6px"><b>Звонки: '+calls.length+'</b></div>'+
@@ -18702,7 +18717,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=666;
+var APP_BUILD=667;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
