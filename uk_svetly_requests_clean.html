@@ -362,6 +362,7 @@
   #wind-list .wc{border:1px solid var(--line);border-radius:5px;min-height:22px;display:flex;align-items:center;justify-content:center;font-size:10.5px;cursor:pointer;background:var(--panel3);color:var(--mut)}
   #wind-list .wc.has{background:var(--cg);color:var(--cgt);font-weight:600;border-color:#0e7a3e;box-shadow:inset 0 0 0 1.5px #0e7a3e}
   #wind-list .wc.warn{background:#e8a13c;color:#fff;font-weight:600;border-color:transparent}
+  #wind-list .wc.sms{background:#ffd9a6;color:#5c3a00;font-weight:600;border-color:#e8b064}
   #wind-list .wc.fail{background:#f0c33c;color:#3f2f00;font-weight:700;border-color:transparent;box-shadow:inset 0 0 0 1.5px #b78f12}
   .wtoast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--cg);color:var(--cgt);padding:9px 14px;border-radius:10px;font-size:13px;z-index:999;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .wtoast.bad{background:#c0392b;color:#fff}
@@ -3326,7 +3327,7 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
     <button data-t="seals">Пломбировка</button>
     <button data-t="water">Вода</button>
     <button data-t="docs">Документооборот</button>
-    <button data-t="ppr">ППР</button>
+    <button data-t="priem">Приём граждан</button>
     <button data-t="data">Экспорт / Настройки</button>
   </nav>
   <span id="sync-pill" class="sync-pill" title="Состояние синхронизации с Яндекс Диском"></span>
@@ -4164,7 +4165,7 @@ function render(){
   var pinEl=app.querySelector('#pin-in');
   var pinHad=pinEl?pinEl.value:null;
   var pinFocused=pinEl&&document.activeElement===pinEl;
-  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,dsan:vDirSan,delek:vDirElek,drep:vDRep,djrnl:vDJrnl,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,ppr:vPpr,ee:vEe})[UI.tab]();
+  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,dsan:vDirSan,delek:vDirElek,drep:vDRep,djrnl:vDJrnl,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,priem:vPriem,ee:vEe})[UI.tab]();
   if(UI.tab==='call'){callLogEnsure();recLoad();callLogRender();}
   if(UI.tab==='map')initMap();
   if(UI.tab==='docs'&&UI.docMap)docMapInit();
@@ -8571,10 +8572,12 @@ function windMerge(w){
   }
   if(w.fails)for(var fm in w.fails){var srcF=w.fails[fm]||{};var dstF=S.wind.fails[fm]=S.wind.fails[fm]||{};
     for(var fls in srcF){var f0=srcF[fls];if(!f0)continue;var c0=dstF[fls];
+      if(c0&&c0.cleared==='man'&&(f0.ts||0)<=(c0.clearedTs||0))continue;
       if(!c0||(f0.ts||0)>=(c0.ts||0)){dstF[fls]=f0;ch=true;}}}
   S.wind.unp=S.wind.unp||{};
   if(w.unp)for(var um in w.unp){var srcU=w.unp[um]||{};var dstU=S.wind.unp[um]=S.wind.unp[um]||{};
     for(var uk0 in srcU){var u0=srcU[uk0];if(!u0)continue;var c1=dstU[uk0];
+      if(c1&&c1.cleared==='man'&&(u0.ts||0)<=(c1.clearedTs||0))continue;
       if(!c1||(u0.ts||0)>=(c1.ts||0)){dstU[uk0]=u0;ch=true;}}}
   if((w.refV||0)>(S.wind.refV||0)&&w.ref){
     S.wind.ref=w.ref;S.wind.prev=w.prev||S.wind.prev;S.wind.refM=w.refM||S.wind.refM;S.wind.templates=w.templates||S.wind.templates;S.wind.refV=w.refV;ch=true;
@@ -8603,7 +8606,7 @@ function vWind(){
   Object.keys(S.wind.ref).forEach(function(qq){(S.wind.ref[qq]||[]).forEach(function(rr){allRows++;if(wiEntry(rr.ls,m))allPassed++;});allF+=Object.keys(wFailAct(qq,m)).length;});
   var fAct=wFailAct(UI.wiQ,m),fq=Object.keys(fAct).length;
   var unpSrc=((S.wind.unp||{})[m])||{};var unpN=Object.keys(unpSrc).length;
-  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+(bot+smsN)+(smsN?' (СМС: '+smsN+')':'')+' · вручную: '+hand+(fq?' · <b style="color:#f0b046">⚠ отказов: '+fq+'</b>':'')+(unpN?' · <b style="color:#f0b046;cursor:pointer" onclick="wUnpPop()">📩 нераспознанных СМС: '+unpN+'</b>':'')+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b>'+(allF?' · ⚠ отказов: '+allF:'')+'</div>';
+  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+(bot+smsN)+(smsN?' (СМС: '+smsN+')':'')+' · вручную: '+hand+(fq?' · <b style="color:#f0b046">⚠ отказов: '+fq+'</b>':'')+(unpN?' · <b style="color:#f0b046;cursor:pointer" onclick="wUnpPop()">📩 нераспознанных СМС: '+unpN+'</b>':'')+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · <span style="cursor:pointer;text-decoration:underline" onclick="wSmsJournalPop()">📜 журнал СМС</span> · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b>'+(allF?' · ⚠ отказов: '+allF:'')+'</div>';
   if(unpN)html+='<div class="card" style="margin:10px 0 8px;padding:8px 12px;cursor:pointer" onclick="wUnpPop()"><b style="color:#f0b046">📩 Нераспознанные СМС: '+unpN+'</b> <span class="muted" style="font-size:12.5px">— бот не смог разобрать (квартиру не определил), показания не записаны. Клик — список с текстом СМС и причиной</span></div>';
   var byH={};
   rows.forEach(function(r){(byH[r.h]=byH[r.h]||[]).push(r);});
@@ -8624,6 +8627,7 @@ function vWind(){
         if(pn!=null&&vn<pn-1e-9)cls+=' warn';
         else cls+=' has';
       }
+      if(e&&e.via==='sms'&&!fA)cls+=' sms';
       if(fA)cls+=' fail';
       var info=(r.h+' '+r.kv+' '+r.ls).toLowerCase();
       var tip=fA?('⚠ НЕ ПРИНЯТО: '+(fA.reason||'—')+'\nСМС: '+(fA.sms||'(текст не сохранился)')+'\n'+(fA.name||'житель')+' · '+wTs(fA.ts)+'\n—'):'';
@@ -8663,27 +8667,35 @@ function wFailPop(ls){
     '<div style="color:#f0b046;font-weight:600">Причина: '+esc(f.reason||'не принято')+'</div>'+
     sm+
     '<div class="mini" style="margin-top:10px">ЛС '+esc(r.ls)+' · зав. № '+(r.sn?esc(r.sn):'—')+(entry?'<br>Показание в журнале уже есть ('+esc(wFmtV(entry.v))+' от '+wTs(entry.t)+')':'')+'</div>'+
-    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="w-fail-open">Открыть карточку</button><button class="btn s" id="w-fail-close">Закрыть</button></div>';
+    '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="w-fail-open">Открыть карточку</button><button class="btn s" id="w-fail-del" style="color:#c0392b">🗑 Удалить отказ</button><button class="btn s" id="w-fail-close">Закрыть</button></div>';
   ov.appendChild(box);
   ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
   document.body.appendChild(ov);
   document.getElementById('w-fail-open').onclick=function(){document.body.removeChild(ov);UI.wiLS=ls;render();};
+  document.getElementById('w-fail-del').onclick=function(){
+    var m2=UI.wiM||ym();
+    var f2=((S.wind.fails||{})[m2]||{})[ls];
+    if(f2){f2.cleared='man';f2.clearedTs=Date.now();save();wToast('Отказ удалён — если придёт новый, появится заново');}
+    document.body.removeChild(ov);
+    render();
+  };
   document.getElementById('w-fail-close').onclick=function(){document.body.removeChild(ov);};
 }
 function wUnpPop(){
   windEnsure();
   var m=UI.wiM||ym();
   var src=((S.wind.unp||{})[m])||{};
-  var list=[];for(var k in src){if(src[k])list.push(src[k]);}
-  list.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  var list=[];for(var k in src){if(src[k])list.push({key:k,u:src[k]});}
+  list.sort(function(a,b){return (b.u.ts||0)-(a.u.ts||0);});
   var old=document.getElementById('w-unpov');if(old)old.parentNode.removeChild(old);
   var ov=document.createElement('div');ov.id='w-unpov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
   var box=document.createElement('div');
   box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:620px;width:100%;max-height:80vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px';
-  var rows=list.map(function(u){
+  var rows=list.map(function(o){
+    var u=o.u;
     return '<div style="border-bottom:1px solid var(--line);padding:8px 0">'
-      +'<div style="font-weight:600">'+esc(wTs(u.ts))+' · '+esc(u.name||'СМС')+(u.via==='queue'?' · 📱 из СМС-очереди':u.via==='chat'?' · чат бота':'')+'</div>'
+      +'<div style="font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(wTs(u.ts))+' · '+esc(u.name||'СМС')+(u.via==='queue'?' · 📱 из СМС-очереди':u.via==='chat'?' · чат бота':'')+'</span><span class="btn s" style="padding:2px 8px;color:#c0392b;cursor:pointer" onclick="wUnpDel(\''+o.key+'\')">🗑</span></div>'
       +'<div style="color:#f0b046;margin:2px 0 4px">'+esc(u.reason||'не разобрал')+'</div>'
       +(u.sms?'<div style="background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;font-size:13px">'+esc(u.sms)+'</div>':'')
       +'</div>';
@@ -8696,6 +8708,18 @@ function wUnpPop(){
   ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
   document.body.appendChild(ov);
   document.getElementById('w-unp-close').onclick=function(){document.body.removeChild(ov);};
+}
+function wUnpDel(key){
+  windEnsure();
+  var m=UI.wiM||ym();
+  S.wind.unp=S.wind.unp||{};
+  S.wind.unp[m]=S.wind.unp[m]||{};
+  var u=S.wind.unp[m][key];
+  if(!u)return;
+  u.cleared='man';u.clearedTs=Date.now();
+  save();wToast('СМС удалено из списка');
+  var ovp=document.getElementById('w-unpov');if(ovp)document.body.removeChild(ovp);
+  render();
 }
 function vWindHouse(){
   windEnsure();
@@ -8791,9 +8815,11 @@ function wBotPull(silent){
     }
     if(j.fails){S.wind.fails=S.wind.fails||{};S.wind.fails[m]=S.wind.fails[m]||{};
       for(var fls in j.fails){var f0=j.fails[fls];if(!f0)continue;var c0=S.wind.fails[m][fls];
+        if(c0&&c0.cleared==='man'&&(f0.ts||0)<=(c0.clearedTs||0))continue;
         if(!c0||(f0.ts||0)>=(c0.ts||0)){S.wind.fails[m][fls]=f0;failsGot++;}}}
     if(j.unp){S.wind.unp=S.wind.unp||{};S.wind.unp[m]=S.wind.unp[m]||{};
       for(var uks in j.unp){var u2=j.unp[uks];if(!u2)continue;var c2=S.wind.unp[m][uks];
+        if(c2&&c2.cleared==='man'&&(u2.ts||0)<=(c2.clearedTs||0))continue;
         if(!c2||(u2.ts||0)>=(c2.ts||0)){S.wind.unp[m][uks]=u2;unpGot++;}}}
     if((j.ver||0)>=(S.wind.botVer||0))S.wind.botVer=j.ver||0;
     if(added){save();commit();wToast('С бота получено показаний: '+added+(failsGot?' · отказов: '+failsGot:'')+' (в журнале '+total+', ver '+j.ver+')');}
@@ -14304,6 +14330,152 @@ function pprParseDate(d){
   if(m){var dy2=Number(m[1]),mo2=Number(m[2])-1,y2=Number(m[3]);if(mo2<0||mo2>12||dy2<1||dy2>31)return null;return new Date(y2,mo2,dy2,12,0).getTime();}
   return null;
 }
+function priemPad(n){return (n<10?'0':'')+n;}
+function priemNextTue(){
+  var d=new Date();
+  var add=(2-d.getDay()+7)%7;
+  var x=new Date(d.getTime()+add*86400000);
+  return x.getFullYear()+'-'+priemPad(x.getMonth()+1)+'-'+priemPad(x.getDate());
+}
+function priemFmtDate(s){
+  var p=String(s||'').split('-');
+  return p.length===3?(p[2]+'.'+p[1]+'.'+p[0]):String(s||'');
+}
+function priemEnsure(){
+  if(!Array.isArray(S.priem))S.priem=[];
+  return S.priem;
+}
+function priemSlotOrder(s){return s==='17:00'?1:s==='17:30'?2:3;}
+function priemSort(a,b){return String(a.date).localeCompare(String(b.date))||priemSlotOrder(a.slot)-priemSlotOrder(b.slot);}
+function priemTime(p){return p.slot==='spare'?(p.time?p.time+' (запасное)':'запасное'):(p.slot||'—');}
+function priemSlotsFree(date, exclId){
+  var rec=priemEnsure().filter(function(p){return p.date===date&&(!exclId||p.id!==exclId);});
+  return {main:rec.filter(function(p){return p.slot!=='spare';}).length,spare:rec.filter(function(p){return p.slot==='spare';}).length};
+}
+function vPriem(){
+  if(isWorkerOnly())return '<div class="card"><div class="hint">Раздел недоступен с этого устройства.</div></div>';
+  var canEdit=!isWorkerOnly()&&!directorMode();
+  priemEnsure();
+  var recs=S.priem.slice().sort(priemSort);
+  var rows=recs.map(function(p,i){
+    var tel=p.phone?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
+    var ops=canEdit?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'';
+    return '<tr>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--mut)">'+(i+1)+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap">'+esc(priemFmtDate(p.date))+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+esc(p.fio||'—')+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+esc(p.addr||'—')+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+tel+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);max-width:360px">'+esc(p.sub||'—')+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600">'+esc(priemTime(p))+'</td>'
+      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap">'+ops+'</td>'
+      +'</tr>';
+  }).join('');
+  return '<h2>Приём граждан</h2>'
+    +(canEdit?'<div style="margin:6px 0 12px"><button class="btn" onclick="priemPop()">＋ Записать на приём</button></div>':'')
+    +(directorMode()?'<div class="card" style="margin:8px 0 12px;padding:10px 14px"><b>📱 Режим директора</b> — просмотр записей на приём. Редактирование — в основном приложении у администратора.</div>':'')
+    +'<div class="card" style="padding:0;overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13.5px;min-width:740px"><thead><tr>'
+    +['№','Дата','ФИО','Адрес','Телефон','Суть обращения','Время приёма',''].map(function(h){return '<th style="text-align:left;padding:8px;border-bottom:2px solid var(--line);color:var(--mut);font-size:12.5px;white-space:nowrap">'+h+'</th>';}).join('')
+    +'</tr></thead><tbody>'+(rows||'<tr><td colspan="8" style="padding:14px;color:var(--mut)">Записей пока нет.</td></tr>')+'</tbody></table></div>'
+    +'<div class="card mini" style="margin-top:12px">Приём у директора — каждый вторник в 17:00 и 17:30, максимум 2 записи на дату, плюс одно запасное поле с произвольным временем.</div>';
+}
+function priemPop(id){
+  priemEnsure();
+  var rec=id?(S.priem.find(function(p){return p.id===id;})||null):null;
+  var old=document.getElementById('priemov');if(old)document.body.removeChild(old);
+  var ov=document.createElement('div');ov.id='priemov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px';
+  box.innerHTML='<div style="font-weight:600;margin-bottom:10px">'+(rec?'✏ Запись на приём':'＋ Запись на приём')+'</div>'
+    +'<div class="mini" style="margin-bottom:4px">Дата (вторник)</div><input type="date" id="pr-date" value="'+esc(rec?rec.date:priemNextTue())+'" style="width:100%;margin-bottom:8px">'
+    +'<div class="mini" style="margin-bottom:4px">Время приёма</div><select id="pr-slot" style="width:100%;margin-bottom:4px">'
+    +'<option value="17:00"'+(rec&&rec.slot==='17:00'?' selected':'')+'>17:00</option>'
+    +'<option value="17:30"'+(rec&&rec.slot==='17:30'?' selected':'')+'>17:30</option>'
+    +'<option value="spare"'+(rec&&rec.slot==='spare'?' selected':'')+'>Запасное (своё время)</option>'
+    +'</select>'
+    +'<input type="time" id="pr-sparetime" value="'+esc(rec&&rec.slot==='spare'?(rec.time||''):'')+'" style="width:100%;margin-bottom:8px;display:'+(rec&&rec.slot==='spare'?'block':'none')+'">'
+    +'<div class="mini" style="margin-bottom:4px">ФИО</div><input id="pr-fio" value="'+esc(rec?rec.fio:'')+'" style="width:100%;margin-bottom:8px">'
+    +'<div class="mini" style="margin-bottom:4px">Адрес</div><input id="pr-addr" value="'+esc(rec?rec.addr:'')+'" style="width:100%;margin-bottom:8px">'
+    +'<div class="mini" style="margin-bottom:4px">Телефон</div><input id="pr-phone" value="'+esc(rec?rec.phone:'')+'" style="width:100%;margin-bottom:8px">'
+    +'<div class="mini" style="margin-bottom:4px">Суть обращения</div><textarea id="pr-sub" rows="3" style="width:100%;margin-bottom:8px">'+esc(rec?rec.sub:'')+'</textarea>'
+    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="pr-save">Сохранить</button><button class="btn s" id="pr-cancel">Отмена</button></div>';
+  ov.appendChild(box);
+  ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  document.getElementById('pr-slot').onchange=function(){document.getElementById('pr-sparetime').style.display=this.value==='spare'?'block':'none';};
+  document.getElementById('pr-cancel').onclick=function(){document.body.removeChild(ov);};
+  document.getElementById('pr-save').onclick=function(){
+    var date=document.getElementById('pr-date').value;
+    var slot=document.getElementById('pr-slot').value;
+    var time=slot==='spare'?document.getElementById('pr-sparetime').value:'';
+    if(slot==='spare'&&!time){wToast('Для запасного поля укажите время',true);return;}
+    var fio=document.getElementById('pr-fio').value.trim();
+    var addr=document.getElementById('pr-addr').value.trim();
+    var phone=document.getElementById('pr-phone').value.trim();
+    var sub=document.getElementById('pr-sub').value.trim();
+    if(!date||!fio){wToast('Заполните дату и ФИО',true);return;}
+    var dup=S.priem.find(function(p){
+      if(rec&&p.id===rec.id)return false;
+      if(p.date!==date)return false;
+      if(slot==='spare')return p.slot==='spare';
+      return p.slot===slot;
+    });
+    if(dup){wToast('На '+priemFmtDate(date)+' в '+(slot==='spare'?'запасное время':time||slot)+' запись уже есть',true);return;}
+    var cap=priemSlotsFree(date, rec?rec.id:null);
+    if(slot==='spare'&&cap.spare>=1){wToast('Запасное поле на эту дату занято',true);return;}
+    if(slot!=='spare'&&cap.main>=2){wToast('На эту дату уже 2 записи — вторник вмещает 17:00 и 17:30',true);return;}
+    if(rec){rec.date=date;rec.slot=slot;rec.time=time;rec.fio=fio;rec.addr=addr;rec.phone=phone;rec.sub=sub;rec.updatedAt=now().getTime();}
+    else S.priem.push({id:'p'+now().getTime().toString(36)+Math.floor(Math.random()*1e4).toString(36),date:date,slot:slot,time:time,fio:fio,addr:addr,phone:phone,sub:sub,createdAt:now().getTime(),updatedAt:now().getTime()});
+    save();document.body.removeChild(ov);render();wToast('Запись сохранена');
+  };
+}
+function priemDel(id){
+  var p=priemEnsure().find(function(x){return x.id===id;});
+  if(!p)return;
+  if(!confirm('Удалить запись: '+priemFmtDate(p.date)+' '+priemTime(p)+' · '+(p.fio||'')+'?'))return;
+  S.priem=S.priem.filter(function(x){return x.id!==id;});
+  save();render();wToast('Запись удалена');
+}
+var W_SMSLOG_PATH='disk:/УК/смс_журнал.txt';
+function wSmsJournalPop(){
+  if(!S.settings.token){wToast('Нужен токен в Настройках — приложение не может читать журнал с Диска',true);return;}
+  var old=document.getElementById('w-smslogov');if(old)document.body.removeChild(old);
+  var ov=document.createElement('div');ov.id='w-smslogov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:900px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:13px';
+  box.innerHTML='<div style="font-weight:600;margin-bottom:6px">📜 Журнал приёма СМС</div>'
+    +'<div class="mini" style="margin-bottom:8px">Строки из консоли бота: приём показаний по СМС (очередь + чат бота). Бот пишет сюда в реальном времени.</div>'
+    +'<div id="w-smslog-body" style="background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:56vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;color:var(--mut)">Загружаю…</div>'
+    +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn s" id="w-smslog-ref">Обновить</button><button class="btn s" id="w-smslog-close">Закрыть</button></div>';
+  ov.appendChild(box);
+  ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  document.getElementById('w-smslog-close').onclick=function(){document.body.removeChild(ov);};
+  document.getElementById('w-smslog-ref').onclick=wSmsJournalLoad;
+  wSmsJournalLoad();
+}
+function wSmsJournalLoad(){
+  var b=document.getElementById('w-smslog-body');
+  if(!b)return;
+  b.textContent='Загружаю…';
+  fRetry(API+'/resources/download?path='+encodeURIComponent(W_SMSLOG_PATH),{headers:authH()}).then(function(r){
+    if(r.status===404){b.textContent='Журнал пока пуст — первая запись появится после приёма СМС ботом (v1.91+).';return null;}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j)return null;
+    if(!j.href)return j;
+    return fRetry(j.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status+' (файл)');return f.text();});
+  }).then(function(txt){
+    if(txt==null)return;
+    var lines=String(txt).split('\n').filter(Boolean);
+    if(!lines.length){b.textContent='Журнал пока пуст.';return;}
+    b.textContent=lines.join('\n');
+    b.scrollTop=b.scrollHeight;
+  }).catch(function(e){b.textContent='Ошибка чтения журнала: '+(e&&e.message?e.message:e);});
+}
 function vPpr(){
   if(isWorkerOnly())return '<div class="card"><div class="hint">Раздел недоступен с этого устройства.</div></div>';
   var recs=pprList().sort(function(a,b){return pprNext(a)-pprNext(b);});
@@ -15518,7 +15690,7 @@ function isWorkerAdmin(id){
 }
 function devIsPC(){var iw=(window.innerWidth||0),sw=0;try{sw=Math.min(screen.width,screen.height)}catch(e){}return iw>=1000||sw>=1000;}
 function workerTabs(){
-  if(directorMode())return ['dsan','delek','drep','djrnl','data'];
+  if(directorMode())return ['dsan','delek','drep','djrnl','priem','data'];
   var id=S.settings.identity;
   if(!id)return null;
   if(isWorkerAdmin(id))return null;
@@ -15553,10 +15725,10 @@ function applyWorkerTabs(){
   var btns=document.querySelectorAll('#tabs button');
   for(var i=0;i<btns.length;i++){
     var bt=btns[i].getAttribute('data-t');
-    var hide=(allow&&allow.indexOf(bt)<0)||(!dir&&(bt==='dsan'||bt==='delek'||bt==='drep'||bt==='djrnl'))||(!boss&&(bt==='owners'||bt==='debtors'||bt==='reports'||bt==='ppr'))||(bt==='ee'&&!eeOk);
+    var hide=(allow&&allow.indexOf(bt)<0)||(!dir&&(bt==='dsan'||bt==='delek'||bt==='drep'||bt==='djrnl'))||(!boss&&!dir&&(bt==='owners'||bt==='debtors'||bt==='reports'||bt==='priem'))||(bt==='ee'&&!eeOk);
     btns[i].style.display=hide?'none':'';
   }
-  if(!boss&&(UI.tab==='owners'||UI.tab==='debtors'||UI.tab==='reports'||UI.tab==='ppr')){UI.tab='list';render();return;}
+  if(!boss&&!dir&&(UI.tab==='owners'||UI.tab==='debtors'||UI.tab==='reports'||UI.tab==='priem')){UI.tab='list';render();return;}
   if(allow&&UI.tab&&allow.indexOf(UI.tab)<0){
     UI.tab=allow[0];
     render();
@@ -19020,7 +19192,7 @@ function applyMerge(d){
     else{delete d.debtors;S._packBad=true;}
   }
   var changed=false;
-  var mergeCols=['requests','workers','houses','staff','owners','docs','disp','vdpo','seals','transfers','drafts','sealPend','clean'];
+  var mergeCols=['requests','workers','houses','staff','owners','docs','disp','vdpo','seals','transfers','drafts','sealPend','clean','priem'];
   var skipCols={};
   if(!isWorkerOnly()){
     var dO=(typeof d.owners==='object'&&d.owners)?d.owners:null;
@@ -19035,6 +19207,7 @@ function applyMerge(d){
   if(S.workers.filter(function(w){return !w.deleted}).length>=10&&dWl<3)skipCols.workers=true;
   mergeCols=mergeCols.filter(function(k){return !skipCols[k];});
   if(mergeCols.indexOf('clean')>=0&&!Array.isArray(S.clean))S.clean=[];
+  if(mergeCols.indexOf('priem')>=0&&!Array.isArray(S.priem))S.priem=[];
   if(Object.keys(skipCols).length)S._shrink=true;
   mergeCols.forEach(function(k){
     var map={};S[k].forEach(function(o){map[o.id]=o;});
@@ -19232,7 +19405,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=676;
+var APP_BUILD=677;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
