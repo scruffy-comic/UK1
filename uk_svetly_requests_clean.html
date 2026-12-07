@@ -477,15 +477,17 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   body.sched-printing{background:#fff;color:#000;padding:0;}
 }
 /* sync287: мобильный вид */
-  .mview #tabs{gap:4px;}
-  .mview #tabs button{padding:10px 12px;height:44px;font-size:15px;}
-  .mview main{padding:14px 8px 0;}
-  .mview .card{padding:12px 10px;}
-  .mview .card h2{font-size:20px;}
-  .mview input[type=text],.mview input[type=search],.mview input[type=tel],.mview input[type=number],.mview input:not([type]),.mview select,.mview textarea{font-size:16px;}
-  .mview .btn{min-height:44px;}
-  .mview table{font-size:14px;}
+  .mview #tabs{gap:3px;}
+  .mview #tabs button{padding:4px 8px;height:30px;font-size:11.5px;}
+  .mview main{padding:8px 6px 0;}
+  .mview .card{padding:8px 8px;}
+  .mview .card h2{font-size:15px;}
+  .mview input[type=text],.mview input[type=search],.mview input[type=tel],.mview input[type=number],.mview input:not([type]),.mview select,.mview textarea{font-size:13px;}
+  .mview .btn{min-height:34px;}
+  .mview .btn.s{min-height:28px;}
+  .mview table{font-size:12px;}
   .mview .kv{grid-template-columns:120px 1fr;}
+  body.mview{font-size:13px;}
 /* sync680: компактные шрифты в Сантехниках/Электриках в режиме директора */
   .dirmode .dn{font-size:13.5px;}
   .dirmode .dperson{padding:6px 8px;}
@@ -15391,6 +15393,19 @@ function workerSend(){
     dl(new Blob([body],{type:'application/json'}),name);
   }
 }
+function mineRow(r){
+  var h=houseById(r.houseId);
+  var addr=(h&&h.quarter?esc(h.quarter)+'-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
+  var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
+  var sv=seenLoad()[r.id];
+  var ne=newEvents(r);
+  var cnt=ne.total;
+  if(!sv&&isOpen(r))cnt=(r.notes||[]).length+(r.photos||[]).length+(r.resultPhotos||[]).length;
+  return '<div class="mrow" style="cursor:pointer'+(overdue?';background:rgba(208,84,84,.08)':'')+(!isOpen(r)?';opacity:.72':'')+'" onclick="openReq(\''+r.id+'\')">'+
+    '<div style="min-width:0"><b>№'+r.num+'</b> '+addr+(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')+(cnt?' <span class="nbadge">'+cnt+'</span>':'')+
+    (r.category?' · <span class="muted">'+esc(r.category)+'</span>':'')+'</div>'+
+    '<div style="white-space:nowrap">'+reqBadge(r)+(r.dueDate&&isOpen(r)?' <span class="muted"'+(overdue?' style="color:#e56363;font-weight:600"':'')+'>'+esc(dueDisplay(r))+'</span>':'')+'</div></div>';
+}
 function vMine(){
   var me=S.settings.identity;
   if(!me)return '<div class="card"><h2>Мои заявки</h2><div class="empty">Выберите, кто работает на этом устройстве, — на вкладке «Экспорт / Настройки». После этого здесь появятся заявки, назначенные на вас.<br><br><button class="btn p" onclick="UI.tab=\'data\';renderTabs();render()">Перейти в настройки</button></div></div>';
@@ -15404,6 +15419,7 @@ function vMine(){
   var doneToday=reqs.filter(function(r){return !isOpen(r)&&now()-r.updatedAt<86400000;});
   function card(r){
     if(!isWorkerUser())return cardOld(r);
+    return mineRow(r);
     var h=houseById(r.houseId);
     var addr=(h&&h.quarter?esc(h.quarter)+'-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
     var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
@@ -19496,7 +19512,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=681;
+var APP_BUILD=682;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
