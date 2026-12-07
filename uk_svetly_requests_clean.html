@@ -486,6 +486,11 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .mview .btn{min-height:44px;}
   .mview table{font-size:14px;}
   .mview .kv{grid-template-columns:120px 1fr;}
+/* sync680: компактные шрифты в Сантехниках/Электриках в режиме директора */
+  .dirmode .dn{font-size:13.5px;}
+  .dirmode .dperson{padding:6px 8px;}
+  .dirmode .dreqrow{font-size:12px;padding:4px 7px;}
+  .dirmode .dcard{padding:8px 10px;}
 /* ---------- Документооборот ---------- */
 .docm-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
 .docm-map{width:100%;height:470px;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#e8edf2}
@@ -15793,7 +15798,7 @@ function applyViewMode(){
   document.body.classList.toggle('mview',!!S.settings.mobileView);
 }
 function applyWorkerTabs(){
-  if(!window.__tabInit){window.__tabInit=1;if(!directorMode()&&S.settings.bossMode)UI.tab='reports';}
+  if(!window.__tabInit){window.__tabInit=1;if(directorMode())UI.tab='drep';}
   applyViewMode();
   var allow=workerTabs();
   var boss=!!S.settings.bossMode;
@@ -15801,6 +15806,7 @@ function applyWorkerTabs(){
   var eeOk=eeTabAllowed();
   if(UI.tab==='ee'&&!eeOk){UI.tab='list';render();return;}
   document.body.classList.toggle('wmode',!!allow);
+  document.body.classList.toggle('dirmode',!!dir);
   var btns=document.querySelectorAll('#tabs button');
   for(var i=0;i<btns.length;i++){
     var bt=btns[i].getAttribute('data-t');
@@ -19484,7 +19490,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=679;
+var APP_BUILD=680;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
