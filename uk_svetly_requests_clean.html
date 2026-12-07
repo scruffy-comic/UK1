@@ -201,6 +201,9 @@
 #req-trash{position:fixed;right:30px;bottom:96px;width:78px;height:78px;border-radius:50%;border:2px dashed #c05555;background:rgba(208,84,84,.14);color:#ff9b9b;display:none;align-items:center;justify-content:center;font-size:32px;z-index:9000;cursor:copy;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .15s,background .15s;user-select:none;}
 #req-trash.on{display:flex;}
 #req-trash.over{background:rgba(208,84,84,.34);transform:scale(1.14);border-style:solid;}
+#req-arch{position:fixed;right:124px;bottom:96px;width:78px;height:78px;border-radius:50%;border:2px dashed #b08b3a;background:rgba(240,176,70,.14);color:#f0d090;display:none;align-items:center;justify-content:center;font-size:30px;z-index:9000;cursor:copy;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .15s,background .15s;user-select:none;}
+#req-arch.on{display:flex;}
+#req-arch.over{background:rgba(240,176,70,.34);transform:scale(1.14);border-style:solid;}
   .lcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2);}
   .lcard:active{background:var(--panel3);}
   .lc-fold{flex:none;min-width:18px;height:18px;padding:0 3px;border-radius:6px;background:var(--panel3);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;user-select:none;line-height:1;}
@@ -11013,6 +11016,7 @@ function vList(){
   var d0=new Date();d0.setHours(0,0,0,0);
   var today=ymd(new Date());
   var filtered=reqs.filter(function(r){
+    if(r.arc&&!isOpen(r))return false; /* [v674] скрытая с главной: видна, только если снова в работе */
     if(wmMe&&!workerAssigned(r,wmMe)&&(r.watchers||[]).indexOf(wmMe)<0)return false;
     if(jurMe&&!workerAssigned(r,jurMe)&&(r.watchers||[]).indexOf(jurMe)<0&&createdByOf(r)!==workerName(jurMe))return false;
     if(UI.fh&&r.houseId!==UI.fh)return false;
@@ -15863,21 +15867,22 @@ function grpDnD(){
   });
   document.addEventListener('dragend',function(e){reqTrashHide();});
   document.addEventListener('dragover',function(e){
-    var tr=e.target&&e.target.closest?e.target.closest('#req-trash'):null;
+    var tr=e.target&&e.target.closest?e.target.closest('#req-trash,#req-arch'):null;
     if(tr){e.preventDefault();try{e.dataTransfer.dropEffect='move';}catch(x){}if(!tr.classList.contains('over'))tr.classList.add('over');return;}
     var trAll=document.getElementById('req-trash');if(trAll)trAll.classList.remove('over');
+    var trAll2=document.getElementById('req-arch');if(trAll2)trAll2.classList.remove('over');
     var c=e.target&&e.target.closest?e.target.closest('.gcol,.gcol-new'):null;
     if(c){e.preventDefault();try{e.dataTransfer.dropEffect='move';}catch(x){}c.classList.add('dragover');}
   });
   document.addEventListener('dragleave',function(e){
-    var tr=e.target&&e.target.closest?e.target.closest('#req-trash'):null;
+    var tr=e.target&&e.target.closest?e.target.closest('#req-trash,#req-arch'):null;
     if(tr)tr.classList.remove('over');
     var c=e.target&&e.target.closest?e.target.closest('.gcol,.gcol-new'):null;
     if(c)c.classList.remove('dragover');
   });
   document.addEventListener('drop',function(e){
-    var trq=e.target&&e.target.closest?e.target.closest('#req-trash'):null;
-    if(trq){reqTrashDrop(e);return;}
+    var trq=e.target&&e.target.closest?e.target.closest('#req-trash,#req-arch'):null;
+    if(trq){if(trq.id==='req-arch')reqArchDrop(e);else reqTrashDrop(e);return;}
     reqTrashHide();
     var c=e.target&&e.target.closest?e.target.closest('.gcol,.gcol-new'):null;
     if(!c)return;
@@ -15906,10 +15911,18 @@ function reqTrashEnsure(){
     el.title='Перетащите заявку сюда, чтобы удалить';
     document.body.appendChild(el);
   }
+  var ar=document.getElementById('req-arch');
+  if(!ar){
+    ar=document.createElement('div');
+    ar.id='req-arch';
+    ar.innerHTML='📦';
+    ar.title='Перетащите закрытую заявку сюда — убрать с главной (в Архив)';
+    document.body.appendChild(ar);
+  }
   return el;
 }
-function reqTrashShow(){try{reqTrashEnsure().classList.add('on');}catch(eT1){}}
-function reqTrashHide(){try{var el=document.getElementById('req-trash');if(el)el.classList.remove('on','over');}catch(eT2){}}
+function reqTrashShow(){try{reqTrashEnsure().classList.add('on');var a=document.getElementById('req-arch');if(a)a.classList.add('on');}catch(eT1){}}
+function reqTrashHide(){try{var el=document.getElementById('req-trash');if(el)el.classList.remove('on','over');var a=document.getElementById('req-arch');if(a)a.classList.remove('on','over');}catch(eT2){}}
 function reqTrashDrop(e){
   try{e.preventDefault();}catch(xP){}
   try{e.stopPropagation();}catch(xS){}
@@ -15925,6 +15938,27 @@ function reqTrashDrop(e){
   r.deleted=true;r.updatedAt=now().getTime();
   save();try{commit();}catch(eC){}
   try{reqTrashEnsure();}catch(eT){}
+  render();
+}
+function reqArchDrop(e){
+  try{e.preventDefault();}catch(xP){}
+  try{e.stopPropagation();}catch(xS){}
+  reqTrashHide();
+  var id=null;try{id=e.dataTransfer.getData('text/plain')||null;}catch(x){}
+  if(!id)id=document.__grpDragId||null;
+  document.__grpDragId=null;
+  if(!id)return;
+  var r=null;for(var i=0;i<S.requests.length;i++)if(S.requests[i]&&S.requests[i].id===id)r=S.requests[i];
+  if(!r||r.deleted)return;
+  if(isOpen(r)){toast('В архив можно убрать только закрытую (выполненную или отклонённую) заявку');return;}
+  r.arc=true;r.arcAt=now().getTime();r.updatedAt=now().getTime();
+  save();try{commit();}catch(eC){}
+  render();
+}
+function reqUnarc(id){
+  var r=reqFind(id);if(!r)return;
+  r.arc=false;r.arcAt=null;r.updatedAt=now().getTime();
+  save();try{commit();}catch(eC){}
   render();
 }
 function openReqW(id){
@@ -17714,7 +17748,9 @@ function vArch(){
   }).join('');
   var q=(UI.archQ||'').toLowerCase();
   var stmtOnly=(UI.archStmt||false);
+  var arcOnly=(UI.archArc||false);
   var all=S.requests.filter(Boolean); /* [v608] удалённые снова в архиве — с бейджем «удалена» */
+  if(arcOnly)all=all.filter(function(r){return r.arc&&!r.deleted&&!isOpen(r);}); /* [v674] только скрытые с главной */
   if(!S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity)&&isJurist()){var _jm=S.settings.identity,_jn=workerName(_jm)||'';all=all.filter(function(r){return workerAssigned(r,_jm)||(r.watchers||[]).indexOf(_jm)>=0||createdByOf(r)===_jn;});} /* [v617] юрист: в архиве только свои/назначенные/наблюдаемые */
   if(stmtOnly)all=all.filter(function(r){return r.src==='statement';});
   if(UI.archM)all=all.filter(function(r){var d=new Date(r.createdAt);return (d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2))===UI.archM;});
@@ -17731,15 +17767,16 @@ function vArch(){
       '<input class="fctl" id="arch-q" style="flex:1;min-width:220px" placeholder="Поиск: №, вх.№, адрес, ФИО, телефон, л/с, описание…" value="'+esc(UI.archQ||'')+'" oninput="archSearch()">'+
       '<div style="display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px">Месяц: <select id="arch-m" style="width:auto;padding:6px 8px" onchange="UI.archM=this.value;render()"><option value="">все</option>'+mOpts+'</select></div>'+
       '<button class="btn fctl'+(stmtOnly?' p':'')+'" onclick="UI.archStmt='+(stmtOnly?'false':'true')+';render()">📄 Заявления (входящие)</button>'+
+      '<button class="btn fctl'+(arcOnly?' p':'')+'" onclick="UI.archArc='+(arcOnly?'false':'true')+';render()">📦 Скрытые с главной</button>'+
     '</div>'+
-    (all.length?'<table class="listtbl"><thead><tr><th>№</th><th>Создана</th><th>Дом / адрес</th><th>Категория</th><th>Статус</th><th>Источник</th><th>Акт</th></tr></thead><tbody>'+
+    (all.length?'<table class="listtbl"><thead><tr><th>№</th><th>Создана</th><th>Дом / адрес</th><th>Категория</th><th>Статус</th><th>Источник</th><th>Акт</th><th>Возврат</th></tr></thead><tbody>'+
       all.map(function(r){return '<tr class="click'+rowCls(r)+(['done','rej'].indexOf(r.status)>=0?' rw-done':'')+'" data-id="'+r.id+'">'+
-        '<td><b>№'+r.num+'</b>'+(r.deleted?' <span class="badge b-rej">удалена</span>':'')+'</td>'+
+        '<td><b>№'+r.num+'</b>'+(r.deleted?' <span class="badge b-rej">удалена</span>':'')+(r.arc&&!r.deleted&&!isOpen(r)?' <span class="badge" style="background:rgba(240,176,70,.18);color:#f0b046">📦 скрыта с главной</span>':'')+'</td>'+
         '<td>'+fmt(r.createdAt)+'</td>'+
         '<td>'+addrBold(r)+(r.address?'<div class="muted">'+esc(r.address)+'</div>':'')+'<div class="muted" style="margin-top:2px">'+esc(snip(r.desc,70))+'</div></td>'+
         '<td>'+esc(r.category)+typeBadge(r)+'</td>'+
         '<td>'+reqBadge(r)+(r.src==='statement'?srcBadge(r):'')+'</td>'+
-        '<td>'+srcBadge(r)+'</td>'+archActsCell(r)+'</tr>';}).join('')+
+        '<td>'+srcBadge(r)+'</td>'+archActsCell(r)+archUnarcCell(r)+'</tr>';}).join('')+
     '</tbody></table>':'<div class="empty">Ничего не найдено</div>')+
     '<div class="muted" style="margin-top:6px">Всего в архиве: '+all.length+'</div>'+
     '</div>';
@@ -17760,6 +17797,10 @@ function archActsCell(r){
   if(ph.length>lim)cell+='<div class="archact archnoimg" title="Актов: '+ph.length+'">+'+(ph.length-lim)+'</div>';
   cell+='</div></td>';
   return cell;
+}
+function archUnarcCell(r){
+  if(!(r.arc&&!r.deleted&&!isOpen(r)))return '<td><span class="muted">—</span></td>';
+  return '<td><button class="btn s" onclick="event.stopPropagation();reqUnarc(\''+r.id+'\')" title="Вернуть заявку на главную">↩ Вернуть</button></td>';
 }
 function archSearch(){
   var el=document.getElementById('arch-q');
@@ -18906,7 +18947,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=673;
+var APP_BUILD=674;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
