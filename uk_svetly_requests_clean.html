@@ -3410,7 +3410,7 @@ function isWorkerOnly(){
   return (S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity))?S.settings.identity:null;
 }
 function norm(){
-  if(isWorkerOnly()){S.owners=[];S.debtors=[];S.transfers=[];}
+  if(isWorkerOnly()){S.owners=[];S.debtors=[];S.transfers=[];S.contacts=[];}
   if(typeof S.owners==='string')S.owners=unpackTSV(S.owners,'UKOW1');
   if(typeof S.debtors==='string')S.debtors=unpackTSV(S.debtors,'UKDB1');
   S.settings=S.settings||{};
@@ -3422,6 +3422,7 @@ function norm(){
   S.transfers=S.transfers||[];
   S.ppr=S.ppr||[];
   S.drafts=S.drafts||[];S.reqDrafts=S.reqDrafts||[];S.sealPend=S.sealPend||[];
+  S.contacts=S.contacts||[];
   S.shifts=S.shifts||{};
   if(!S._dispSeeded){
     var DISP_SEED={d17934000001:'Конева Е.Р.',d17934000002:'Касимова Н.Н.',d17934000003:'Галеева Р.М.',d17934000004:'Лебедева А.И.'};
@@ -11070,6 +11071,78 @@ function reqSummaryHtml(){
 function sumToggle(){try{var c=localStorage.getItem('uk_sum_closed')==='1';localStorage.setItem('uk_sum_closed',c?'0':'1');}catch(eS){}render();}
 
 /* ---------- Собственники ---------- */
+function contactAddr(c){return (c.quarter?c.quarter+'-':'')+String(c.houseName||'')+(c.apart?'-'+c.apart:'');}
+function contactForm(id,pre){
+  var c=null;
+  if(id){for(var i=0;i<(S.contacts||[]).length;i++)if(S.contacts[i].id===id)c=S.contacts[i];}
+  var eff={name:c?c.name:(pre&&pre.name)||'',phone:c?c.phone:(pre&&pre.phone)||'',apart:c?c.apart:(pre&&pre.apart)||'',houseId:c?c.houseId:(pre&&pre.houseId)||'',quarter:c?c.quarter:'',kind:c?c.kind:'',note:c?c.note:''};
+  var hh=houseById(eff.houseId);if(hh)eff.quarter=hh.quarter;
+  var qs=quarterList();
+  if(eff.quarter&&qs.indexOf(eff.quarter)<0)qs=[eff.quarter].concat(qs);
+  var hOpts='<option value="">— не указан —</option>'+live(S.houses).filter(function(h){return !eff.quarter||h.quarter===eff.quarter;}).sort(houseCmp).map(function(h){return '<option value="'+h.id+'"'+(eff.houseId===h.id?' selected':'')+'>'+(eff.quarter?esc(h.name):((h.quarter?'кв. '+esc(h.quarter)+' · ':'')+esc(h.name)))+'</option>';}).join('');
+  var qOpts='<option value="">— не указан —</option>'+qs.map(function(q){return '<option value="'+esc(q)+'"'+(eff.quarter===q?' selected':'')+'>'+esc(q)+'</option>';}).join('');
+  var kOpts=['','Квартирант','Сосед','Подрядчик','Прочее'].map(function(k){return '<option value="'+esc(k)+'"'+(eff.kind===k?' selected':'')+'>'+(k||'— не указано —')+'</option>';}).join('');
+  var m=document.createElement('div');m.className='modal-bg';
+  m.innerHTML='<div class="modal">'+
+    '<h3>'+(c?'Изменить контакт':'Новый контакт')+'</h3>'+
+    '<div class="field"><label>ФИО</label><input id="cf-name" value="'+esc(eff.name)+'"></div>'+
+    '<div class="field"><label>Телефон</label><input id="cf-phone" type="tel" value="'+esc(eff.phone)+'"></div>'+
+    '<div class="row"><div class="field" style="min-width:110px"><label>Квартал</label><select id="cf-quarter" onchange="contactQsel(this.value)">'+qOpts+'</select></div>'+
+    '<div class="field" style="min-width:150px"><label>Дом</label><select id="cf-house" onchange="contactHsel(this.value)">'+hOpts+'</select></div>'+
+    '<div class="field" style="min-width:90px"><label>Квартира</label><input id="cf-apart" inputmode="numeric" value="'+esc(eff.apart)+'"></div></div>'+
+    '<div class="row"><div class="field" style="min-width:160px"><label>Кто он</label><select id="cf-kind">'+kOpts+'</select></div>'+
+    '<div class="field" style="flex:1"><label>Заметка</label><input id="cf-note" value="'+esc(eff.note||'')+'"></div></div>'+
+    '<div class="m-btns row">'+
+      (c?'<button class="btn d" onclick="contactDel(\''+c.id+'\')">Удалить</button>':'')+
+      '<button class="btn" onclick="closeModal()">Отмена</button>'+
+      '<button class="btn p" style="margin-left:auto" onclick="contactSave(\''+(c?c.id:'')+'\')">Сохранить</button>'+
+    '</div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click',function(e){if(e.target===m)closeModal();});
+}
+function contactQsel(q){
+  var sel=document.getElementById('cf-house');if(!sel)return;
+  var opts=live(S.houses).filter(function(h){return !q||h.quarter===q;});
+  sel.innerHTML='<option value="">— не указан —</option>'+opts.map(function(h){return '<option value="'+h.id+'">'+esc(h.name)+'</option>';}).join('');
+  sel.value='';
+}
+function contactHsel(id){
+  var h=houseById(id);var q=document.getElementById('cf-quarter');
+  if(h&&q&&h.quarter)q.value=h.quarter;
+}
+function contactSave(id){
+  var g=function(x){var e=document.getElementById(x);return e?e.value.trim():'';};
+  var name=g('cf-name'),ph=g('cf-phone'),ap=g('cf-apart');
+  var k=normPhone(ph);
+  if(!k&&!name){alert('Укажите хотя бы ФИО или телефон.');return;}
+  var h=houseById(g('cf-house'));
+  var t=now().getTime();
+  var c=null,i;
+  if(id){for(i=0;i<(S.contacts||[]).length;i++)if(S.contacts[i].id===id)c=S.contacts[i];}
+  if(!c){for(i=0;i<(S.contacts||[]).length;i++){var x=S.contacts[i];if(!x.deleted&&k&&x.phoneKey===k){c=x;break;}}}
+  if(c){c.name=name;c.phone=ph;c.phoneKey=k;c.quarter=h?h.quarter:'';c.houseName=h?h.name:'';c.houseId=h?h.id:'';c.apart=ap;c.kind=g('cf-kind')||'';c.note=g('cf-note');c.updatedAt=t;}
+  else S.contacts.push({id:'c'+uid(),name:name,phone:ph,phoneKey:k,quarter:h?h.quarter:'',houseName:h?h.name:'',houseId:h?h.id:'',apart:ap,kind:g('cf-kind')||'',note:g('cf-note'),createdAt:t,updatedAt:t,deleted:false});
+  save();commit();closeModal();
+  if(UI.tab==='owners')render();
+  else if(UI.tab==='call')callSearch();
+}
+function contactDel(id){
+  if(!confirm('Удалить контакт из базы?'))return;
+  for(var i=0;i<(S.contacts||[]).length;i++)if(S.contacts[i].id===id){S.contacts[i].deleted=true;S.contacts[i].updatedAt=now().getTime();}
+  save();commit();closeModal();
+  if(UI.tab==='owners')render();
+  else if(UI.tab==='call')callSearch();
+}
+function contactsRowsHtml(q){
+  var list=live(S.contacts||[]).slice().sort(function(a,b){return (parseInt(a.quarter,10)||9999)-(parseInt(b.quarter,10)||9999)||String(a.houseName||'').replace(/^(\d+)(.*)$/,function(_,d,s2){return ('00000'+parseInt(d,10)).slice(-6)+s2;}).localeCompare(String(b.houseName||'').replace(/^(\d+)(.*)$/,function(_,d,s2){return ('00000'+parseInt(d,10)).slice(-6)+s2;}),'ru')||String(a.apart).localeCompare(String(b.apart),'ru');});
+  if(q)list=list.filter(function(c){return ((c.name||'')+' '+(c.phone||'')+' '+contactAddr(c)+' '+(c.kind||'')+' '+(c.note||'')).toLowerCase().indexOf(q)>=0;});
+  return (list.length?
+    '<div class="muted" style="margin:4px 0">Контактов: '+list.length+(list.length>200?' — показаны первые 200':'')+'</div>'+list.slice(0,200).map(function(c){
+      return '<div class="mrow" style="cursor:pointer" onclick="contactForm(\''+c.id+'\')">'+
+        '<div><b>'+esc(c.name||'— без имени —')+'</b>'+(c.kind?' <span class="badge" style="background:#eef3ff;color:#2a5db0;margin-left:6px">'+esc(c.kind)+'</span>':'')+(contactAddr(c)?' <span class="muted">· '+contactAddr(c)+'</span>':'')+(c.note?' <span class="muted">· '+esc(c.note)+'</span>':'')+'</div>'+
+        '<div style="white-space:nowrap">'+esc(c.phone||'')+'</div></div>';
+    }).join(''):'<div class="muted">Контактов пока нет — добавьте кнопкой «+ Контакт» или из попапа звонка / заявки.</div>');
+}
 function ownerAddrPlain(o){return (o.quarter?o.quarter+'-':'')+String(o.houseName||'')+(o.apart?'-'+o.apart:'');}
 function ownerAddr(o){return (o.quarter?'<b>'+esc(o.quarter)+'</b>-':'')+esc(o.houseName||'')+(o.apart?'-'+esc(o.apart):'');}
 function ownersByPhone(k){if(!k)return [];return live(S.owners).filter(function(o){return o.phoneKey===k;});}
@@ -11138,6 +11211,13 @@ function vOwners(){
     '<div class="field" style="margin-top:12px"><label>Поиск по ФИО, адресу или телефону</label><input type="text" id="oq" onclick="event.stopPropagation()" oninput="ownerSearch()" placeholder="Иванов, 21-9-17, 8900…"></div>'+
     '<div id="ores"></div>'+
   '</div>'+
+  '<div class="card"><h3>Контакты — не собственники ('+live(S.contacts||[]).length+')</h3>'+
+    '<div class="muted">Квартиранты, соседи и прочие звонившие: номер, адрес и кто он. Подтягиваются в попапе звонка и в карточке контакта по номеру.</div>'+
+    '<div class="row" style="margin-top:8px">'+
+      '<button class="btn p" onclick="contactForm()">+ Контакт</button>'+
+    '</div>'+
+    '<div id="cres" style="margin-top:8px"></div>'+
+  '</div>'+
   '<div class="card"><h3>Импорт из файла</h3>'+
     '<div class="field"><label>Путь к файлу на Диске (.csv или .txt)</label><input id="o-dpath" value="'+esc(S.settings.ownersPath||'disk:/УК/собственники.csv')+'"></div>'+
     '<div class="row">'+
@@ -11171,6 +11251,8 @@ function ownerSearch(){
         '<div style="white-space:nowrap">'+esc(o.phone||'')+'</div></div>';
     }).join(''):'<div class="muted">Собственников пока нет — добавьте вручную или импортируйте файл ниже.</div>')+
     (drows?'<h3 style="margin:14px 0 4px">Должники по запросу ('+dlist.length+(dlist.length>100?' — показаны первые 100':'')+')</h3>'+drows:'');
+  var cres=app.querySelector('#cres');
+  if(cres)cres.innerHTML=contactsRowsHtml(q);
 }
 function ownersCsvTpl(){
   var t='ФИО;Телефон;Квартал;Дом;Квартира\nИванов Иван Иванович;89000000000;21;9;17\nПетров Пётр Петрович;89001234567;3;11А;2';
@@ -11921,8 +12003,10 @@ function callMatchInfo(num){
   var owAll=live(S.owners).filter(function(o){return pk(o.phoneKey);});
   var ow=owAll.length?owAll[0]:null;
   var reqs=live(S.requests).filter(function(r){return pk(r.phoneKey);}).sort(function(a,b){return b.createdAt-a.createdAt;});
-  var name=(reqs.length&&reqs[0].name)||(ow&&ow.name)||'';
-  return {name:name,count:reqs.length,addr:ow?ownerAddrPlain(ow):'',hi:(ow&&ow.houseId)||'',lastId:(reqs.length?reqs[0].id:'')};
+  var ctAll=live(S.contacts||[]).filter(function(c){return pk(c.phoneKey);});
+  var ct=ctAll.length?ctAll[0]:null;
+  var name=(reqs.length&&reqs[0].name)||(ow&&ow.name)||(ct&&ct.name)||'';
+  return {name:name,count:reqs.length,addr:ow?ownerAddrPlain(ow):(ct?contactAddr(ct):''),hi:(ow&&ow.houseId)||(ct&&ct.houseId)||'',lastId:(reqs.length?reqs[0].id:''),ct:ct};
 }
 function callLogDirPage(off,acc,done){
   fRetry(API+'/resources?path='+encodeURIComponent(CALLS_DIR)+'&limit=200&offset='+off+'',{headers:authH()},3,30000).then(function(r){
@@ -12405,7 +12489,7 @@ function callLiveRender(){
     '<div style="font-size:18px;font-weight:800;margin-bottom:4px">📞 Входящий звонок: '+esc(fmtCallNum(num))+'</div>'+
       '<div class="muted" style="font-size:11px;margin-bottom:2px">отладка · файл телефона: '+esc((CALLS_STATE.callLiveRaw||'—').slice(0,200))+'</div>'+
     (info&&info.name?
-      '<div style="font-size:15px;margin-bottom:2px"><b>'+esc(info.name)+'</b>'+(info.addr?' — '+esc(info.addr):'')+'</div>':
+      '<div style="font-size:15px;margin-bottom:2px"><b>'+esc(info.name)+'</b>'+((info.ct&&info.ct.kind)?' <span class="badge" style="background:#eef3ff;color:#2a5db0">'+esc(info.ct.kind)+'</span>':'')+(info.addr?' — '+esc(info.addr):'')+'</div>':
       '<div style="color:#d9534f;font-weight:700;margin-bottom:2px">Номер не найден в базе</div>')+
     (info?'<div class="muted" style="margin-bottom:4px">Заявок по номеру: '+info.count+'</div>':'')+
     (function(){var cn=(CALLS_STATE.calls||[]).filter(function(c){return normPhone(c.n)===normPhone(num);}).length;return '<div class="muted" style="margin-bottom:4px">Звонков в журнале: '+cn+(cs.length?' · последний: '+fmt(cs[0].t)+' '+(cs[0].k==='miss'?'(пропущен)':(cs[0].k==='out'?'(исходящий)':'(входящий)')):'')+'</div>';})()+
@@ -12416,10 +12500,11 @@ function callLiveRender(){
       '<div style="margin:6px 0 2px"><b>Предыдущие звонки:</b>'+cs.map(function(c){
         return '<div style="font-size:13px">'+fmt(c.t)+' · '+(c.k==='miss'?'пропущен':(c.k==='out'?'исходящий':'входящий'))+(c.d?' · '+Math.floor(c.d/60)+':'+String(c.d%60).padStart(2,'0'):'')+'</div>';
       }).join('')+'</div>':'')+
-    '<div class="row" style="margin-top:10px">'+
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+
       '<button class="btn p" onclick="callLiveClose();startCallNew(\''+esc(fmtCallNum(num))+'\',\''+esc(info&&info.name?info.name:'').replace(/'/g,"\\'")+'\','+CALLS_STATE.callLiveT+')">＋ Новая заявка</button>'+
       callTransferBtnHtml(num,(info&&info.name)||'',CALLS_STATE.callLiveT)+
       '<button class="btn" onclick="callLiveClose();openContact(\''+esc(num)+'\')">📇 Карточка контакта</button>'+
+      (!(info&&info.name)?'<button class="btn" onclick="callLiveClose();ownerForm(null,{phone:\''+esc(num)+'\'})">＋ Собственник</button><button class="btn" onclick="callLiveClose();contactForm(null,{phone:\''+esc(num)+'\'})">＋ Контакт</button>':'')+
       (!(info&&info.name)?contactAddHtml(num):'')+
       '<button class="btn" onclick="callLiveClose()">Закрыть</button>'+
     '</div>'+
@@ -12431,9 +12516,9 @@ function contactAddHtml(num){
   var p=String(num||'').trim();
   if(!p)return '';
   if(/Android/i.test(navigator.userAgent)){
-    return '<a class="btn" style="text-decoration:none" href="intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;S.android.intent.extra.PHONE='+encodeURIComponent(p)+';end">➕ Добавить контакт</a>';
+    return '<a class="btn" style="text-decoration:none" href="intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;S.android.intent.extra.PHONE='+encodeURIComponent(p)+';end">➕ В телефон</a>';
   }
-  return '<button class="btn" onclick="contactAddPc(\''+p+'\')">➕ Добавить контакт</button>';
+  return '<button class="btn" onclick="contactAddPc(\''+p+'\')">➕ В телефон</button>';
 }
 function contactAddPc(p){
   try{navigator.clipboard.writeText(p);}catch(e){}
@@ -12575,18 +12660,23 @@ function contactRender(){
   var owns=live(S.owners).filter(function(o){return pk(o.phoneKey);});
   var reqs=live(S.requests).filter(function(r){return pk(r.phoneKey);}).sort(function(a,b){return b.createdAt-a.createdAt;});
   var calls=(CALLS_STATE.calls||[]).filter(function(c){return pk(c.n);}).sort(function(a,b){return b.t-a.t;});
-  var name=(reqs.length&&reqs[0].name)||(owns.length&&owns[0].name)||'';
-  var addr=(owns.length?owns.map(function(o){return ownerAddrPlain(o);}).filter(Boolean).join(' · '):'')||'';
+  var cts=live(S.contacts||[]).filter(function(c){return pk(c.phoneKey);});
+  var ct=cts.length?cts[0]:null;
+  var name=(reqs.length&&reqs[0].name)||(owns.length&&owns[0].name)||(ct&&ct.name)||'';
+  var addr=(owns.length?owns.map(function(o){return ownerAddrPlain(o);}).filter(Boolean).join(' · '):'')||(ct?contactAddr(ct):'')||'';
   var html='<div style="background:var(--panel);border:1px solid var(--panel3);border-radius:12px;padding:14px 16px;max-width:96%;width:760px;margin:auto 0;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.5)">'+
     '<button class="btn s" onclick="contactClose()" style="position:absolute;top:10px;right:10px;padding:4px 11px">✕</button>'+
     '<div style="text-align:center;font-size:22px;font-weight:800;letter-spacing:.3px;padding:0 40px 0 8px">'+esc(fmtCallNum(num))+'</div>'+
     (name?'<div style="text-align:center;font-size:15px;margin-top:4px"><b>'+esc(name)+'</b></div>':'')+
     (addr?'<div class="muted" style="text-align:center;font-size:13px;margin-top:2px">'+esc(addr)+'</div>':'')+
+    (ct&&ct.kind?'<div style="text-align:center;font-size:13px;margin-top:2px"><span class="badge" style="background:#eef3ff;color:#2a5db0">'+esc(ct.kind)+'</span>'+(ct.note?' <span class="muted">'+esc(ct.note)+'</span>':'')+'</div>':'')+
     (!owns.length?'<div style="text-align:center;color:#d9534f;font-weight:700;font-size:13px;margin-top:4px">Собственник с таким номером не найден в базе — можно внести при создании заявки</div>':'')+
     '<div class="row" style="justify-content:center;gap:8px;margin:12px 0 2px;flex-wrap:wrap">'+
       '<button class="btn p" onclick="contactClose();startCallNew(\''+esc(fmtCallNum(num))+'\',\''+esc(name).replace(/'/g,"\\'")+'\',null)">＋ Новая заявка</button>'+
       callTransferBtnHtml(num,name||'',null)+
       (owns.length?'<button class="btn s" onclick="ownerForm(\''+owns[0].id+'\')">✏️ Изменить собственника</button>':'')+
+      (ct?'<button class="btn s" onclick="contactForm(\''+ct.id+'\')">✏️ Изменить контакт</button>':'')+
+      (!ct&&!name?'<button class="btn" onclick="contactClose();ownerForm(null,{phone:\''+esc(num)+'\'})">＋ Собственник</button><button class="btn" onclick="contactClose();contactForm(null,{phone:\''+esc(num)+'\'})">＋ Контакт</button>':'')+
       (!name?contactAddHtml(num):'')+
     '</div>'+
     (reqs.length?'<div style="margin:12px 0 6px"><b>Заявки: '+reqs.length+'</b></div><div class="lcards">'+reqs.slice(0,30).map(function(r){return rowCardHtml(r,true);}).join('')+'</div>':'')+
@@ -17470,6 +17560,15 @@ app.addEventListener('click',function(e){
     }
     log(r,'Заявка создана'+(r.name?' ('+r.name+')':''));
     S.requests.push(r);UI.prefill=null;if(UI.reqDraftId){var dq=reqDraftById(UI.reqDraftId);if(dq){dq.deleted=true;dq.updatedAt=now().getTime();}UI.reqDraftId=null;}commit();
+    if(!isWorkerOnly()&&(r.renter||r.passer)&&r.phoneKey){
+      var hasO2=ownersByPhone(r.phoneKey).length>0,hasC2=false,ci2;
+      var cl2=(S.contacts||[]);for(ci2=0;ci2<cl2.length;ci2++)if(!cl2[ci2].deleted&&cl2[ci2].phoneKey===r.phoneKey){hasC2=true;break;}
+      if(!hasC2&&!hasO2&&confirm('Добавить звонившего в базу контактов?\n'+(r.name||'без ФИО')+' · '+(r.renter?'Квартирант':'Прочее'))){
+        var hhC2=houseById(r.houseId);
+        cl2.push({id:'c'+uid(),name:r.name||'',phone:r.phone||'',phoneKey:r.phoneKey,quarter:hhC2?hhC2.quarter:'',houseName:hhC2?hhC2.name:'',houseId:r.houseId||'',apart:r.apart||'',kind:r.renter?'Квартирант':'Прочее',note:r.address||'',createdAt:now().getTime(),updatedAt:now().getTime(),deleted:false});
+        save();commit();
+      }
+    }
     UI.tab='list';UI.fh=hid;UI.fs=UI.fc=UI.fw=UI.fu='';UI.fq='';
     renderTabs();render();
     openReq(r.id);
@@ -18717,7 +18816,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=667;
+var APP_BUILD=668;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
