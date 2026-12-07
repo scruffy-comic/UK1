@@ -3413,6 +3413,23 @@ var SCH_SEED={};
 function isWorkerOnly(){
   return (S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity))?S.settings.identity:null;
 }
+function autoArcLast21(){
+  var d=new Date();d.setHours(21,0,0,0);
+  if(d.getTime()>Date.now())d.setDate(d.getDate()-1);
+  return d.getTime();
+}
+/* [v675] автопереход: закрытая с результатом уходит с главной после ближайших 21:00 */
+function autoArcPass(){
+  var t21=autoArcLast21();
+  live(S.requests).forEach(function(r){
+    if(!r||r.deleted||r.arc||!r.result)return;
+    if(isOpen(r))return;
+    var ca=closedAtOf(r)||0;
+    if(!ca||ca>=t21)return;
+    if(r.arcKeepTs&&r.arcKeepTs>t21)return; /* вернули вручную в текущей смене — не прячем до следующих 21:00 */
+    r.arc=true;r.arcAuto=true;r.arcAt=t21;r.updatedAt=now().getTime();
+  });
+}
 function norm(){
   if(isWorkerOnly()){S.owners=[];S.debtors=[];S.transfers=[];S.contacts=[];}
   if(typeof S.owners==='string')S.owners=unpackTSV(S.owners,'UKOW1');
@@ -3428,6 +3445,7 @@ function norm(){
   S.drafts=S.drafts||[];S.reqDrafts=S.reqDrafts||[];S.sealPend=S.sealPend||[];
   S.contacts=S.contacts||[];
   S.shifts=S.shifts||{};
+  try{autoArcPass();}catch(eAA){}
   if(!S._dispSeeded){
     var DISP_SEED={d17934000001:'Конева Е.Р.',d17934000002:'Касимова Н.Н.',d17934000003:'Галеева Р.М.',d17934000004:'Лебедева А.И.'};
     var _have={};S.disp.forEach(function(dp){if(dp.id)_have[dp.id]=1;});
@@ -15957,7 +15975,8 @@ function reqArchDrop(e){
 }
 function reqUnarc(id){
   var r=reqFind(id);if(!r)return;
-  r.arc=false;r.arcAt=null;r.updatedAt=now().getTime();
+  r.arc=false;r.arcAt=null;r.arcAuto=false;r.arcKeepTs=now().getTime();
+  r.updatedAt=now().getTime();
   save();try{commit();}catch(eC){}
   render();
 }
@@ -18947,7 +18966,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=674;
+var APP_BUILD=675;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
