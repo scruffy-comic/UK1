@@ -9017,7 +9017,7 @@ function typeBadge(r){return rtOf(r)==='dom'?' <span class="badge" style="backgr
 function catBadge(r){return r.category?' <span class="badge" style="background:var(--panel3);color:var(--mut)">'+esc(r.category)+'</span>':'';}
 function paidBadge(r){return r.paid?' <span class="badge" style="background:var(--cy);color:var(--cyt);font-weight:600">Платная</span>':'';}
 function dueBadge(r){
-  if(!r.dueDate)return '';
+  if(!r.dueDate||!isOpen(r))return '';
   var ts=dueTs(r);if(ts==null)return '';
   var d=new Date(ts);
   var dd=(d.getDate()<10?'0':'')+d.getDate()+'.'+((d.getMonth()+1)<10?'0':'')+(d.getMonth()+1);
@@ -18816,7 +18816,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=668;
+var APP_BUILD=669;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
