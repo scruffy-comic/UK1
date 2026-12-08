@@ -15791,6 +15791,8 @@ function workerTabs(){
   var dk=nm.indexOf('дорогкуп')>=0||nm.indexOf('дорогокуп')>=0;
   var pc=devIsPC();
   var elec=w&&!w.admin&&String(w.role||'').toLowerCase().indexOf('электрик')>=0;
+  var fin=w&&!w.admin&&(nm.indexOf('гарипов')>=0||String(w.role||'').toLowerCase().indexOf('расч')>=0);
+  if(fin)return ['ee','water','data']; /* [v686] расчётный отдел: Показания, Вода, Настройки */
   if(dk)return pc?['mine','ee','data']:['mine','data'];
   if(!S.settings.workerMode)return null;
   return (pc||elec)?['mine','ee','data']:['mine','data'];
@@ -15801,7 +15803,10 @@ function eeTabAllowed(){
   if(!id)return false;
   if(isWorkerAdmin(id))return true;
   var w=null;for(var i=0;i<S.workers.length;i++)if(S.workers[i].id===id)w=S.workers[i];
-  return !!w&&!w.admin&&String(w.role||'').toLowerCase().indexOf('электрик')>=0;
+  if(!w)return false;
+  var rol=String(w.role||'').toLowerCase(),nm2=String(w.full||w.name||'').toLowerCase();
+  if(!w.admin&&(nm2.indexOf('гарипов')>=0||rol.indexOf('расч')>=0))return true; /* [v686] расчётный отдел */
+  return !w.admin&&rol.indexOf('электрик')>=0;
 }
 function applyViewMode(){
   document.body.classList.toggle('mview',!!S.settings.mobileView);
@@ -15931,7 +15936,7 @@ function vData(){
   '<label class="row" style="align-items:center;gap:6px;margin:8px 0 0"><input type="checkbox" id="s-dir"'+(directorMode()?' checked':'')+'> 📱 Режим директора (телефон директора): «Сантехники», «Электрики», «Отчёты», «Журнал»</label>'+
   '<div class="muted" style="margin-top:4px">Галка хранится только на этом устройстве (не синхронизируется). На телефоне директора: впишите/выберите имя в «Кто на этом устройстве», включите эту галку — останутся четыре вкладки плюс «Экспорт / Настройки». Чтобы вернуть обычный вид — снимите галку.</div>'+
   '<label class="row" style="align-items:center;gap:6px;margin:8px 0 0"><input type="checkbox" id="s-wmode"'+(st.workerMode?' checked':'')+'> Показывать только мои заявки (режим работника)</label>'+
-  '<div class="muted">На телефоне слесаря выберите его имя и включите «Показывать только мои заявки» — у него останутся только вкладки «Заявки», «Карта», «Настройки» и «Мои заявки», без служебных разделов. В «Настройках» у работника — только смена пользователя и мобильный вид, полные настройки скрыты.</div>'+
+  '<div class="muted">На телефоне слесаря выберите его имя и включите «Показывать только мои заявки» — у него останутся только вкладки «Заявки», «Карта», «Настройки» и «Мои заявки», без служебных разделов. В «Настройках» у работника — только смена пользователя и мобильный вид, полные настройки скрыты. Расчётному отделу (Гарипова) доступны только вкладки «⚡ Показания», «Вода» и «Настройки» — выберите её имя и включите «Показывать только мои заявки».</div>'+
   '<label class="row" style="align-items:center;gap:6px;margin:10px 0 0"><input type="checkbox" id="s-mobile"'+(st.mobileView?' checked':'')+'> Мобильный вид (оптимизация под телефон)</label>'+
   '<div class="muted">Крупные кнопки и поля, компактные карточки — удобно работать с телефона. Настройка действует только на этом устройстве.</div>'+
   '</div>'+
@@ -19499,7 +19504,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=685;
+var APP_BUILD=686;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
