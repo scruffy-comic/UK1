@@ -14439,14 +14439,14 @@ function priemSlotOrder(s){return s==='17:00'?1:s==='17:30'?2:3;}
 function priemSort(a,b){return String(a.date).localeCompare(String(b.date))||priemSlotOrder(a.slot)-priemSlotOrder(b.slot);}
 function priemTime(p){return p.slot==='spare'?(p.time?p.time+' (запасное)':'запасное'):(p.slot||'—');}
 function priemSlotsFree(date, exclId){
-  var rec=priemEnsure().filter(function(p){return p.date===date&&(!exclId||p.id!==exclId);});
+  var rec=priemEnsure().filter(function(p){return !p.deleted&&p.date===date&&(!exclId||p.id!==exclId);});
   return {main:rec.filter(function(p){return p.slot!=='spare';}).length,spare:rec.filter(function(p){return p.slot==='spare';}).length};
 }
 function vPriem(){
   if(isWorkerOnly())return '<div class="card"><div class="hint">Раздел недоступен с этого устройства.</div></div>';
   var canEdit=!isWorkerOnly()&&!directorMode();
   priemEnsure();
-  var recs=S.priem.slice().sort(priemSort);
+  var recs=S.priem.filter(function(x){return !x.deleted;}).slice().sort(priemSort);
   var rows=recs.map(function(p,i){
     var tel=p.phone?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
     var ops=canEdit?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'';
@@ -14471,7 +14471,7 @@ function vPriem(){
 }
 function priemPop(id){
   priemEnsure();
-  var rec=id?(S.priem.find(function(p){return p.id===id;})||null):null;
+  var rec=id?(S.priem.find(function(p){return p.id===id&&!p.deleted;})||null):null;
   var old=document.getElementById('priemov');if(old)document.body.removeChild(old);
   var ov=document.createElement('div');ov.id='priemov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
@@ -14506,6 +14506,7 @@ function priemPop(id){
     var sub=document.getElementById('pr-sub').value.trim();
     if(!date||!fio){wToast('Заполните дату и ФИО',true);return;}
     var dup=S.priem.find(function(p){
+      if(p.deleted)return false;
       if(rec&&p.id===rec.id)return false;
       if(p.date!==date)return false;
       if(slot==='spare')return p.slot==='spare';
@@ -14517,15 +14518,15 @@ function priemPop(id){
     if(slot!=='spare'&&cap.main>=2){wToast('На эту дату уже 2 записи — вторник вмещает 17:00 и 17:30',true);return;}
     if(rec){rec.date=date;rec.slot=slot;rec.time=time;rec.fio=fio;rec.addr=addr;rec.phone=phone;rec.sub=sub;rec.updatedAt=now().getTime();}
     else S.priem.push({id:'p'+now().getTime().toString(36)+Math.floor(Math.random()*1e4).toString(36),date:date,slot:slot,time:time,fio:fio,addr:addr,phone:phone,sub:sub,createdAt:now().getTime(),updatedAt:now().getTime()});
-    save();document.body.removeChild(ov);render();wToast('Запись сохранена');
+    commit();document.body.removeChild(ov);render();wToast('Запись сохранена');
   };
 }
 function priemDel(id){
   var p=priemEnsure().find(function(x){return x.id===id;});
   if(!p)return;
   if(!confirm('Удалить запись: '+priemFmtDate(p.date)+' '+priemTime(p)+' · '+(p.fio||'')+'?'))return;
-  S.priem=S.priem.filter(function(x){return x.id!==id;});
-  save();render();wToast('Запись удалена');
+  p.deleted=true;p.updatedAt=now().getTime();
+  commit();render();wToast('Запись удалена');
 }
 var W_SMSLOG_PATH='disk:/УК/смс_журнал.txt';
 function wSmsJournalPop(){
@@ -19498,7 +19499,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=682;
+var APP_BUILD=683;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
