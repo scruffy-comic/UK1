@@ -4448,7 +4448,7 @@ async function transSync(thenPush){
 function pvClass(p){return p>=90?'g':(p>=50?'y':'r');}
 function pvBar(p){return '<div class="pbar"><i class="'+pvClass(p)+'" style="width:'+Math.max(0,Math.min(100,p))+'%"></i></div>';}
 function pvQName(q){return q+' квартал';}
-function vsFind(arr,q,house){for(var i=0;i<arr.length;i++)if(arr[i].q===q&&arr[i].house===house)return arr[i];return null;}
+function vsFind(arr,q,house){for(var i=0;i<arr.length;i++){var r=arr[i];if(r&&r.q===q&&r.house===house&&!r.deleted)return r;}return null;}
 function vsCanEdit(){
   var id=S.settings.identity;
   if(!id)return false;
@@ -5184,6 +5184,9 @@ function vsSetTotal(kind,q,house){
   t=parseInt(String(t).replace(/[^0-9]/g,''),10);
   if(!t||t<1||t>999){alert('Введите число квартир (от 1 до 999).');return;}
   if(t===rec.total)return;
+  if(t<(rec.total||0)&&apsList(kind,q,house).some(function(a){return !a.deleted;})){
+    if(!confirm('Квартир станет меньше: '+(rec.total||0)+' → '+t+'. Квартиры с номерами больше '+t+' будут скрыты из списка (данные отметок сохранятся). Продолжить?'))return;
+  }
   rec.total=t;rec.updatedAt=now().getTime();
   apsSeed(kind,q,house,t);
   syncPctAll();save();commit();render();
@@ -5205,7 +5208,7 @@ function openApsModal(kind,q,house,forceView){
     total=t;
     save();commit();
   }
-  apsSeed(kind,q,house,total);
+  if(!apsList(kind,q,house).length)apsSeed(kind,q,house,total);
   var l=apsList(kind,q,house);
   var m=document.createElement('div');m.className='modal-bg';
   m.setAttribute('data-kind',kind);m.setAttribute('data-q',q);m.setAttribute('data-house',house);
@@ -19512,7 +19515,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=689;
+var APP_BUILD=690;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
