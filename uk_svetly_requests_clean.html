@@ -280,7 +280,7 @@
   .lc-top b{font-size:15px;}
   .lc-addr{margin-top:5px;font-size:15.5px;line-height:1.35;}
   .lc-addr .muted{font-size:13px;}
-  .lc-desc{margin-top:4px;font-size:13.5px;color:var(--mut);line-height:1.4;font-weight:700;overflow-wrap:anywhere;word-break:break-word;}
+  .lc-desc{margin-top:4px;font-size:13.5px;color:var(--mut);line-height:1.4;font-weight:700;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
   .lc-col div,.lc-maincol div{overflow-wrap:anywhere;word-break:break-word;}
   .lc-cols>div{min-width:0;}
   .lc-meta{margin-top:6px;font-size:12.5px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
@@ -15438,6 +15438,7 @@ function vMine(){
   }
   var d0=new Date();d0.setHours(0,0,0,0);var s0=d0.getTime(),s1=s0+86400000;
   var mrow=function(r){return rowHtml(r)+subRowsHtml(r);};
+  function mtabCards(list){if(isNarrowW())return '<div class="lcards">'+list.map(function(r){return rowCardHtml(r,1);}).join('')+'</div>';return '<table class="listtbl">'+list.map(mrow).join('')+'</table>';}
   function isToday(r){var d=r.dueDate?dueTs(r):r.createdAt;return d>=s0&&d<s1;}
   var today=open.filter(function(r){return isToday(r);});
   var closed=reqs.filter(function(r){return !isOpen(r);}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
@@ -15449,21 +15450,21 @@ function vMine(){
   if(UI.mineTab==='cre'){ /* [v616] созданные мной */
     var creO=mineCre.filter(function(r){return isOpen(r);}).sort(function(a2,b2){return b2.createdAt-a2.createdAt;});
     var creC=mineCre.filter(function(r){return !isOpen(r);}).sort(function(a2,b2){return (b2.updatedAt||0)-(a2.updatedAt||0);});
-    body=(creO.length?'<h3 style="margin:4px 0 6px">Открытые — '+creO.length+'</h3><table class="listtbl">'+creO.map(mrow).join('')+'</table>':'')+
-         (creC.length?'<h3 style="margin:14px 0 6px">Завершённые — '+creC.length+'</h3><table class="listtbl">'+creC.map(mrow).join('')+'</table>':'')+
+    body=(creO.length?'<h3 style="margin:4px 0 6px">Открытые — '+creO.length+'</h3>'+mtabCards(creO):'')+
+         (creC.length?'<h3 style="margin:14px 0 6px">Завершённые — '+creC.length+'</h3>'+mtabCards(creC):'')+
          (!creO.length&&!creC.length?'<div class="card"><div class="empty">Созданных вами заявок пока нет</div></div>':'');
   }else if(UI.mineTab==='my'){
     body=open.length?
-      ((openDom.length?'<h3 style="margin:4px 0 6px">🏢 Общедомовые — '+openDom.length+'</h3><table class="listtbl">'+openDom.map(mrow).join('')+'</table>':'')+
-       (openKv.length?'<h3 style="margin:4px 0 6px">🏠 Квартирные — '+openKv.length+'</h3><table class="listtbl">'+openKv.map(mrow).join('')+'</table>':''))
+      ((openDom.length?'<h3 style="margin:4px 0 6px">🏢 Общедомовые — '+openDom.length+'</h3>'+mtabCards(openDom):'')+
+       (openKv.length?'<h3 style="margin:4px 0 6px">🏠 Квартирные — '+openKv.length+'</h3>'+mtabCards(openKv):''))
       :'<div class="card"><div class="empty">Открытых заявок нет</div></div>';
-    if(watching.length)body+='<h3 style="margin:14px 0 6px">Наблюдаю</h3><table class="listtbl">'+watching.map(mrow).join('')+'</table>';
+    if(watching.length)body+='<h3 style="margin:14px 0 6px">Наблюдаю</h3>'+mtabCards(watching);
   }else if(UI.mineTab==='today'){
-    body=today.length?'<table class="listtbl">'+today.map(mrow).join('')+'</table>':
+    body=today.length?''+mtabCards(today):
       (open.length?'<div class="card"><div class="empty">Сегодня заявок нет — остальные есть на вкладке «Мои»</div></div>'
                   :'<div class="card"><div class="empty">Заявок нет</div></div>');
   }else{
-    body=closed.length?'<table class="listtbl">'+closed.map(mrow).join('')+'</table>':'<div class="card"><div class="empty">Завершённых заявок нет</div></div>';
+    body=closed.length?''+mtabCards(closed):'<div class="card"><div class="empty">Завершённых заявок нет</div></div>';
   }
   return '<h2 style="margin:4px 0 0">Мои заявки — '+esc(workerName(me))+'</h2>'+
     '<div style="border-bottom:1px solid var(--line);margin:8px 0 10px"></div>'+
@@ -18041,7 +18042,7 @@ app.addEventListener('click',function(e){
     while(n&&n!==app){if(n.tagName==='TR'&&String(n.className||'').indexOf('click')>=0){tra=n;break;}n=n.parentNode;}
     if(tra){openReq(tra.getAttribute('data-id'));return;}
   }
-  if(UI.tab==='list'){
+  if(UI.tab==='list'||UI.tab==='mine'){
     if(t.id==='fclear'){UI.fh=UI.fs=UI.fc=UI.fw=UI.fu='';UI.fq='';return render();}
     var tr=null;n=t;
     while(n&&n!==app){if(n.tagName==='TR'&&String(n.className||'').indexOf('click')>=0){tr=n;break;}n=n.parentNode;}
@@ -19504,7 +19505,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=686;
+var APP_BUILD=687;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
