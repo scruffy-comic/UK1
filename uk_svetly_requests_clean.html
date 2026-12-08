@@ -213,7 +213,7 @@
 .dcard h3{font-size:13.5px;font-weight:400;margin:0 0 6px;color:var(--tx,#222);letter-spacing:.2px;}
 .dcard svg text{font-weight:300;}
 .dbars{display:flex;align-items:center;gap:8px;margin:5px 0;}
-.dbars .bl{min-width:128px;max-width:150px;font-size:12.5px;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dbars .bl{min-width:88px;max-width:170px;font-size:12.5px;font-weight:400;white-space:normal;overflow:hidden;line-height:1.25;}
 .dbars .btrack{flex:1;height:11px;background:rgba(127,127,127,.12);border-radius:6px;overflow:hidden;}
 .dbars .bfill{display:block;height:100%;background:rgba(74,144,217,.5);border-radius:6px;}
 .dbars .bn{min-width:24px;text-align:right;font-size:12.5px;font-weight:300;}
@@ -14450,29 +14450,66 @@ function vPriem(){
   var canEdit=!isWorkerOnly()&&!directorMode();
   priemEnsure();
   var recs=S.priem.filter(function(x){return !x.deleted;}).slice().sort(priemSort);
-  var rows=recs.map(function(p,i){
-    var tel=p.phone?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
-    var ops=canEdit?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'';
-    return '<tr>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);color:var(--mut)">'+(i+1)+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap">'+esc(priemFmtDate(p.date))+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+esc(p.fio||'—')+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+esc(p.addr||'—')+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line)">'+tel+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);max-width:360px">'+esc(p.sub||'—')+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600">'+esc(priemTime(p))+'</td>'
-      +'<td style="padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap">'+ops+'</td>'
-      +'</tr>';
-  }).join('');
+  /* v691: сетка вторников на текущий месяц и два месяца вперёд, по 3 строки (17:00 / 17:30 / запасное) на каждый вторник */
+  var d0=new Date();d0.setHours(0,0,0,0);
+  var startY=new Date(d0.getFullYear(),d0.getMonth(),1);
+  var endY=new Date(d0.getFullYear(),d0.getMonth()+3,1);
+  var tues=[];var t0=new Date(startY.getTime());
+  while(t0.getDay()!==2)t0=new Date(t0.getTime()+86400000);
+  while(t0<endY){tues.push(new Date(t0.getTime()));t0=new Date(t0.getTime()+7*86400000);}
+  var isoD=function(x){return x.getFullYear()+'-'+priemPad(x.getMonth()+1)+'-'+priemPad(x.getDate());};
+  var MONN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  var slots=['17:00','17:30','spare'];
+  var byKey={},inGrid={};
+  recs.forEach(function(p){byKey[String(p.date)+'|'+String(p.slot)]=p;});
+  var td='padding:7px 8px;border-bottom:1px solid var(--line)';
+  var rowH=function(dateStr,slot,n){
+    var p=byKey[dateStr+'|'+slot];if(p)inGrid[p.id]=1;
+    var ops=canEdit?(p?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'<span style="cursor:pointer" onclick="priemPop(null,\''+dateStr+'\',\''+slot+'\')">＋</span>'):'';
+    var tel=(p&&p.phone)?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
+    return '<tr'+(p?' style="background:rgba(74,144,217,.07)"':'')+'>'
+      +'<td style="'+td+';color:var(--mut)">'+n+'</td>'
+      +'<td style="'+td+';white-space:nowrap">'+priemFmtDate(dateStr)+'</td>'
+      +'<td style="'+td+'">'+(p?esc(p.fio||'—'):'—')+'</td>'
+      +'<td style="'+td+'">'+(p?esc(p.addr||'—'):'')+'</td>'
+      +'<td style="'+td+'">'+tel+'</td>'
+      +'<td style="'+td+';max-width:360px">'+(p?esc(p.sub||'—'):'')+'</td>'
+      +'<td style="'+td+';white-space:nowrap;font-weight:600">'+(p?esc(priemTime(p)):esc(slot==='spare'?'запасное':slot))+'</td>'
+      +'<td style="'+td+';white-space:nowrap">'+ops+'</td></tr>';
+  };
+  var rows='';var lastM=-1;
+  tues.forEach(function(x){
+    var ds=isoD(x);
+    if(x.getMonth()!==lastM){lastM=x.getMonth();rows+='<tr><td colspan="8" style="padding:8px;background:var(--panel2);font-weight:600;border-bottom:2px solid var(--line)">'+MONN[lastM]+' '+x.getFullYear()+'</td></tr>';}
+    slots.forEach(function(s,i){rows+=rowH(ds,s,i+1);});
+  });
+  var others=recs.filter(function(p){return !inGrid[p.id];});
+  var othersHtml='';
+  if(others.length){
+    othersHtml='<div class="card" style="margin-top:12px"><b>Прочие записи (вне сетки вторников)</b><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13.5px;min-width:740px"><thead><tr>'
+      +['№','Дата','ФИО','Адрес','Телефон','Суть обращения','Время приёма',''].map(function(h){return '<th style="text-align:left;padding:8px;border-bottom:2px solid var(--line);color:var(--mut);font-size:12.5px;white-space:nowrap">'+h+'</th>';}).join('')
+      +'</tr></thead><tbody>'+others.map(function(p,i){
+        var tel=(p.phone)?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
+        var ops=canEdit?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'';
+        return '<tr>'
+          +'<td style="'+td+';color:var(--mut)">'+(i+1)+'</td>'
+          +'<td style="'+td+';white-space:nowrap">'+esc(priemFmtDate(p.date))+'</td>'
+          +'<td style="'+td+'">'+esc(p.fio||'—')+'</td>'
+          +'<td style="'+td+'">'+esc(p.addr||'—')+'</td>'
+          +'<td style="'+td+'">'+tel+'</td>'
+          +'<td style="'+td+';max-width:360px">'+esc(p.sub||'—')+'</td>'
+          +'<td style="'+td+';white-space:nowrap;font-weight:600">'+esc(priemTime(p))+'</td>'
+          +'<td style="'+td+';white-space:nowrap">'+ops+'</td></tr>';
+      }).join('')+'</tbody></table></div></div>';
+  }
   return '<h2>Приём граждан</h2>'
     +(canEdit?'<div style="margin:6px 0 12px"><button class="btn" onclick="priemPop()">＋ Записать на приём</button></div>':'')
-    +(directorMode()?'<div class="card" style="margin:8px 0 12px;padding:10px 14px"><b>📱 Режим директора</b> — просмотр записей на приём. Редактирование — в основном приложении у администратора.</div>':'')
     +'<div class="card" style="padding:0;overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13.5px;min-width:740px"><thead><tr>'
     +['№','Дата','ФИО','Адрес','Телефон','Суть обращения','Время приёма',''].map(function(h){return '<th style="text-align:left;padding:8px;border-bottom:2px solid var(--line);color:var(--mut);font-size:12.5px;white-space:nowrap">'+h+'</th>';}).join('')
-    +'</tr></thead><tbody>'+(rows||'<tr><td colspan="8" style="padding:14px;color:var(--mut)">Записей пока нет.</td></tr>')+'</tbody></table></div>'
-    +'<div class="card mini" style="margin-top:12px">Приём у директора — каждый вторник в 17:00 и 17:30, максимум 2 записи на дату, плюс одно запасное поле с произвольным временем.</div>';
+    +'</tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +othersHtml;
 }
-function priemPop(id){
+function priemPop(id,pd,ps){
   priemEnsure();
   var rec=id?(S.priem.find(function(p){return p.id===id&&!p.deleted;})||null):null;
   var old=document.getElementById('priemov');if(old)document.body.removeChild(old);
@@ -14481,13 +14518,13 @@ function priemPop(id){
   var box=document.createElement('div');
   box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px';
   box.innerHTML='<div style="font-weight:600;margin-bottom:10px">'+(rec?'✏ Запись на приём':'＋ Запись на приём')+'</div>'
-    +'<div class="mini" style="margin-bottom:4px">Дата (вторник)</div><input type="date" id="pr-date" value="'+esc(rec?rec.date:priemNextTue())+'" style="width:100%;margin-bottom:8px">'
+    +'<div class="mini" style="margin-bottom:4px">Дата (вторник)</div><input type="date" id="pr-date" value="'+esc(rec?rec.date:(pd||priemNextTue()))+'" style="width:100%;margin-bottom:8px">'
     +'<div class="mini" style="margin-bottom:4px">Время приёма</div><select id="pr-slot" style="width:100%;margin-bottom:4px">'
-    +'<option value="17:00"'+(rec&&rec.slot==='17:00'?' selected':'')+'>17:00</option>'
-    +'<option value="17:30"'+(rec&&rec.slot==='17:30'?' selected':'')+'>17:30</option>'
-    +'<option value="spare"'+(rec&&rec.slot==='spare'?' selected':'')+'>Запасное (своё время)</option>'
+    +'<option value="17:00"'+((rec?rec.slot==='17:00':ps==='17:00')?' selected':'')+'>17:00</option>'
+    +'<option value="17:30"'+((rec?rec.slot==='17:30':ps==='17:30')?' selected':'')+'>17:30</option>'
+    +'<option value="spare"'+((rec?rec.slot==='spare':ps==='spare')?' selected':'')+'>Запасное (своё время)</option>'
     +'</select>'
-    +'<input type="time" id="pr-sparetime" value="'+esc(rec&&rec.slot==='spare'?(rec.time||''):'')+'" style="width:100%;margin-bottom:8px;display:'+(rec&&rec.slot==='spare'?'block':'none')+'">'
+    +'<input type="time" id="pr-sparetime" value="'+esc(rec&&rec.slot==='spare'?(rec.time||''):'')+'" style="width:100%;margin-bottom:8px;display:'+(((rec&&rec.slot==='spare')||ps==='spare')?'block':'none')+'">'
     +'<div class="mini" style="margin-bottom:4px">ФИО</div><input id="pr-fio" value="'+esc(rec?rec.fio:'')+'" style="width:100%;margin-bottom:8px">'
     +'<div class="mini" style="margin-bottom:4px">Адрес</div><input id="pr-addr" value="'+esc(rec?rec.addr:'')+'" style="width:100%;margin-bottom:8px">'
     +'<div class="mini" style="margin-bottom:4px">Телефон</div><input id="pr-phone" value="'+esc(rec?rec.phone:'')+'" style="width:100%;margin-bottom:8px">'
@@ -15821,6 +15858,7 @@ function applyWorkerTabs(){
   var allow=workerTabs();
   var boss=!!S.settings.bossMode;
   var dir=directorMode();
+  if(dir&&allow&&allow.indexOf(UI.tab)<0){UI.tab='drep';} /* v691: директор сразу видит отчёты */
   var eeOk=eeTabAllowed();
   if(UI.tab==='ee'&&!eeOk){UI.tab='list';render();return;}
   document.body.classList.toggle('wmode',!!allow);
@@ -19515,7 +19553,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=690;
+var APP_BUILD=691;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
