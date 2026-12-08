@@ -8688,7 +8688,7 @@ function vWind(){
   var allRows=0,allPassed=0,allF=0;
   Object.keys(S.wind.ref).forEach(function(qq){(S.wind.ref[qq]||[]).forEach(function(rr){allRows++;if(wiEntry(rr.ls,m))allPassed++;});allF+=Object.keys(wFailAct(qq,m)).length;});
   var fAct=wFailAct(UI.wiQ,m),fq=Object.keys(fAct).length;
-  var unpSrc=((S.wind.unp||{})[m])||{};var unpN=Object.keys(unpSrc).length;
+  var unpSrc=((S.wind.unp||{})[m])||{};var unpN=0;for(var uk1 in unpSrc){if(unpSrc[uk1]&&!unpSrc[uk1].cleared)unpN++;}
   html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+(bot+smsN)+(smsN?' (СМС: '+smsN+')':'')+' · вручную: '+hand+(fq?' · <b style="color:#f0b046">⚠ отказов: '+fq+'</b>':'')+(unpN?' · <b style="color:#f0b046;cursor:pointer" onclick="wUnpPop()">📩 нераспознанных СМС: '+unpN+'</b>':'')+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · <span style="cursor:pointer;text-decoration:underline" onclick="wSmsJournalPop()">📜 журнал СМС</span> · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b>'+(allF?' · ⚠ отказов: '+allF:'')+'</div>';
   if(unpN)html+='<div class="card" style="margin:10px 0 8px;padding:8px 12px;cursor:pointer" onclick="wUnpPop()"><b style="color:#f0b046">📩 Нераспознанные СМС: '+unpN+'</b> <span class="muted" style="font-size:12.5px">— бот не смог разобрать (квартиру не определил), показания не записаны. Клик — список с текстом СМС и причиной</span></div>';
   var byH={};
@@ -8768,11 +8768,11 @@ function wUnpPop(){
   windEnsure();
   var m=UI.wiM||ym();
   var src=((S.wind.unp||{})[m])||{};
-  var list=[];for(var k in src){if(src[k])list.push({key:k,u:src[k]});}
+  var list=[];for(var k in src){if(src[k]&&!src[k].cleared)list.push({key:k,u:src[k]});}
   list.sort(function(a,b){return (b.u.ts||0)-(a.u.ts||0);});
   var old=document.getElementById('w-unpov');if(old)old.parentNode.removeChild(old);
   var ov=document.createElement('div');ov.id='w-unpov';
-  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.72);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
   var box=document.createElement('div');
   box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:620px;width:100%;max-height:80vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px';
   var rows=list.map(function(o){
@@ -19499,7 +19499,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=684;
+var APP_BUILD=685;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
