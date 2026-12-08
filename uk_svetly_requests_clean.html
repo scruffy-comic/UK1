@@ -3618,8 +3618,8 @@ function vDRep(){
   });
   var catM={};
   all.forEach(function(r){var c=r.category||'Прочее';if(!catM[c])catM[c]={n:0,p:0,s:0};catM[c].n++;if(r.paid){catM[c].p++;if(r.status==='done')catM[c].s+=xNum(r.amount);}});
-  var catL=Object.keys(catM).map(function(c){return {c:c,n:catM[c].n,p:catM[c].p,s:catM[c].s};});
-  catL.sort(function(a,b){return b.n-a.n;});
+  var catL2=Object.keys(catM).map(function(c){return {c:c,n:catM[c].n,p:catM[c].p,s:catM[c].s};});
+  catL2.sort(function(a,b){return b.n-a.n;});
   var pay=pl.filter(function(r){return r.status==='done'&&xNum(r.amount)>0;});
   var gM={},noWs=0;
   pay.forEach(function(r){
@@ -3657,8 +3657,8 @@ function vDRep(){
     +'</div>';
   var dCats='<div class="dcard"><h3>📂 По категориям (за период)</h3>'
     +'<table class="rtable"><thead><tr><th>Категория</th><th>Всего</th><th>Платных</th><th>Обычных</th><th>Сумма платных (вып.)</th></tr></thead><tbody>'
-    +catL.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+x.n+'</td><td>'+(x.p||'')+'</td><td>'+(x.n-x.p)+'</td><td>'+(x.s?pRub(x.s):'—')+'</td></tr>';}).join('')
-    +(catL.length?'':'<p class="muted">Заявок за период нет.</p>')
+    +catL2.map(function(x){return '<tr><td>'+esc(x.c)+'</td><td>'+x.n+'</td><td>'+(x.p||'')+'</td><td>'+(x.n-x.p)+'</td><td>'+(x.s?pRub(x.s):'—')+'</td></tr>';}).join('')
+    +(catL2.length?'':'<p class="muted">Заявок за период нет.</p>')
     +'</tbody></table></div>';
   var dEarn='<div class="dcard"><h3>🧮 Заработок по платным (доли)</h3>'
     +'<div class="muted" style="margin-bottom:4px">Сумма выполненной платной заявки делится поровну между исполнителями заявки (3 в смене — по трети). По дате выполнения.</div>'
@@ -19553,7 +19553,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=691;
+var APP_BUILD=692;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
