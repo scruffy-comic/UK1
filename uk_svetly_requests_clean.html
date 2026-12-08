@@ -8758,7 +8758,7 @@ function wFailPop(ls){
   document.getElementById('w-fail-del').onclick=function(){
     var m2=UI.wiM||ym();
     var f2=((S.wind.fails||{})[m2]||{})[ls];
-    if(f2){f2.cleared='man';f2.clearedTs=Date.now();save();wToast('Отказ удалён — если придёт новый, появится заново');}
+    if(f2){f2.cleared='man';f2.clearedTs=Date.now();commit();wToast('Отказ удалён — если придёт новый, появится заново');}
     document.body.removeChild(ov);
     render();
   };
@@ -8800,7 +8800,7 @@ function wUnpDel(key){
   var u=S.wind.unp[m][key];
   if(!u)return;
   u.cleared='man';u.clearedTs=Date.now();
-  save();wToast('СМС удалено из списка');
+  commit();wToast('СМС удалено из списка');
   var ovp=document.getElementById('w-unpov');if(ovp)document.body.removeChild(ovp);
   render();
 }
@@ -19499,7 +19499,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=683;
+var APP_BUILD=684;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
