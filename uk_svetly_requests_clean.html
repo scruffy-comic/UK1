@@ -15783,7 +15783,7 @@ function isWorkerAdmin(id){
 }
 function devIsPC(){var iw=(window.innerWidth||0),sw=0;try{sw=Math.min(screen.width,screen.height)}catch(e){}return iw>=1000||sw>=1000;}
 function workerTabs(){
-  if(directorMode())return ['drep','dsan','delek','djrnl','priem','data'];
+  if(directorMode())return ['drep','dsan','delek','djrnl','priem','data','bot'];
   var id=S.settings.identity;
   if(!id)return null;
   if(isWorkerAdmin(id))return null;
@@ -18375,6 +18375,7 @@ var BOT_API='https://cloud-api.yandex.net/v1/disk';
 var BOT_MSGS_PATH='disk:/УК/чаты_мониторинг.jsonl';
 var BOT_CHATS_PATH='disk:/УК/чаты_список.json';
 var BOT_ALL_PATH='disk:/УК/чаты_все.json';
+var BOT_PUB='https://yadi.sk/d/gxYgaTNQHBMQnQ';
 var BOT_LEX=[
  ['Аварии и потопы',['протечк','потоп','затоп','прорыв','прорвал','течёт','течет','течь','потек','ливнёвк','ливневк','канализац','засор','свищ','трубопровод','стояк','соседи сверху','сверху залив','заливает','затаплив','затоплен','топит','фекаль','коммуникац']],
  ['Пожар и газ',['пожар','пожарн','возгоран','горит','дым','задымлен','запах газа','запах газ','утечка газа','пламя','огонь','гарь','горел','огнетушител','эвакуац','дымоход','коптит','чадит','газ','газа']],
@@ -18443,7 +18444,8 @@ function fetchTO(url,opts,ms){
   return fetch(url,Object.assign({},opts||{},{signal:ctl.signal})).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
 }
 function botFetchFile(path){
-  return fetchTO(BOT_API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()},20000).then(function(r){
+  var u0=S.settings.token?BOT_API+'/resources/download?path='+encodeURIComponent(path):BOT_API+'/public/resources/download?public_key='+encodeURIComponent(BOT_PUB);
+  return fetchTO(u0,{headers:S.settings.token?authH():{}},20000).then(function(r){
     if(r.status===404)return '';
     if(!r.ok)throw new Error('Диск: HTTP '+r.status);
     return r.json();
@@ -18453,7 +18455,7 @@ function botFetchFile(path){
   });
 }
 function botInit(quiet){
-  if(!S.settings.token)return;
+  if(!S.settings.token&&!BOT_PUB)return;
   if(UI.botBusy||UI.botStuck)return;
   if(UI.botData&&Date.now()-(UI.botLoadedAt||0)<40000)return;
   UI.botBusy=true;UI.botStuck=false;UI.botLoadedAt=Date.now();
@@ -18465,7 +18467,7 @@ function botInit(quiet){
       render();
     }
   },40000);
-  Promise.all([botFetchFile(BOT_MSGS_PATH),botFetchFile(BOT_CHATS_PATH),botFetchFile(BOT_ALL_PATH)]).then(function(res){
+  Promise.all(S.settings.token?[botFetchFile(BOT_MSGS_PATH),botFetchFile(BOT_CHATS_PATH),botFetchFile(BOT_ALL_PATH)]:[botFetchFile(BOT_MSGS_PATH)]).then(function(res){
     var msgs=[];
     String(res[0]||'').split('\n').forEach(function(l){
       l=l.trim();if(!l)return;
@@ -18517,7 +18519,7 @@ setInterval(function(){
   },45000);
 function botReload(){
   UI.botData=null;UI.botStuck=false;UI.botBusy=false;
-  if(!S.settings.token)return render();
+  if(!S.settings.token&&!BOT_PUB)return render();
   botInit();
 }
 function botDraftKey(m){
@@ -18585,8 +18587,9 @@ function botHouseGuess(t){
   return cand;
 }
 function vBot(){
-  var hasTok=!!S.settings.token;
-  var h='<h2 style="margin:2px 0 8px">🤖 Бот — мониторинг чатов</h2><div class="card">';
+  var hasTok=!!S.settings.token||!!BOT_PUB;
+  var dir=directorMode();
+  var h='<h2 style="margin:2px 0 8px">'+(dir?'🤖 Бот — что обсуждается в чатах':'🤖 Бот — мониторинг чатов')+'</h2><div class="card">';
   if(!hasTok){return h+'<div class="muted">Для вкладки нужен токен синхронизации с Диском — в этой сборке его нет.<br>• Откройте сборку <b>заявки_с_токеном.html</b> — там токен уже встроен.<br>• Или вставьте токен в настройках этой сборки.<div style="margin-top:10px"><button class="btn p" onclick="UI.tab=\'data\';renderTabs();render()">⚙ Перейти в настройки</button></div></div></div>';}
   if(UI.botBusy)return h+'<div class="muted">Загрузка данных с Диска…</div><div class="muted" style="font-size:12px;margin-top:6px">Обычно занимает пару секунд. Если висит дольше полуминуты — покажется ошибка и кнопка «Обновить».</div></div>';
   var d=UI.botData;
@@ -18661,8 +18664,9 @@ function vBot(){
       all.slice(0,30).map(function(p){return '<span class="badge" style="margin:0 4px 2px 0">'+esc(p[0])+' · '+p[1]+'</span>';}).join('')+'</div>';
   }
   var seen=botSeenMap();
-  var drafts=(d.msgs||[]).filter(function(x){return botMatch(x.text).length&&!seen[botDraftKey(x)];}).sort(function(a,b){return b.ts-a.ts;}).slice(0,30);
+  var drafts=dir?[]:(d.msgs||[]).filter(function(x){return botMatch(x.text).length&&!seen[botDraftKey(x)];}).sort(function(a,b){return b.ts-a.ts;}).slice(0,30);
   var dismissedN=Object.keys(seen).length;
+  if(dir){h+='<div class="empty">Сводка: тематика и популярные слова по сообщениям домовых чатов.</div>';}else{
   h+='<h3 style="margin:16px 0 6px">Черновики задач из чатов <span class="nbadge">'+drafts.length+'</span>'+(dismissedN?' <button class="btn fctl" style="font-size:12px;padding:3px 8px" onclick="botDraftRestore()">вернуть скрытые ('+dismissedN+')</button>':'')+'</h3>';
   if(!drafts.length)h+='<div class="empty">Черновиков нет — всё разобрано.</div>';
   else{
@@ -18680,10 +18684,13 @@ function vBot(){
         '</div>';
       }).join('')+'</div>';
   }
+  }
   h+='</div></div>';
+  if(!dir){
   h+='<div class="botsplit" id="botsplit"></div>';
   h+='<div class="botcol-side"><div class="card">'+chatH+'</div></div>';
   h+='</div>';
+  }
   return h;
 }
 
@@ -19505,7 +19512,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=688;
+var APP_BUILD=689;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
