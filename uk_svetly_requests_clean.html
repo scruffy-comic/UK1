@@ -965,7 +965,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
     #ee2-ov{display:none;position:fixed;left:0;right:0;bottom:0;top:0;z-index:15;background:var(--bg);flex-direction:column}
   #ee2-ov.on{display:flex}
   #ee2-ov iframe{flex:1 1 auto;width:100%;border:0;background:#f0f2f5}
-/* дома: сетка по подъездам + все дома (698) */
+/* дома: сетка по подъездам + все дома (699) */
   .hdwrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}
   .hd-pnl{flex:0 0 320px;width:320px;min-width:0;display:flex;flex-direction:column;gap:10px}
   .hdcenter{flex:1 1 420px;display:flex;justify-content:center;min-width:0}
@@ -998,6 +998,17 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .hd-c .dts{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px}
   .hd-c .dt{width:5px;height:5px;border-radius:50%;flex:none}
   @media (max-width:1099px){.hdwrap{flex-direction:column}.hd-pnl,.hdside{flex:auto;width:100%}.hd-panel,.hd-hp{max-width:none}}
+  /* попап входящего звонка — непрозрачный (700) */
+  #calllive-card{background:#ffffff!important;color:#1b2430!important;border-color:#c9d2df!important;box-shadow:0 10px 40px rgba(10,20,40,.35)!important}
+  #calllive-card .muted{color:#64707f!important}
+  #calllive-card .lcard{background:#f3f6fb!important;border-color:#dde2ea!important}
+  #calllive-card .btn{background:#e9edf3;color:#1b2430;border-color:#c9d2df}
+  #calllive-card .btn.p{background:#127045;color:#fff;border-color:#127045}
+  #calllive-card.dark{background:#262f3d!important;color:#e6ebf3!important;border-color:#3a4656!important}
+  #calllive-card.dark .muted{color:#9aa7ba!important}
+  #calllive-card.dark .lcard{background:rgba(255,255,255,.10)!important;border-color:rgba(255,255,255,.16)!important}
+  #calllive-card.dark .btn{background:#2b3442;color:#dbe3ee;border-color:#364155}
+  #calllive-card.dark .btn.p{background:#1d7a4d;color:#fff;border-color:#1d7a4d}
 </style>
 <script>
 //---------------------------------------------------------------------
@@ -12522,7 +12533,7 @@ function callMatchInfo(num){
   var ctAll=live(S.contacts||[]).filter(function(c){return pk(c.phoneKey);});
   var ct=ctAll.length?ctAll[0]:null;
   var name=(reqs.length&&reqs[0].name)||(ow&&ow.name)||(ct&&ct.name)||'';
-  return {name:name,count:reqs.length,addr:ow?ownerAddrPlain(ow):(ct?contactAddr(ct):''),hi:(ow&&ow.houseId)||(ct&&ct.houseId)||'',lastId:(reqs.length?reqs[0].id:''),ct:ct};
+  return {name:name,count:reqs.length,addr:ow?ownerAddrPlain(ow):(ct?contactAddr(ct):''),hi:(ow&&ow.houseId)||(ct&&ct.houseId)||'',lastId:(reqs.length?reqs[0].id:''),ct:ct,ow:ow||null};
 }
 function callLogDirPage(off,acc,done){
   fRetry(API+'/resources?path='+encodeURIComponent(CALLS_DIR)+'&limit=200&offset='+off+'',{headers:authH()},3,30000).then(function(r){
@@ -13001,13 +13012,13 @@ function callLiveRender(){
   var info=callMatchInfo(num);
   var reqs=live(S.requests).filter(function(r){return normPhone(r.phoneKey)===normPhone(num);}).sort(function(a,b){return b.createdAt-a.createdAt;}).slice(0,5);
   var cs=(CALLS_STATE.calls||[]).filter(function(c){return normPhone(c.n)===normPhone(num);}).slice(0,5);
-  var html='<div style="background:var(--panel);border:1px solid var(--panel3);border-radius:12px;padding:16px;max-width:96%;width:760px">'+
+  var html='<div id="calllive-card" class="'+(callLiveDark()?'dark':'')+'" style="background:var(--panel);border:1px solid var(--panel3);border-radius:12px;padding:16px;max-width:96%;width:760px">'+
     '<div style="font-size:18px;font-weight:800;margin-bottom:4px">📞 Входящий звонок: '+esc(fmtCallNum(num))+'</div>'+
       '<div class="muted" style="font-size:11px;margin-bottom:2px">отладка · файл телефона: '+esc((CALLS_STATE.callLiveRaw||'—').slice(0,200))+'</div>'+
     (info&&info.name?
       '<div style="font-size:15px;margin-bottom:2px"><b>'+esc(info.name)+'</b>'+((info.ct&&info.ct.kind)?' <span class="badge" style="background:#eef3ff;color:#2a5db0">'+esc(info.ct.kind)+'</span>':'')+(info.addr?' — '+esc(info.addr):'')+'</div>':
       '<div style="color:#d9534f;font-weight:700;margin-bottom:2px">Номер не найден в базе</div>')+
-    (info?'<div class="muted" style="margin-bottom:4px">Заявок по номеру: '+info.count+'</div>':'')+
+    callLiveAddrHtml(num)+(info?'<div class="muted" style="margin-bottom:4px">Заявок по номеру: '+info.count+'</div>':'')+
     (function(){var cn=(CALLS_STATE.calls||[]).filter(function(c){return normPhone(c.n)===normPhone(num);}).length;return '<div class="muted" style="margin-bottom:4px">Звонков в журнале: '+cn+(cs.length?' · последний: '+fmt(cs[0].t)+' '+(cs[0].k==='miss'?'(пропущен)':(cs[0].k==='out'?'(исходящий)':'(входящий)')):'')+'</div>';})()+
     (reqs.length?
       '<div style="margin:6px 0 2px"><b>Последние заявки:</b><div class="lcards" style="margin-top:6px">'+reqs.map(function(r){return rowCardHtml(r,true);}).join('')+'</div>':
@@ -15622,7 +15633,7 @@ function vHousesOld(){
   (rows?'<div class="muted" style="margin:4px 0 6px">Показано домов: '+list.length+(UI.hq?' из '+live(S.houses).length:'')+'</div><table><thead><tr><th>Дом</th><th>Открытых заявок</th><th>Всего заявок</th><th>Акты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">'+(UI.hq?'Ничего не найдено':'Пока нет ни одного дома.')+'</div>')+
   '</div>';
 }
-/* ====== ДОМА: НОВЫЙ ВИД (699) ====== */
+/* ====== ДОМА: НОВЫЙ ВИД (700) ====== */
 var APP_HOUSES={"3":{"1":12,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":12,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":59,"4":60,"5А":60,"6":44,"7":44,"8":40},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":59},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":9,"7":12,"8":12,"9":17,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":45,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"23":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58}};
 var OWN_ENTR_MAX=20;
 /* ================= ДОМА: СЕТКА ПО ПОДЪЕЗДАМ (694) ================= */
@@ -15753,6 +15764,55 @@ function hdAddrParse(str){
   if(p.length<2||p.length>3)return null;
   for(var i=0;i<p.length;i++){if(!/^([0-9]+[а-яa-z]?)$/i.test(p[i]))return null;}
   return {q:p[0],h:p[1],kv:p[2]||''};
+}
+/* --- Подъезды: отдельный файл на Диске (700) --- */
+var HD_ENT_PATH='disk:/УК/черновики/дом_подъезды.json';
+var HD_ENT_PULLED=0;
+function hdEntSave(){
+  try{
+    if(!S.settings.token)return;
+    S.hEntr=S.hEntr||{};
+    var obj=JSON.stringify({v:1,upd:now().getTime(),m:S.hEntr});
+    fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,20000).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(function(j){
+      return fetchTO(j.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:obj},2,20000);
+    }).then(function(r){
+      if(r&&r.ok)hdToastShow('✓ Подъезды записаны в отдельный файл синхронизации — подтянутся на всех устройствах');
+      else hdToastShow('⚠ Файл подъездов не записан ('+((r&&r.status)||'сеть')+') — правки только на этом устройстве');
+    }).catch(function(e){hdToastShow('⚠ Файл подъездов не записан: '+String((e&&e.message)||e).slice(0,110));});
+  }catch(e){}
+}
+function hdEntPullMaybe(cb){
+  try{
+    var fn=cb||function(){};
+    if(!S.settings.token){fn(0);return;}
+    var tnow=now().getTime();
+    if(HD_ENT_PULLED&&tnow-HD_ENT_PULLED<60000){fn(0);return;}
+    HD_ENT_PULLED=tnow;
+    fRetry(API+'/resources?path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,15000).then(function(r){
+      if(r.status===404){fn(0);return null;}
+      if(!r.ok){fn(0);return null;}
+      return r.json();
+    }).then(function(meta){
+      if(!meta)return;
+      return fRetry(meta.file,{headers:authH()},2,20000).then(function(f){
+        if(!f||!f.ok){fn(0);return;}
+        return f.json().then(function(j){
+          var m=(j&&j.m)||null;
+          if(!m){fn(0);return;}
+          S.hEntr=S.hEntr||{};
+          var ch=0;
+          Object.keys(m).forEach(function(k){
+            if(String(S.hEntr[k]||'')!==String(m[k]||'')){S.hEntr[k]=m[k];ch=1;}
+          });
+          if(ch){try{save();}catch(e1){}}
+          fn(ch);
+        });
+      });
+    }).catch(function(e){fn(0);});
+  }catch(e){if(cb)cb(0);}
 }
 
 function hdEntrs(apts){var s={};apts.forEach(function(a){s[a.entr||'—']=1;});return Object.keys(s);}
@@ -15958,6 +16018,72 @@ function hdHousePanelHtml(q,h,apts){
   return '<div class="hd-ptitle">Общедомовое имущество <span class="muted">· дом '+esc(q)+'-'+esc(h)+'</span></div>'+B.join('');
 }
 function canEditHD(){return !isWorkerOnly()&&!directorMode();}
+/* --- Рекурсивное создание папки на Диске (700): PUT без рекурсии, при 409 DiskPathDoesntExistsError — создаём родителя --- */
+function hdEnsureDir(p){
+  return fetch(API+'/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).then(function(r){
+    if(r.status===200||r.status===201)return null;
+    return r.text().then(function(t){
+      if(r.status!==409)throw new Error('создание папки: HTTP '+r.status+': '+String(t).slice(0,120));
+      var body=String(t);
+      if(body.indexOf('DiskPathDoesntExistsError')<0)return null; /* уже существует — ок */
+      var parent=p.slice(0,p.lastIndexOf('/'));
+      if(!parent||parent==='disk:'||parent==='disk:/')return null;
+      return hdEnsureDir(parent).then(function(){return hdEnsureDir(p);});
+    });
+  });
+}
+/* --- Попап входящего звонка: блок «адрес определился» (700) --- */
+function callLiveDark(){var c=document.body.className||'';return c.indexOf('light')<0;}
+function callLiveAddrHtml(num){
+  var info=null;try{info=callMatchInfo(num);}catch(e){info=null;}
+  if(!info)return '';
+  var ow=info.ow||null;
+  var hid=(ow&&ow.houseId)||(info.ct&&info.ct.houseId)||'';
+  if(!hid)return '';
+  var h=null;try{h=houseById(hid);}catch(e){h=null;}
+  if(!h||h.deleted)return '';
+  var q=String(h.quarter||''),hn=String(h.name||'');
+  var kv=ow?String(ow.apart||'').trim():'';
+  var out='<div style="margin:8px 0 2px"><b>🏠 '+(q?q+'-':'')+esc(hn)+(kv?' · кв. '+esc(kv):'')+'</b>'+(ow&&ow.name?' · '+esc(ow.name):'')+'</div>';
+  var pan='';
+  try{
+    var rr=hdApts(q,hn);
+    var apt=null;
+    if(kv){for(var i=0;i<rr.apts.length;i++){if(String(rr.apts[i].kv)===String(kv).toUpperCase()){apt=rr.apts[i];break;}}}
+    if(apt){
+      var v=apt.vdpo||null;
+      var vt='нет записи';
+      if(v){
+        if(v.o2){vt='✓ обойдён (2-й обход)'+(v.o2d?' — '+v.o2d:'');}
+        else if(v.o1){vt='✓ обойдён'+(v.o1d?' — '+v.o1d:'');}
+        else if(v.ref){vt='⛔ отказ (нет доступа)';}
+        else vt='не пройден';
+      }
+      var exp=false;
+      if(vt.indexOf('✓')===0){try{exp=vsIsExpired('vdpo',v)?true:false;}catch(e1){exp=false;}}
+      pan+='🛡 ВДПО: '+vt+(exp?' <b style="color:#b45309">⚠ истёк (нужен новый обход)</b>':'')+'<br>';
+      var sl=apt.seal||null;
+      pan+='🔧 Пломбировка: '+(sl?(sl.done?'✓ проставлена'+(sl.date?' — '+sl.date:''):'не проставлена'):'нет записи')+'<br>';
+      pan+='🚪 Подъезд: '+esc(apt.entr||'—');
+    } else if(kv){pan='<span class="muted">квартира '+esc(kv)+' не найдена в сетке дома</span>';}
+  }catch(e){}
+  if(pan)out+='<div style="font-size:13px;margin-top:4px;line-height:1.5">'+pan+'</div>';
+  var key=normPhone(num);
+  var dt=null;
+  try{var darr=live(S.debtors).filter(function(d){return d.phoneKey===key;});if(darr.length)dt=darr[0];}catch(e){}
+  if(!dt&&kv){try{dt=hdDebtorOf(q,hn,kv);}catch(e){}}
+  if(dt){
+    out+='<div style="margin-top:7px;background:rgba(224,67,67,.13);border:1px solid #e04343;border-radius:8px;padding:6px 10px"><b style="color:#c0392b">💰 Долг: '+hdDebAmt(dt.amount)+'</b>'+(dt.period?' <span style="font-size:12px;color:#8a4b45">'+esc(dt.period)+'</span>':'')+'</div>';
+  }
+  var tot=null;try{tot=hdTotal(q,hn);}catch(e){}
+  var da='';try{da=docAreas(q,hn)?docAreasTxt(q,hn):'';}catch(e){}
+  out+='<div style="font-size:12px;margin-top:6px;color:var(--mut)">Дом '+(q?q+'-':'')+esc(hn)+': квартир '+(tot==null?'—':tot)+(da?' · '+esc(da):'')+'</div>';
+  var hreqs=[];
+  try{hreqs=S.requests.filter(function(r){return !r.deleted&&r.houseId===hid&&r.status!=='done'&&r.status!=='rej';}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).slice(0,10);}catch(e){}
+  if(hreqs.length){out+='<div style="margin-top:6px"><b>🧰 Текущие заявки по дому ('+hreqs.length+'):</b>'+hdReqHtml(q,hn,hreqs)+'</div>';}
+  else{out+='<div style="font-size:12px;margin-top:6px;color:var(--mut)">Текущих заявок по дому нет</div>';}
+  return out;
+}
 
 function vHouses(){
   if(UI.hdView==='old')return vHousesOld();
@@ -16015,6 +16141,7 @@ function hdBack(){UI.hdH=null;UI.hdA=null;UI._hdJump=UI.hq;render();}
 function hdOldView(){UI.hdView='old';UI.hdH=null;UI.hdA=null;render();}
 function hdNewView(){UI.hdView='grid';UI.hdH=null;UI.hdA=null;render();}
 function vHdHouse(){
+  hdEntPullMaybe(function(ch){if(ch)try{render();}catch(e1){}});
   var q=hdQ(UI.hdH.q),h=hdQ(UI.hdH.h);
   var r=hdApts(q,h),apts=r.apts;
   var entrs={};apts.forEach(function(a){if(a.entr)entrs[a.entr]=1;});
@@ -16049,7 +16176,7 @@ function hdNewHouse(){
   S.houses.push({id:uid(),name:h,quarter:q,deleted:false,lat:null,lng:null,updatedAt:now().getTime(),custom:1});
   ['vdpo','seals'].forEach(function(k){S[k].push({id:k+'|'+q+'|'+fq,q:q,house:fq,total:t,checked:0,pct:0,updatedAt:now().getTime(),deleted:false,acts:[],custom:1});});
   if(e>0){S.hEntr=S.hEntr||{};var per=Math.floor(t/e);for(var i=1;i<=t;i++){var en=Math.min(e,Math.floor((i-1)/per)+1);S.hEntr[q+'|'+h+'|'+i]=String(en);}}
-  save();commit();UI.hdQ=q;UI.hdH={q:q,h:h};UI.hdA=null;UI.hdView='grid';render();
+  save();commit();hdEntSave();UI.hdQ=q;UI.hdH={q:q,h:h};UI.hdA=null;UI.hdView='grid';render();
 }
 function hdAddKv(q,h){
   var t=prompt('Номер новой квартиры (можно с буквой, например 7А):','');if(t===null)return;
@@ -16071,7 +16198,7 @@ function hdSetEntr(q,h,kv){
   t=String(t).trim();
   S.hEntr=S.hEntr||{};
   S.hEntr[q+'|'+h+'|'+kv]=t;
-  save();commit();render();
+  save();commit();hdEntSave();render();
 }
 function hdEntPop(q,h){
   if(!canEditHD())return;
@@ -16105,7 +16232,7 @@ function hdEntPop(q,h){
       nums.forEach(function(x,i){S.hEntr[q+'|'+h+'|'+x.kv]=String(Math.min(n,Math.floor(i/per)+1));});
     }
   }
-  save();commit();
+  save();commit();hdEntSave();
   toastW(S.settings&&S.settings.token?'Подъезды сохранены, отправляю в базу…':'Правка сохранена локально — в этой сборке нет токена, обновитесь до sync-версии');
   render();
 }
@@ -16160,8 +16287,7 @@ function hdTpLoad(q,h){
     fr.onload=function(){
       var dataUrl=fr.result;
       toastW('Отправляю техпаспорт на Диск…');
-      fetch(API+'/resources?path='+encodeURIComponent(HD_TP_DIR),{method:'PUT',headers:authH()}).then(function(r){
-        if(r&&!r.ok&&r.status!==409)throw new Error('создание папки: HTTP '+r.status+(r.status===401?' — неверный токен':''));
+      hdEnsureDir(HD_TP_DIR).then(function(){
         return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(HD_TP_DIR+'/'+nm),{headers:authH()});
       }).then(function(r){
         if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+': '+String(t).slice(0,160));});
@@ -20216,7 +20342,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=699;
+var APP_BUILD=700;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
