@@ -15633,7 +15633,7 @@ function vHousesOld(){
   (rows?'<div class="muted" style="margin:4px 0 6px">Показано домов: '+list.length+(UI.hq?' из '+live(S.houses).length:'')+'</div><table><thead><tr><th>Дом</th><th>Открытых заявок</th><th>Всего заявок</th><th>Акты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">'+(UI.hq?'Ничего не найдено':'Пока нет ни одного дома.')+'</div>')+
   '</div>';
 }
-/* ====== ДОМА: НОВЫЙ ВИД (700) ====== */
+/* ====== ДОМА: НОВЫЙ ВИД (701) ====== */
 var APP_HOUSES={"3":{"1":12,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":12,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":59,"4":60,"5А":60,"6":44,"7":44,"8":40},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":59},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":9,"7":12,"8":12,"9":17,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":45,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"23":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58}};
 var OWN_ENTR_MAX=20;
 /* ================= ДОМА: СЕТКА ПО ПОДЪЕЗДАМ (694) ================= */
@@ -16316,7 +16316,7 @@ function hdTpLoad(q,h){
 }
 function hdEePull(q,force){
   if(UI.hdEeBusy)return;
-  if(S.hdEe&&S.hdEe[q]&&!force)return;
+  /* [701] авто-обновление ЭЭ: листинг всегда; если загруженный бланк за тот же месяц и файл не менялся — не качаем (см. ниже) */
   UI.hdEeBusy=1;
   var lstUrl=S.settings.token?API+'/resources/files?path='+encodeURIComponent(HD_EE_DIR)+'&limit=200':API+'/public/resources?public_key='+encodeURIComponent(HD_EE_PUB)+'&limit=200';
   fetchTO(lstUrl,{headers:S.settings.token?authH():{}},20000).then(function(r){return r.ok?r.json():null;}).then(function(j){
@@ -16329,18 +16329,20 @@ function hdEePull(q,force){
       if(!m)return;
       if(m[1]!==String(q))return;
       var d=m[4]+m[3]+'-'+m[2];
-      if(!best||d>best.d)best={d:d,name:n,path:f.path,dd:m[2]};
+      if(!best||d>best.d)best={d:d,name:n,path:f.path,dd:m[2],md:m[2]+'.'+m[3]+'.'+m[4],fm:String(f.modified||'')};
     });
     if(!best){UI.hdEeBusy=0;if(force)toastW('Бланк ЭЭ квартала '+q+' на Диске не найден.');return Promise.reject(best?best:0);}
+    if(!force&&S.hdEe&&S.hdEe[q]&&S.hdEe[q].monD===best.md&&S.hdEe[q].fm&&S.hdEe[q].fm===best.fm){UI.hdEeBusy=0;return null;}
     var dl=S.settings.token?API+'/resources/download?path='+encodeURIComponent(HD_EE_DIR+best.path):API+'/public/resources/download?public_key='+encodeURIComponent(HD_EE_PUB)+'&path='+encodeURIComponent(best.path);
     return fetchTO(dl,{headers:S.settings.token?authH():{}},30000).then(function(r){if(!r.ok)throw new Error('Диск: HTTP '+r.status);return r.json();}).then(function(j2){
       if(!j2||!j2.href)throw new Error('Ссылка на бланк не получена');
       return fetchTO(j2.href,{},30000).then(function(r2){if(!r2.ok)throw new Error('Диск: HTTP '+r2.status);return r2.arrayBuffer();});
     });
   }).then(function(ab){
+    if(!ab){UI.hdEeBusy=0;return null;}
     var p=hdEeParse(new Uint8Array(ab));
     if(!p.q||String(p.q)!==String(q))throw new Error('В бланке другой квартал ('+p.q+')');
-    S.hdEe=S.hdEe||{};S.hdEe[q]={mon:p.mon,monD:p.monD,rows:p.rows};
+    S.hdEe=S.hdEe||{};S.hdEe[q]={mon:p.mon,monD:p.monD,rows:p.rows,fm:best.fm,updatedAt:Date.now()};
     save();commit();UI.hdEeBusy=0;render();
   }).catch(function(e){
     UI.hdEeBusy=0;if(e&&force)toastW('ЭЭ: '+(e&&e.message||'ошибка загрузки'));
@@ -20342,7 +20344,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=700;
+var APP_BUILD=701;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
