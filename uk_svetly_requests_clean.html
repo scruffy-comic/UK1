@@ -15622,7 +15622,7 @@ function vHousesOld(){
   (rows?'<div class="muted" style="margin:4px 0 6px">Показано домов: '+list.length+(UI.hq?' из '+live(S.houses).length:'')+'</div><table><thead><tr><th>Дом</th><th>Открытых заявок</th><th>Всего заявок</th><th>Акты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">'+(UI.hq?'Ничего не найдено':'Пока нет ни одного дома.')+'</div>')+
   '</div>';
 }
-/* ====== ДОМА: НОВЫЙ ВИД (698) ====== */
+/* ====== ДОМА: НОВЫЙ ВИД (699) ====== */
 var APP_HOUSES={"3":{"1":12,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":12,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":59,"4":60,"5А":60,"6":44,"7":44,"8":40},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":59},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":9,"7":12,"8":12,"9":17,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":45,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"23":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58}};
 var OWN_ENTR_MAX=20;
 /* ================= ДОМА: СЕТКА ПО ПОДЪЕЗДАМ (694) ================= */
@@ -15763,7 +15763,7 @@ function hdCellHtml(q,h,apts,a){
   var dots='';
   if(a.w)dots+='<i class="dt" style="background:#2f7fd0" title="СХВ есть"></i>';
   if(a.ee)dots+='<i class="dt" style="background:#8a5cd0" title="Электросчётчик есть"></i>';
-  if(a.vdpo&&a.vdpo.done)dots+='<i class="dt" style="background:#3aa557" title="ВДПО обойдён"></i>';
+  if(a.vdpo&&(a.vdpo.ref||a.vdpo.o1||a.vdpo.o2))dots+='<i class="dt" style="background:#3aa557" title="'+(a.vdpo.ref?'ВДПО: отметка (отказ)':'ВДПО обойдён')+'"></i>';
   if(a.seal&&a.seal.done)dots+='<i class="dt" style="background:#1fa39a" title="Пломбировка проставлена"></i>';
   if(a.reqsOpen)dots+='<i class="dt" style="background:#c0392b" title="Активные заявки: '+a.reqsOpen+'"></i>';
   if(deb)dots+='<i class="dt" style="background:#e04343" title="Долг: '+hdDebAmt(deb.amount)+'"></i>';
@@ -15823,8 +15823,11 @@ function hdGridHtml(q,h,apts){
 function hdQuickActs(kind,a,q,h,kv){
   if(!canEditHD())return '';
   var cur=a?(kind==='vdpo'?a.vdpo:a.seal):null;
-  var done=cur&&cur.done;
-  var b1='<button class="btn s'+(done?'':' acc')+'" onclick="hdQuickMark(\''+kind+'\',\''+hdJ(q)+'\',\''+hdJ(h)+'\',\''+hdJ(kv)+'\')" title="Быстрая отметка">'+(kind==='vdpo'?(done?'✗ Снять обход':'✓ Обойдён'):(done?'✗ Снять':'✓ Проставлена'))+'</button>';
+  var done=cur?(kind==='vdpo'?(cur.ref||cur.o1||cur.o2):cur.done):null;
+  var lbl;
+  if(kind==='vdpo')lbl=cur&&cur.o2?'✗ Снять 2-й обход':(cur&&cur.o1&&!cur.o2&&!cur.ref?'✓ 2-й обход':'✓ Обойдён');
+  else lbl=done?'✗ Снять':'✓ Проставлена';
+  var b1='<button class="btn s'+(done?'':' acc')+'" onclick="hdQuickMark(\''+kind+'\',\''+hdJ(q)+'\',\''+hdJ(h)+'\',\''+hdJ(kv)+'\')" title="Быстрая отметка">'+lbl+'</button>';
   return ' <span style="white-space:nowrap">'+b1+' <button class="btn s" onclick="openApsModal(\''+kind+'\',\''+hdJ(q)+'\',\''+hdJ(q+'-'+h)+'\')" title="Подробно: все квартиры, даты и заметки">Открыть</button></span>';
 }
 function hdReqHtml(q,h,reqs){
@@ -15874,8 +15877,17 @@ function hdPanelHtml(q,h,apts){
     if(canEditHD())et+=' <button class="btn s" onclick="hdEePull(\''+hdJ(q)+'\',1)" style="margin-left:6px">⤓ Загрузить</button>';
   }
   blk('⚡ Электросчётчик',et);
-  var vt=a.vdpo?(a.vdpo.done?'✓ Обойдён'+(a.vdpo.date?' — '+esc(a.vdpo.date):'')+(a.vdpo.note?' · '+esc(a.vdpo.note):''):'Не пройден'):'Записи нет — не отмечался';
-  blk('🛡 ВДПО','<span class="'+(a.vdpo&&a.vdpo.done?'':'muted')+'">'+vt+'</span>'+hdQuickActs('vdpo',a,q,h,a.kv));
+  var vp=a.vdpo,vOK=!!(vp&&(vp.ref||vp.o1||vp.o2));
+  var vt;
+  if(!vp)vt='Записи нет — не отмечался';
+  else if(vp.o2)vt='✓ Обойдён (2-й обход)'+(vp.o2d?' — '+esc(vp.o2d):'')+(vp.note?' · '+esc(vp.note):'');
+  else if(vp.o1)vt='✓ Обойдён'+(vp.o1d?' — '+esc(vp.o1d):'')+(vp.note?' · '+esc(vp.note):'');
+  else if(vp.ref)vt='⛔ Отказ (нет доступа)'+(vp.note?' · '+esc(vp.note):'');
+  else vt='Не пройден';
+  var vexp=false;
+  try{vexp=vp&&(vp.ref||vp.o1||vp.o2)?!!vsIsExpired('vdpo',vp):false;}catch(eV){vexp=false;}
+  if(vexp)vt+=' <b style="color:#b45309">⚠ истёк (нужен новый обход)</b>';
+  blk('🛡 ВДПО','<span class="'+(vOK?'':'muted')+'"'+(vexp?' style="color:#b45309"':'')+'>'+vt+'</span>'+hdQuickActs('vdpo',a,q,h,a.kv));
   var st=a.seal?(a.seal.done?'✓ Проставлена'+(a.seal.date?' — '+esc(a.seal.date):'')+(a.seal.note?' · '+esc(a.seal.note):''):'Не проставлена'):'Записи нет';
   blk('🔧 Пломбировка','<span class="'+(a.seal&&a.seal.done?'':'muted')+'">'+st+'</span>'+hdQuickActs('seals',a,q,h,a.kv));
   var deb=null;try{deb=hdDebtorOf(q,h,a.kv);}catch(eD){deb=null;}
@@ -16103,13 +16115,22 @@ function hdQuickMark(kind,q,h,kv){
   try{found=hdApts(q,h).apts.filter(function(a){return String(a.kv)===String(kv);})[0];}catch(e0){}
   var rec=found?(kind==='vdpo'?found.vdpo:found.seal):null;
   var ds='';
-  try{ds=new Date().toISOString().slice(0,10);}catch(e1){ds='';}
+  try{ds=ymdM();}catch(e1){ds=new Date().toISOString().slice(0,7);}
   if(rec){
-    rec.done=rec.done?0:1;
-    rec.date=rec.done?ds:'';
+    if(kind==='vdpo'){
+      if(!rec.o1&&!rec.o2&&!rec.ref){rec.o1=1;if(!rec.o1d)rec.o1d=ds;}
+      else if(rec.o1&&!rec.o2&&!rec.ref){rec.o2=1;if(!rec.o2d)rec.o2d=ds;}
+      else if(rec.o2){rec.o2=0;rec.o2d='';}
+      else if(rec.o1&&!rec.o2){rec.o1=0;rec.o1d='';}
+      if(rec.ref)rec.ref=0;
+    }else{
+      rec.done=rec.done?0:1;
+      rec.date=rec.done?(rec.date||ds):'';
+    }
     rec.updatedAt=now().getTime();
   }else{
-    A.push({id:kind+'|'+q+'|'+(q+'-'+h)+'|'+kv,kind:kind,q:q,house:(q+'-'+h),apart:kv,done:1,date:ds,note:'',updatedAt:now().getTime()});
+    if(kind==='vdpo')A.push({id:kind+'|'+q+'|'+(q+'-'+h)+'|'+kv,kind:kind,q:q,house:(q+'-'+h),apart:kv,o1:1,o1d:ds,o2:0,o2d:'',ref:0,note:'',updatedAt:now().getTime()});
+    else A.push({id:kind+'|'+q+'|'+(q+'-'+h)+'|'+kv,kind:kind,q:q,house:(q+'-'+h),apart:kv,done:1,date:ds,note:'',updatedAt:now().getTime()});
   }
   saveAps();apsCommit();save();commit();render();
 }
@@ -16139,15 +16160,16 @@ function hdTpLoad(q,h){
     fr.onload=function(){
       var dataUrl=fr.result;
       toastW('Отправляю техпаспорт на Диск…');
-      fetch(API+'/resources?path='+encodeURIComponent(HD_TP_DIR),{method:'PUT',headers:authH()}).catch(function(){}).then(function(){
+      fetch(API+'/resources?path='+encodeURIComponent(HD_TP_DIR),{method:'PUT',headers:authH()}).then(function(r){
+        if(r&&!r.ok&&r.status!==409)throw new Error('создание папки: HTTP '+r.status+(r.status===401?' — неверный токен':''));
         return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(HD_TP_DIR+'/'+nm),{headers:authH()});
       }).then(function(r){
-        if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':''));
+        if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+': '+String(t).slice(0,160));});
         return r.json();
       }).then(function(j){
         return fetch(j.href,{method:'PUT',body:d2b(dataUrl),headers:{'Content-Type':f.type||'application/octet-stream'}});
       }).then(function(p2){
-        if(!p2.ok)throw new Error('загрузка: HTTP '+p2.status);
+        if(!p2.ok)return p2.text().then(function(t){throw new Error('загрузка: HTTP '+p2.status+': '+String(t).slice(0,160));});
         var m=hdHMeta(q,h);
         m.tp='дома/паспорта/'+nm;
         m.name=f.name;
@@ -20194,7 +20216,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=698;
+var APP_BUILD=699;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
