@@ -966,9 +966,12 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   #ee2-ov.on{display:flex}
   #ee2-ov iframe{flex:1 1 auto;width:100%;border:0;background:#f0f2f5}
 /* дома: сетка по подъездам + все дома (694) */
-  .hdpair{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}
-  .hd-panel{flex:0 0 330px;max-width:380px;padding:12px}
-  .hd-hp{flex:1 1 300px;min-width:280px;max-width:620px;padding:12px}
+  .hdwrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}
+  .hdcenter{flex:1 1 420px;display:flex;justify-content:center;min-width:0}
+  .hd-gridwrap{width:100%}
+  .hdside{flex:0 0 340px;width:340px;display:flex;flex-direction:column;gap:10px}
+  .hd-panel{padding:12px;width:100%;box-sizing:border-box}
+  .hd-hp{padding:12px;width:100%;box-sizing:border-box}
   .hd-pb{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}
   .hd-pb:first-of-type{border-top:none}
   .hd-pbt{font-weight:700;font-size:12.5px;color:var(--mut);margin-bottom:3px}
@@ -990,7 +993,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .hd-c.sel{outline:2px solid var(--acc);outline-offset:-1px;color:var(--txt);font-weight:700}
   .hd-c .dts{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px}
   .hd-c .dt{width:5px;height:5px;border-radius:50%;flex:none}
-  @media (max-width:1099px){.hdpair{flex-direction:column}.hd-panel,.hd-hp{max-width:none;flex:auto;width:100%}}
+  @media (max-width:1099px){.hdwrap{flex-direction:column}.hdside{flex:auto;width:100%}.hd-panel,.hd-hp{max-width:none}}
 </style>
 <script>
 //---------------------------------------------------------------------
@@ -15615,7 +15618,7 @@ function vHousesOld(){
   (rows?'<div class="muted" style="margin:4px 0 6px">Показано домов: '+list.length+(UI.hq?' из '+live(S.houses).length:'')+'</div><table><thead><tr><th>Дом</th><th>Открытых заявок</th><th>Всего заявок</th><th>Акты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">'+(UI.hq?'Ничего не найдено':'Пока нет ни одного дома.')+'</div>')+
   '</div>';
 }
-/* ====== ДОМА: НОВЫЙ ВИД (694) ====== */
+/* ====== ДОМА: НОВЫЙ ВИД (695) ====== */
 var APP_HOUSES={"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"3":{"1":14,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":13,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":60,"4":60,"5А":60,"6":46,"7":48,"8":40},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":58},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":8,"7":13,"8":12,"9":15,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":59,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58}};
 var OWN_ENTR_MAX=4;
 /* ================= ДОМА: СЕТКА ПО ПОДЪЕЗДАМ (694) ================= */
@@ -15899,7 +15902,7 @@ function vHouses(){
   }
   var uiHq=UI.hq?'<div class="muted" style="margin:-4px 0 10px">поиск: «'+esc(UI.hq)+'» — очистите строку поиска в шапке, чтобы увидеть все дома</div>':'';
   return '<div class="card">'+
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Дома</h2><span class="muted" style="font-size:12px">сборка 694 · '+totH+' домов</span></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Дома</h2><span class="muted" style="font-size:12px">сборка 695 · '+totH+' домов</span></div>'+
     '<div class="row" style="margin:10px 0 12px;align-items:center">'+
       (canEditHD()?'<button class="btn" onclick="hdNewHouse()">＋ Дом</button>':'')+
       '<button class="btn" onclick="hdOldView()" title="Старый табличный вид">Таблица</button>'+
@@ -15946,9 +15949,8 @@ function vHdHouse(){
     '<button class="btn s" onclick="hdEePull(\''+hdJ(q)+'\',1)">⤓ Бланк ЭЭ</button>'+
     (canEditHD()?'<button class="btn s" onclick="hdAddKv(\''+hdJ(q)+'\',\''+hdJ(h)+'\')">＋ Квартира</button>':'')+
   '</div>';
-  var grid='<div class="hd-gridwrap">'+hdGridHtml(q,h,apts)+'</div>';
-  var pair='<div class="hdpair"><div class="card hd-panel" id="hd-panel">'+hdPanelHtml(q,h,apts)+'</div><div class="card hd-hp" id="hd-hp">'+hdHousePanelHtml(q,h,apts)+'</div></div>';
-  return '<div class="card">'+title+grid+pair+'</div>';
+  var side=(UI.hdA!==null&&UI.hdA!==undefined?'<div class="card hd-panel" id="hd-panel">'+hdPanelHtml(q,h,apts)+'</div>':'')+'<div class="card hd-hp" id="hd-hp">'+hdHousePanelHtml(q,h,apts)+'</div>';
+  return '<div class="card">'+title+'<div class="hdwrap"><div class="hdcenter"><div class="hd-gridwrap">'+hdGridHtml(q,h,apts)+'</div></div><div class="hdside">'+side+'</div></div></div>';
 }
 function hdNewHouse(){
   var q=prompt('Квартал (например 3):','');if(q===null)return;q=hdQ(q);
@@ -20119,7 +20121,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=694;
+var APP_BUILD=695;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
