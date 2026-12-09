@@ -965,8 +965,9 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
     #ee2-ov{display:none;position:fixed;left:0;right:0;bottom:0;top:0;z-index:15;background:var(--bg);flex-direction:column}
   #ee2-ov.on{display:flex}
   #ee2-ov iframe{flex:1 1 auto;width:100%;border:0;background:#f0f2f5}
-/* дома: сетка по подъездам + все дома (694) */
+/* дома: сетка по подъездам + все дома (697) */
   .hdwrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:12px}
+  .hd-pnl{flex:0 0 320px;width:320px;min-width:0;display:flex;flex-direction:column;gap:10px}
   .hdcenter{flex:1 1 420px;display:flex;justify-content:center;min-width:0}
   .hd-gridwrap{width:100%}
   .hdside{flex:0 0 340px;width:340px;display:flex;flex-direction:column;gap:10px}
@@ -985,7 +986,8 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .hd-tile:hover{border-color:var(--acc)}
   .hd-tile b{font-size:13.5px}
   .hd-tile .ht-meta{font-size:10.5px;color:var(--mut);display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hd-eblock{margin:0 0 14px}
+  .hd-eblocks{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:center}
+  .hd-eblock{flex:0 1 auto;min-width:236px;max-width:320px}
   .hd-eh{font-weight:700;font-size:13.5px;margin:0 0 5px}
   .hd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,72px));gap:3px;justify-content:start}
   .hd-c{border:1px solid var(--line);border-radius:5px;min-height:28px;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;background:var(--panel3);color:var(--mut);position:relative;user-select:none;padding:0 3px}
@@ -993,7 +995,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   .hd-c.sel{outline:2px solid var(--acc);outline-offset:-1px;color:var(--txt);font-weight:700}
   .hd-c .dts{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px}
   .hd-c .dt{width:5px;height:5px;border-radius:50%;flex:none}
-  @media (max-width:1099px){.hdwrap{flex-direction:column}.hdside{flex:auto;width:100%}.hd-panel,.hd-hp{max-width:none}}
+  @media (max-width:1099px){.hdwrap{flex-direction:column}.hd-pnl,.hdside{flex:auto;width:100%}.hd-panel,.hd-hp{max-width:none}}
 </style>
 <script>
 //---------------------------------------------------------------------
@@ -15618,15 +15620,16 @@ function vHousesOld(){
   (rows?'<div class="muted" style="margin:4px 0 6px">Показано домов: '+list.length+(UI.hq?' из '+live(S.houses).length:'')+'</div><table><thead><tr><th>Дом</th><th>Открытых заявок</th><th>Всего заявок</th><th>Акты</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">'+(UI.hq?'Ничего не найдено':'Пока нет ни одного дома.')+'</div>')+
   '</div>';
 }
-/* ====== ДОМА: НОВЫЙ ВИД (695) ====== */
-var APP_HOUSES={"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"3":{"1":14,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":13,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":60,"4":60,"5А":60,"6":46,"7":48,"8":40},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":58},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":8,"7":13,"8":12,"9":15,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":59,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58}};
-var OWN_ENTR_MAX=4;
+/* ====== ДОМА: НОВЫЙ ВИД (697) ====== */
+var APP_HOUSES={"3":{"1":12,"2":11,"3":21,"4":21,"5":21,"6":21,"7":12,"8":12,"9":12,"10":12,"11":21,"11А":18,"12":21,"13":20,"13А":18,"14":20,"15":12,"16":12},"4":{"1":18,"2":12,"3":21,"4":21,"5":21,"6":21,"7":18,"8":12,"9":21,"10":12,"11":18,"12":12,"13":21,"14":21,"15":21,"16":21,"17":18,"18":12,"19":18,"20":21},"5":{"1":21,"2":21,"3":21,"4":12,"5":18,"6":18,"7":21,"9":12,"10":21,"11":18,"12":18},"6":{"1":12,"2":12,"3":18,"4":18,"5":21,"6":21,"7":18,"8":18,"9":12,"10":12,"11":18,"12":18,"13":21,"14":21,"15":18,"16":18,"17":12,"18":12,"19":18,"20":18,"21":20,"22":19,"23":18,"24":18,"25":12,"26":12,"27":18,"28":18,"29":19,"30":21,"31":18,"32":18},"7":{"1":18,"1А":12,"2":18,"2А":12,"3":12,"4":21,"5":18,"6":18,"7":18,"7А":12,"8":18,"8А":12,"9":21,"10":12,"11":18,"12":18},"8":{"1":21,"2":21,"3":59,"4":60,"5А":60,"6":44,"7":44,"8":40},"9":{"1":12,"1А":18,"2":12,"3":18,"4":18,"5":18,"6":18,"7":12,"8":12,"9":18,"10":18,"11":18,"12":18},"10":{"1":12,"2":12,"3":12,"4":21,"5":21,"6":18,"7":18,"8":18,"9":18,"10":18,"11":18,"12":58,"13":60,"14":45,"15":40,"16":59},"11":{"1":12},"12":{"1":21,"1А":21,"2":21,"3":12,"4":12,"6":9,"7":12,"8":12,"9":17,"10":23,"11":21,"12":12,"13":12,"14":12},"13":{"1":40,"1А":12,"2":81,"2А":38,"3":81,"3А":21,"4":58,"5":58,"5А":21,"6":81,"6А":38,"7":81,"7А":12,"8":58},"14":{"1":58,"2":81,"3":12,"4":44,"5":21,"6":84,"7":58,"8":58,"9":84,"10":21,"11":44,"12":12,"13":81,"14":58},"15":{"1":58,"2":84,"3":21,"4":12,"5":44,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"16":{"1":58,"2":84,"3":21,"4":12,"5":45,"6":21,"7":84,"8":58,"9":21,"10":58,"11":84,"12":21,"13":21,"14":44,"15":12,"16":84,"17":58,"18":21},"20":{"1":84,"2":58,"3":18,"4":48,"5":18,"6":84,"7":58},"21":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"22":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58,"10":12,"11":48,"12":18,"13":84,"14":58},"23":{"1":84,"2":58,"3":12,"4":48,"5":18,"6":84,"7":58,"8":84,"9":58}};
+var OWN_ENTR_MAX=20;
 /* ================= ДОМА: СЕТКА ПО ПОДЪЕЗДАМ (694) ================= */
 var HD_EE_PUB='https://yadi.sk/d/R4V7Tcvj_UqBZQ';
 var HD_EE_DIR='disk:/УК/ЭЭ/бланки_показаний';
 var HD_TP_DIR='disk:/УК/дома/паспорта';
 function hdQ(q){return String(q===undefined||q===null?'':q).trim();}
 function hdJ(s){return String(s===undefined||s===null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function toastW(m){toast(String(m||''));}
 function hdTel(v){v=String(v||'').replace(/\D/g,'');if(v.length===10)v='7'+v;if(v.length===11&&v[0]==='8')v='7'+v.slice(1);return v.length===11?'+'+v:String(v||'');}
 function hdTotal(q,h){var m=APP_HOUSES&&APP_HOUSES[q];if(!m)return null;var v=m[String(h)];return (v===undefined||v===null)?null:v;}
 function hdDateStr(ts){try{var d=new Date(ts||0);return d.toLocaleDateString('ru-RU');}catch(e){return '';}}
@@ -15753,13 +15756,15 @@ function hdCellHtml(q,h,apts,a){
 }
 function hdGridHtml(q,h,apts){
   var es=hdEntrs(apts);
-  var out='';
+  if(es.length===1&&es[0]==='—'){
+    return '<div class="hd-grid">'+apts.map(function(a){return hdCellHtml(q,h,apts,a);}).join('')+'</div>';
+  }
+  var out='<div class="hd-eblocks">';
   es.forEach(function(e){
     var list=apts.filter(function(a){return (a.entr||'—')===e;});
-    var lbl=e==='—'?(apts.length>1?'Без подъезда':'Квартиры'):'Подъезд '+e;
-    out+='<div class="hd-eblock"><div class="hd-eh">'+esc(lbl)+' <span class="muted" style="font-weight:400">'+list.length+'</span></div><div class="hd-grid">'+list.map(function(a){return hdCellHtml(q,h,apts,a);}).join('')+'</div></div>';
+    out+='<div class="hd-eblock"><div class="hd-eh">'+esc('Подъезд '+e)+' <span class="muted" style="font-weight:400">'+list.length+'</span></div><div class="hd-grid">'+list.map(function(a){return hdCellHtml(q,h,apts,a);}).join('')+'</div></div>';
   });
-  return out;
+  return out+'</div>';
 }
 function hdQuickActs(kind,a,q,h,kv){
   if(!canEditHD())return '';
@@ -15770,14 +15775,19 @@ function hdQuickActs(kind,a,q,h,kv){
 }
 function hdReqHtml(q,h,reqs){
   return reqs.map(function(r){
-    var acts=hdActsOf(r);
-    var ic='';
-    if(acts.length){
-      var cl=hdJ(acts[0].cloud||'');
-      ic=' <span style="cursor:pointer" title="Актов: '+acts.length+' — открыть" onclick="event.stopPropagation();actShow(\''+cl+'\')">📜</span>';
-    }
-    return '<div style="margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><a href="javascript:void(0)" onclick="openReq(\''+r.id+'\')">#'+r.num+' '+esc(r.category)+' · '+esc(stName(r.status))+'</a>'+ic+'</div>';
+    return '<div style="margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><a href="javascript:void(0)" onclick="openReq(\''+r.id+'\')">#'+r.num+' '+esc(r.category)+' · '+esc(stName(r.status))+'</a></div>';
   }).join('');
+}
+function hdAptActsHtml(q,h,a){
+  var hid=hdFindHouseId(q,h);
+  var allreqs=S.requests.filter(function(r){return !r.deleted&&(r.houseId===hid&&String(r.apart)===String(a.kv)||a.ls&&r.account===a.ls);});
+  var acts=[];
+  allreqs.forEach(function(r){hdActsOf(r).forEach(function(p){if(p&&(p.pv||p.cloud))acts.push({p:p,r:r});});});
+  acts.sort(function(x,y){return (y.r.updatedAt||y.p.t||0)-(x.r.updatedAt||x.p.t||0);});
+  if(!acts.length)return '<span class="muted">Актов по квартире нет</span>';
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px">'+acts.map(function(x){
+    return '<div class="archact" title="Акт · заявка №'+x.r.num+'" onclick="actShow(\''+hdJ(x.p.cloud)+'\')">'+(x.p.pv?'<img data-actpv="'+esc(x.p.pv)+'" alt="акт" loading="lazy">':'📄')+'</div>';
+  }).join('')+'</div>';
 }
 function hdPanelHtml(q,h,apts){
   var a=null;
@@ -15819,6 +15829,7 @@ function hdPanelHtml(q,h,apts){
   reqs.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0);});
   var rt=reqs.length?hdReqHtml(q,h,reqs):'<span class="muted">Заявок по квартире нет</span>';
   blk('🧰 Заявки',rt);
+  blk('📜 Акты квартиры',hdAptActsHtml(q,h,a));
   return '<div class="hd-ptitle">Кв. '+esc(a.kv)+(a.entr?' · подъезд '+esc(a.entr):'')+' <span class="muted">· дом '+esc(q)+'-'+esc(h)+'</span></div>'+B.join('');
 }
 function hdShowFile(cloud){
@@ -15902,7 +15913,7 @@ function vHouses(){
   }
   var uiHq=UI.hq?'<div class="muted" style="margin:-4px 0 10px">поиск: «'+esc(UI.hq)+'» — очистите строку поиска в шапке, чтобы увидеть все дома</div>':'';
   return '<div class="card">'+
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Дома</h2><span class="muted" style="font-size:12px">сборка 695 · '+totH+' домов</span></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Дома</h2><span class="muted" style="font-size:12px">сборка 697 · '+totH+' домов</span></div>'+
     '<div class="row" style="margin:10px 0 12px;align-items:center">'+
       (canEditHD()?'<button class="btn" onclick="hdNewHouse()">＋ Дом</button>':'')+
       '<button class="btn" onclick="hdOldView()" title="Старый табличный вид">Таблица</button>'+
@@ -15949,8 +15960,9 @@ function vHdHouse(){
     '<button class="btn s" onclick="hdEePull(\''+hdJ(q)+'\',1)">⤓ Бланк ЭЭ</button>'+
     (canEditHD()?'<button class="btn s" onclick="hdAddKv(\''+hdJ(q)+'\',\''+hdJ(h)+'\')">＋ Квартира</button>':'')+
   '</div>';
-  var side=(UI.hdA!==null&&UI.hdA!==undefined?'<div class="card hd-panel" id="hd-panel">'+hdPanelHtml(q,h,apts)+'</div>':'')+'<div class="card hd-hp" id="hd-hp">'+hdHousePanelHtml(q,h,apts)+'</div>';
-  return '<div class="card">'+title+'<div class="hdwrap"><div class="hdcenter"><div class="hd-gridwrap">'+hdGridHtml(q,h,apts)+'</div></div><div class="hdside">'+side+'</div></div></div>';
+  var pnl='<div class="card hd-panel" id="hd-panel">'+hdPanelHtml(q,h,apts)+'</div>';
+  var side='<div class="card hd-hp" id="hd-hp">'+hdHousePanelHtml(q,h,apts)+'</div>';
+  return '<div class="card">'+title+'<div class="hdwrap"><div class="hd-pnl" id="hd-pnl">'+pnl+'</div><div class="hdcenter"><div class="hd-gridwrap">'+hdGridHtml(q,h,apts)+'</div></div><div class="hdside">'+side+'</div></div></div>';
 }
 function hdNewHouse(){
   var q=prompt('Квартал (например 3):','');if(q===null)return;q=hdQ(q);
@@ -20121,7 +20133,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=695;
+var APP_BUILD=697;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
