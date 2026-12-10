@@ -3356,8 +3356,14 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
 
 /* ===== sync714: мобильный вид работника (wmob) ===== */
   body.wmob{overflow-x:hidden;}
-  body.wmob,body.wmob *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+  body.wmob,body.wmob *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important;}
   body.wmob .modal-bg,body.wmob .modal{animation:none;}
+  /* [716] спецэффекты выключены, фоны принудительно непрозрачные (в т.ч. темы «Стекло») */
+  body.wmob.th-glasslight{--card:#ffffff;--line:#dde2ea;--hdr:#ffffff;--panel:#f6f8fb;--panel2:#e9edf3;--panel3:#c8d0dc;--btn-bg:#e9edf3;--btn-tx:#1e2632;--btn-hv:#dde3ec;--tabon:#e2f2e9;--tabontx:#14734a;--sh:none;}
+  body.wmob.th-glass{--card:#1d2430;--line:#2b3442;--hdr:#171d27;--panel:#232b39;--panel2:#262f3d;--panel3:#323d4b;--btn-bg:#262f3d;--btn-tx:#e6ebf3;--btn-hv:#323d4b;--tabon:rgba(47,165,109,.18);--sh:none;}
+  body.wmob .modal-bg{background:var(--bg)!important;}
+  .wmob-bg .wmob-modal{background:var(--card);}
+  .wmo-row{box-shadow:none;}
   .wmo-h{font-size:20px;margin:2px 0 8px;}
   .wmo-tabs{display:flex;gap:8px;margin:0 0 10px;}
   .wmo-tb{flex:1;padding:12px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;font-weight:700;cursor:pointer;}
@@ -15831,7 +15837,7 @@ function openReqWMob(id){
       '<div class="row" style="margin-top:6px;gap:8px;align-items:center"><input id="m-matqty" inputmode="decimal" class="wcm" style="flex:1;min-width:0" placeholder="Кол-во"><button class="btn s" id="m-matadd" style="margin:0">Добавить</button></div>'+
       '<div id="m-paybox">'+payHtml(r,true)+'</div>'+
     '</div></details>'+
-    '<div class="wmo-foot"><button class="btn '+(isOpen(r)?'p':'g')+' wcard-btn" id="'+(isOpen(r)?'m-wdone':'m-wreopen')+'">'+(isOpen(r)?'✓ Выполнено':'↩ Вернуть в работу')+'</button></div>'+
+    '<div class="wmo-foot"><button class="btn p wcard-btn" id="m-wsave">💾 Сохранить</button>'+(isOpen(r)?'':'<button class="btn g wcard-btn" id="m-wreopen" style="margin-top:8px">↩ Вернуть в работу</button>')+'</div>'+
   '</div>';
   document.body.appendChild(m);
   if(r.urgency==='ur')urStart(r);
@@ -15841,14 +15847,9 @@ function openReqWMob(id){
   chatBind(m,r);
   vidHydrate(m);
   if(m.querySelector('#m-wreopen'))m.querySelector('#m-wreopen').onclick=function(){reopenReq(id);};
-  if(m.querySelector('#m-wdone'))m.querySelector('#m-wdone').onclick=function(){
-    var r2=null;for(var i2=0;i2<S.requests.length;i2++)if(S.requests[i2].id===id)r2=S.requests[i2];
-    if(!r2)return;
-    var marked=chatRes(r2);
-    if(!marked){alert('Сначала укажите результат в чате заявки: напишите, что сделано, и отправьте это сообщение — оно станет результатом.');return;}
-    marked.res=true;
-    if(r2.status!=='done'){r2.status='done';r2.updatedAt=now().getTime();try{log(r2,'Закрыта (выполнено)');}catch(eL){}}
-    save();commit();closeModal();render();
+  /* [716] «Сохранить» — сохраняет изменения (чат, материалы) и закрывает карточку; статус не меняет */
+  if(m.querySelector('#m-wsave'))m.querySelector('#m-wsave').onclick=function(){
+    save();commit();closeModal();
   };
 }
 function vMine(){
@@ -20848,7 +20849,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=715; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=716; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
