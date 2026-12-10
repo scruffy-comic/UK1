@@ -8775,7 +8775,7 @@ function vWind(){
   Object.keys(S.wind.ref).forEach(function(qq){(S.wind.ref[qq]||[]).forEach(function(rr){allRows++;if(wiEntry(rr.ls,m))allPassed++;});allF+=Object.keys(wFailAct(qq,m)).length;});
   var fAct=wFailAct(UI.wiQ,m),fq=Object.keys(fAct).length;
   var unpSrc=((S.wind.unp||{})[m])||{};var unpN=0;for(var uk1 in unpSrc){if(unpSrc[uk1]&&!unpSrc[uk1].cleared)unpN++;}
-  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+(bot+smsN)+(smsN?' (СМС: '+smsN+')':'')+' · вручную: '+hand+(fq?' · <b style="color:#f0b046">⚠ отказов: '+fq+'</b>':'')+(unpN?' · <b style="color:#f0b046;cursor:pointer" onclick="wUnpPop()">📩 нераспознанных СМС: '+unpN+'</b>':'')+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · <span style="cursor:pointer;text-decoration:underline" onclick="wSmsJournalPop()">📜 журнал СМС</span> · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b>'+(allF?' · ⚠ отказов: '+allF:'')+'</div>';
+  html+='<div class="muted" style="margin:6px 0 8px">Передали: '+passed+' из '+rows.length+' · через бот: '+(bot+smsN)+(smsN?' (СМС: '+smsN+')':'')+' · вручную: '+hand+(fq?' · <b style="color:#f0b046;cursor:pointer;text-decoration:underline" onclick="wFailsAllPop(&quot;'+esc(UI.wiQ)+'&quot;)" title="Клик — список отказов">⚠ отказов: '+fq+'</b>':'')+(unpN?' · <b style="color:#f0b046;cursor:pointer" onclick="wUnpPop()">📩 нераспознанных СМС: '+unpN+'</b>':'')+(S.wind.botVer?' · журнал бота v'+S.wind.botVer:'')+' · <span style="cursor:pointer;text-decoration:underline" onclick="wSmsJournalPop()">📜 журнал СМС</span> · прошлое — из бланка '+(S.wind.refM[UI.wiQ]||'')+'<br><b>Всего по посёлку: '+allPassed+' из '+allRows+' передали</b>'+(allF?' · <span style="color:#f0b046;cursor:pointer;text-decoration:underline" onclick="wFailsAllPop(&quot;&quot;)" title="Клик — все отказы по посёлку">⚠ отказов: '+allF+'</span>':'')+'</div>';
   if(unpN)html+='<div class="card" style="margin:10px 0 8px;padding:8px 12px;cursor:pointer" onclick="wUnpPop()"><b style="color:#f0b046">📩 Нераспознанные СМС: '+unpN+'</b> <span class="muted" style="font-size:12.5px">— бот не смог разобрать (квартиру не определил), показания не записаны. Клик — список с текстом СМС и причиной</span></div>';
   var byH={};
   rows.forEach(function(r){(byH[r.h]=byH[r.h]||[]).push(r);});
@@ -8836,10 +8836,16 @@ function wFailPop(ls){
     '<div style="color:#f0b046;font-weight:600">Причина: '+esc(f.reason||'не принято')+'</div>'+
     sm+
     '<div class="mini" style="margin-top:10px">ЛС '+esc(r.ls)+' · зав. № '+(r.sn?esc(r.sn):'—')+(entry?'<br>Показание в журнале уже есть ('+esc(wFmtV(entry.v))+' от '+wTs(entry.t)+')':'')+'</div>'+
+    '<div style="margin-top:10px"><div class="mini" style="margin-bottom:4px">Занести показание прямо отсюда:</div><div style="display:flex;gap:8px;align-items:center"><input id="w-fail-in" inputmode="decimal" style="width:130px;text-align:right;font-size:17px" placeholder="показание"><button class="btn" id="w-fail-rec">Записать</button></div></div>'+
     '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="w-fail-open">Открыть карточку</button><button class="btn s" id="w-fail-del" style="color:#c0392b">🗑 Удалить отказ</button><button class="btn s" id="w-fail-close">Закрыть</button></div>';
   ov.appendChild(box);
   ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
   document.body.appendChild(ov);
+  document.getElementById('w-fail-rec').onclick=function(){
+    var v2=document.getElementById('w-fail-in').value;
+    if(wFixRecord(ls,v2)){document.body.removeChild(ov);render();}
+  };
+  document.getElementById('w-fail-in').onkeydown=function(ev){if(ev.key==='Enter')document.getElementById('w-fail-rec').click();};
   document.getElementById('w-fail-open').onclick=function(){document.body.removeChild(ov);UI.wiLS=ls;render();};
   document.getElementById('w-fail-del').onclick=function(){
     var m2=UI.wiM||ym();
@@ -8864,7 +8870,7 @@ function wUnpPop(){
   var rows=list.map(function(o){
     var u=o.u;
     return '<div style="border-bottom:1px solid var(--line);padding:8px 0">'
-      +'<div style="font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(wTs(u.ts))+' · '+esc(u.name||'СМС')+(u.via==='queue'?' · 📱 из СМС-очереди':u.via==='chat'?' · чат бота':'')+'</span><span class="btn s" style="padding:2px 8px;color:#c0392b;cursor:pointer" onclick="wUnpDel(\''+o.key+'\')">🗑</span></div>'
+      +'<div style="font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(wTs(u.ts))+' · '+esc(u.name||'СМС')+(u.via==='queue'?' · 📱 из СМС-очереди':u.via==='chat'?' · чат бота':'')+'</span><span class="btn s" style="padding:2px 8px;cursor:pointer" onclick="wFixPickFor(\''+o.key+'\')">✍ Занести</span><span class="btn s" style="padding:2px 8px;color:#c0392b;cursor:pointer" onclick="wUnpDel(\''+o.key+'\')">🗑</span></div>'
       +'<div style="color:#f0b046;margin:2px 0 4px">'+esc(u.reason||'не разобрал')+'</div>'
       +(u.sms?'<div style="background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;font-size:13px">'+esc(u.sms)+'</div>':'')
       +'</div>';
@@ -8890,7 +8896,152 @@ function wUnpDel(key){
   var ovp=document.getElementById('w-unpov');if(ovp)document.body.removeChild(ovp);
   render();
 }
+function wFailAddrTxt(q,ls){var r=((S.wind.ref||{})[q]||[]).filter(function(x){return x.ls===ls;})[0];return r?(q+'-'+r.h+'-'+r.kv):('ЛС '+ls);}
+function wFixFailClear(ls){
+  var m=UI.wiM||ym();
+  var f=((S.wind.fails||{})[m]||{})[ls];
+  if(f){f.cleared='man';f.clearedTs=Date.now();commit();wToast('Отказ убран — если придёт новый, появится заново');}
+}
+function wFixRecord(ls,val){
+  windEnsure();
+  var m=UI.wiM||ym();
+  var s=String(val||'').replace(/\s/g,'');
+  if(!s){wToast('Введите показание',true);return false;}
+  var n=wNum(s);
+  if(n==null||n<0){wToast('Показание — неотрицательное число',true);return false;}
+  var prev=wiPrevFor(ls,m);
+  if(prev!=null&&prev!==''&&n<prev-1e-9&&!confirm('Показание меньше прошлого ('+wFmtV(prev)+'). Всё равно записать?'))return false;
+  if(prev!=null&&prev!==''&&n===prev&&!confirm('Показание равно прошлому. Всё равно записать?'))return false;
+  S.wind.months[m]=S.wind.months[m]||{};
+  S.wind.months[m][ls]={v:n,t:now().getTime(),who:whoAm(),via:'hand'};
+  var sf=((S.wind.fails||{})[m]||{})[ls];
+  if(sf&&!sf.cleared){sf.cleared='man';sf.clearedTs=Date.now();}
+  save();commit();
+  return true;
+}
+function wFixSetPop(q,ls){
+  windEnsure();
+  var old=document.getElementById('w-fixov');if(old)old.parentNode.removeChild(old);
+  var ov=document.createElement('div');ov.id='w-fixov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1001;display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:460px;width:100%;max-height:80vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.4);font-size:14px';
+  var r=((S.wind.ref||{})[q]||[]).filter(function(x){return x.ls===ls;})[0];
+  var m=UI.wiM||ym();
+  var prev=wiPrevFor(ls,m);
+  var e=wiEntry(ls,m);
+  box.innerHTML='<div style="font-weight:600;margin-bottom:4px">✍ Занести показание · '+(r?esc(q+'-'+r.h+'-'+r.kv):'ЛС '+esc(ls))+' · '+esc(m)+'</div>'
+    +'<div class="mini" style="margin-bottom:8px">ЛС '+esc(ls)+' · прошлое: '+wFmtV(prev)+(e?' · в журнале уже есть '+wFmtV(e.v)+' от '+wTs(e.t):'')+'</div>'
+    +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="w-fix-in" inputmode="decimal" style="width:130px;text-align:right;font-size:17px" placeholder="показание"><button class="btn" id="w-fix-rec">Записать</button><button class="btn s" id="w-fix-close">Закрыть</button></div>';
+  ov.appendChild(box);
+  ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  document.getElementById('w-fix-close').onclick=function(){document.body.removeChild(ov);};
+  var fin=document.getElementById('w-fix-in');
+  fin.onkeydown=function(ev){if(ev.key==='Enter')document.getElementById('w-fix-rec').click();};
+  document.getElementById('w-fix-rec').onclick=function(){
+    if(wFixRecord(ls,fin.value)){
+      if(UI.wFixUnp){var m3=UI.wiM||ym();S.wind.unp=S.wind.unp||{};S.wind.unp[m3]=S.wind.unp[m3]||{};var uu=S.wind.unp[m3][UI.wFixUnp];if(uu&&!uu.cleared){uu.cleared='man';uu.clearedTs=Date.now();commit();}UI.wFixUnp=null;}
+      document.body.removeChild(ov);
+      var fx=document.getElementById('w-failsov');if(fx)document.body.removeChild(fx);
+      var up=document.getElementById('w-unpov');if(up)document.body.removeChild(up);
+      render();
+    }
+  };
+  setTimeout(function(){try{fin.focus();}catch(e){}},60);
+}
+function wFailsAllPop(q){
+  windEnsure();
+  UI.failsQ=q||'';
+  var m=UI.wiM||ym();
+  var qs=q?[q]:Object.keys(S.wind.ref||{}).sort(function(a,b){return wqSort(a)-wqSort(b)||String(a).localeCompare(String(b));});
+  var list=[];
+  qs.forEach(function(qq){var fa=wFailAct(qq,m);for(var ls in fa){if(fa[ls])list.push({q:qq,ls:ls,f:fa[ls]});}});
+  list.sort(function(a,b){return (b.f.ts||0)-(a.f.ts||0);});
+  var old=document.getElementById('w-failsov');if(old)old.parentNode.removeChild(old);
+  var ov=document.createElement('div');ov.id='w-failsov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:620px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px';
+  var rows=list.map(function(o){
+    var u=o.f;
+    return '<div style="border-bottom:1px solid var(--line);padding:8px 0">'
+      +'<div style="font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>⚠ '+esc(wFailAddrTxt(o.q,o.ls))+'</span><span class="mini">'+wTs(u.ts)+(u.name?' · '+esc(u.name):'')+'</span></div>'
+      +'<div style="color:#f0b046;margin:2px 0 2px">'+esc(u.reason||'не принято')+'</div>'
+      +(u.sms?'<div style="background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:6px 8px;white-space:pre-wrap;word-break:break-word;font-size:12.5px;margin-bottom:4px">'+esc(u.sms)+'</div>':'')
+      +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="btn s" style="cursor:pointer" onclick="wFixSetPop(&quot;'+esc(o.q)+'&quot;,&quot;'+esc(o.ls)+'&quot;)">✍ Занести показание</span><span class="btn s" style="color:#c0392b;cursor:pointer" onclick="wFixFailClear(\''+esc(o.ls)+'\');wFailsAllPopRefresh()">🗑 Убрать</span></div>'
+      +'</div>';
+  }).join('');
+  box.innerHTML='<div style="font-weight:600;margin-bottom:4px">⚠ Не принятые показания · '+esc(m)+(q?' · '+esc(wqName(q)):' · все кварталы')+'</div>'
+    +'<div class="mini" style="margin-bottom:8px">Отказы бота по СМС-показаниям. «Занести» — внести показание вручную прямо отсюда, «Убрать» — снять отказ (если придёт новый, появится заново).</div>'
+    +(rows||'<div class="mini">Отказов нет.</div>')
+    +'<div style="display:flex;margin-top:12px"><button class="btn s" id="w-fails-close">Закрыть</button></div>';
+  ov.appendChild(box);
+  ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  document.getElementById('w-fails-close').onclick=function(){document.body.removeChild(ov);};
+}
+function wFailsAllPopRefresh(){
+  var cur=document.getElementById('w-failsov');
+  var q=UI.failsQ||'';
+  if(cur){document.body.removeChild(cur);wFailsAllPop(q);render();}
+}
+function wFixPick(prefill){
+  windEnsure();
+  var old=document.getElementById('w-fixpickov');if(old)old.parentNode.removeChild(old);
+  var ov=document.createElement('div');ov.id='w-fixpickov';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1002;display:flex;align-items:center;justify-content:center;padding:16px';
+  var box=document.createElement('div');
+  box.style.cssText='background:var(--card);color:var(--txt);border-radius:14px;max-width:520px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.4);font-size:14px';
+  box.innerHTML='<div style="font-weight:600;margin-bottom:4px">✍ Занести показание — найдите квартиру</div>'
+    +'<div class="mini" style="margin-bottom:8px">Введите адрес (например «21-9-17» или «9-17») или лицевой счёт. Клик по найденной квартире — ввод показания.</div>'
+    +'<input id="w-fixq" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--txt)" placeholder="21-9-17 или ЛС">'
+    +'<div id="w-fixres" style="margin-top:8px;max-height:52vh;overflow:auto"></div>'
+    +'<div style="display:flex;margin-top:12px"><button class="btn s" id="w-fixp-close">Закрыть</button></div>';
+  ov.appendChild(box);
+  ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  document.getElementById('w-fixp-close').onclick=function(){UI.wFixUnp=null;document.body.removeChild(ov);};
+  var qin=document.getElementById('w-fixq');
+  if(prefill)qin.value=String(prefill);
+  qin.oninput=wFixPickFilter;
+  wFixPickFilter();
+  setTimeout(function(){try{qin.focus();}catch(e){}},60);
+}
+function wFixPickFilter(){
+  var res=document.getElementById('w-fixres');if(!res)return;
+  var qin=document.getElementById('w-fixq');
+  var raw=String((qin&&qin.value)||'').trim();
+  var need=raw.replace(/[^\d]/g,'');
+  var out=[];
+  if(need){
+    var qs=Object.keys(S.wind.ref||{}).sort(function(a,b){return wqSort(a)-wqSort(b)||String(a).localeCompare(String(b));});
+    qs.forEach(function(qq){
+      (S.wind.ref[qq]||[]).forEach(function(r){
+        var addr=String(qq)+'-'+r.h+'-'+r.kv;
+        var key=addr.replace(/[^\d]/g,'');
+        if(key.indexOf(need)>=0||String(r.ls).indexOf(need)>=0)out.push({q:qq,r:r,addr:addr});
+      });
+    });
+  }
+  out=out.slice(0,40);
+  var m=UI.wiM||ym();
+  res.innerHTML=need?out.map(function(o){
+    var prev=wiPrevFor(o.r.ls,m);var e=wiEntry(o.r.ls,m);
+    return '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0;cursor:pointer" onclick="wFixPickSet(\''+esc(o.q)+'\',\''+esc(o.r.ls)+'\')">'
+      +'<span><b>'+esc(o.addr)+'</b> <span class="mini">ЛС '+esc(o.r.ls)+(prev!=null&&prev!==''?' · прош. '+wFmtV(prev):'')+(e?' · есть '+wFmtV(e.v):'')+'</span></span><span class="btn s" style="padding:2px 8px">✍</span></div>';
+  }).join(''):'<div class="mini">Начните вводить адрес или лицевой счёт.</div>';
+}
+function wFixPickSet(q,ls){
+  var pk=document.getElementById('w-fixpickov');if(pk)document.body.removeChild(pk);
+  wFixSetPop(q,ls);
+}
+function wFixPickFor(unpKey){
+  UI.wFixUnp=String(unpKey||'');
+  wFixPick('');
+}
 function vWindHouse(){
+
   windEnsure();
   var q=UI.wiQ,ls=UI.wiLS;
   var r=(S.wind.ref[q]||[]).find(function(x){return x.ls===ls;});
@@ -14718,13 +14869,35 @@ function wSmsJournalPop(){
   box.innerHTML='<div style="font-weight:600;margin-bottom:6px">📜 Журнал приёма СМС</div>'
     +'<div class="mini" style="margin-bottom:8px">Строки из консоли бота: приём показаний по СМС (очередь + чат бота). Бот пишет сюда в реальном времени.</div>'
     +'<div id="w-smslog-body" style="background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:56vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;color:var(--mut)">Загружаю…</div>'
-    +'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn s" id="w-smslog-ref">Обновить</button><button class="btn s" id="w-smslog-close">Закрыть</button></div>';
+    +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn s" id="w-smslog-add">✍ Занести показание</button><button class="btn s" id="w-smslog-ref">Обновить</button><button class="btn s" id="w-smslog-close">Закрыть</button></div>';
   ov.appendChild(box);
   ov.onclick=function(ev){if(ev.target===ov)document.body.removeChild(ov);};
   document.body.appendChild(ov);
   document.getElementById('w-smslog-close').onclick=function(){document.body.removeChild(ov);};
   document.getElementById('w-smslog-ref').onclick=wSmsJournalLoad;
+  document.getElementById('w-smslog-add').onclick=function(){wFixPick('');};
   wSmsJournalLoad();
+}
+var wSmsJLines=[];
+function wSmsJFailStatus(line){
+  var s=String(line||'');
+  var mt=/\[смс-чат\][^·]*·\s*([a-z-]+)\s*·/.exec(s);
+  if(mt){
+    return (mt[1]==='ok'||mt[1]==='disk-ok')?null:mt[1];
+  }
+  if(/^\[смс-очередь\]/.test(s)||/^\[смс\]/.test(s)){
+    if(s.indexOf('✅')>=0)return null;
+    if(/(не записал|не разобрал|не удалось|несколько квартир|фамилия|не совпадает|сверьте|не распознал|не нашёл|не определил|не смог|напишите число)/i.test(s))return 'fail';
+  }
+  return null;
+}
+function wFixJournalLine(i){
+  var ln=wSmsJLines[i]||'';
+  var pre='';
+  var m3=/(\d{1,2})[-\/](\d{1,3})[-\/](\d{1,3})/.exec(ln);
+  if(m3)pre=m3[1]+'-'+m3[2]+'-'+m3[3];
+  else{var m4=/(\d{1,3})[-\/](\d{1,3})(?![\d\/-])/.exec(ln);if(m4)pre=m4[1]+'-'+m4[2];}
+  wFixPick(pre);
 }
 function wSmsJournalLoad(){
   var b=document.getElementById('w-smslog-body');
@@ -14742,7 +14915,15 @@ function wSmsJournalLoad(){
     if(txt==null)return;
     var lines=String(txt).split('\n').filter(Boolean);
     if(!lines.length){b.textContent='Журнал пока пуст.';return;}
-    b.textContent=lines.join('\n');
+    wSmsJLines=lines.slice();
+    var nFail=0;
+    b.innerHTML=lines.map(function(ln,i){
+      var st=wSmsJFailStatus(ln);
+      if(st)nFail++;
+      var style='padding:2px 0;border-bottom:1px dashed var(--line);'+(st?'color:#b45309;':'color:var(--mut);');
+      var btn=st?' <span class="btn s" style="padding:1px 8px;cursor:pointer;margin-left:6px" onclick="wFixJournalLine('+i+')">✍ Занести</span>':'';
+      return '<div style="'+style+'">'+esc(ln)+btn+'</div>';
+    }).join('');
     b.scrollTop=b.scrollHeight;
   }).catch(function(e){b.textContent='Ошибка чтения журнала: '+(e&&e.message?e.message:e);});
 }
@@ -20667,7 +20848,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=714; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=715; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
