@@ -3353,7 +3353,45 @@ header.hdr-full::after{display:none;}
 body.hdr-full-body{padding-top:0;}
 @media (hover:none){header:hover{transform:translateY(calc(-100% + 14px));}}
 header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);font-size:10px;opacity:.55;pointer-events:none;}
-</style>
+
+/* ===== sync714: мобильный вид работника (wmob) ===== */
+  body.wmob{overflow-x:hidden;}
+  body.wmob,body.wmob *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+  body.wmob .modal-bg,body.wmob .modal{animation:none;}
+  .wmo-h{font-size:20px;margin:2px 0 8px;}
+  .wmo-tabs{display:flex;gap:8px;margin:0 0 10px;}
+  .wmo-tb{flex:1;padding:12px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;font-weight:700;cursor:pointer;}
+  .wmo-tb.on{background:var(--acc);color:#fff;border-color:var(--acc);}
+  .wmo-list{display:flex;flex-direction:column;gap:8px;}
+  .wmo-row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.15);}
+  .wmo-row:active{background:var(--panel3);}
+  .wmo-row.wmo-over{border-color:#b55353;box-shadow:inset 3px 0 0 #d05454;}
+  .wmo-row-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14.5px;}
+  .wmo-pill{font-size:11.5px;font-weight:700;color:#fff;background:#3f6ea6;border-radius:8px;padding:2px 8px;white-space:nowrap;}
+  .wmo-pill.ov{background:#d05454;}
+  .wmo-addr{font-size:15px;overflow-wrap:anywhere;}
+  .wmo-desc{margin-top:3px;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+  .wmo-res{margin-top:4px;font-size:12.5px;color:#1a7a4a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}
+  .wmo-meta{margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut);align-items:center;}
+  .wmo-due.ov{color:#e56363;font-weight:700;}
+  .wmo-empty{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut);font-size:15px;}
+  .wmob-bg{padding:0;}
+  .wmob-bg .wmob-modal{max-width:none;width:100%;min-height:100%;border:none;border-radius:0;box-shadow:none;padding:10px 12px 14px;animation:none;}
+  .wmo-head{display:flex;align-items:flex-start;gap:8px;justify-content:space-between;position:sticky;top:-10px;margin:-10px -12px 4px;padding:8px 10px 8px;background:var(--card);z-index:3;border-bottom:1px solid var(--line);}
+  .wmo-head-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;min-width:0;}
+  .wmo-x{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:16px;cursor:pointer;line-height:1;}
+  .wmo-addrbig{font-size:22px;font-weight:800;overflow-wrap:anywhere;}
+  .wmo-telline{margin-top:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .wmo-name{font-size:16px;font-weight:700;}
+  .wmo-tel{display:inline-block;background:rgba(47,165,109,.12);border:1px solid rgba(47,165,109,.5);color:#1a7a4a;border-radius:20px;padding:8px 14px;font-weight:700;font-size:16px;text-decoration:none;}
+  .wmo-descbig{margin-top:8px;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .wmo-meta2{margin-top:6px;color:var(--mut);font-size:14px;}
+  .wmo-sec-h{font-weight:800;font-size:15px;}
+  .wmob-bg .chatfeed{min-height:120px;}
+  .wmo-mat{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:12px;}
+  .wmo-mat summary{font-weight:700;font-size:15px;cursor:pointer;}
+  .wmo-foot{position:sticky;bottom:-14px;margin:10px -12px -14px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:3;}
+  </style>
 </head>
 <body>
 <header>
@@ -4292,7 +4330,7 @@ function render(){
   var pinEl=app.querySelector('#pin-in');
   var pinHad=pinEl?pinEl.value:null;
   var pinFocused=pinEl&&document.activeElement===pinEl;
-  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,dsan:vDirSan,delek:vDirElek,drep:vDRep,djrnl:vDJrnl,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,priem:vPriem,ee:vEe})[UI.tab]();
+  app.innerHTML=({list:vList,call:vCall,new:vNew,map:vMap,mine:vMine,arch:vArch,bot:vBot,houses:vHouses,hq:vHq,workers:vWorkers,sched:vSched,staff:vStaff,dsan:vDirSan,delek:vDirElek,drep:vDRep,djrnl:vDJrnl,data:vData,reports:vReports,owners:vOwners,debtors:vDebtors,vdpo:vVdpo,seals:vSeals,water:vWater,docs:vDocs,transfers:vTransfers,priem:vPriem,ee:vEe,wmob:vWmob})[(wmobActive()&&UI.tab==='mine')?'wmob':UI.tab]();
   if(UI.tab==='call'){callLogEnsure();recLoad();callLogRender();}
   if(UI.tab==='map')initMap();
   if(UI.tab==='docs'&&UI.docMap)docMapInit();
@@ -15534,6 +15572,104 @@ function workerSend(){
     dl(new Blob([body],{type:'application/json'}),name);
   }
 }
+/* ================= МОБИЛЬНЫЙ ВИД РАБОТНИКА (714) ================= */
+function wmobActive(){
+  try{
+    if(!isWorkerUser())return false;
+    if(devIsPC())return false;
+    return (window.innerWidth||9999)<900;
+  }catch(e){return false;}
+}
+function wmobAddr(r){
+  var h=houseById(r.houseId);
+  return (h&&h.quarter?esc(h.quarter)+'-':'')+esc(h?h.name:'—')+(r.apart?'-'+esc(r.apart):'')+(r.entr?', п.'+esc(r.entr):'');
+}
+function wmobRow(r){
+  var addr=wmobAddr(r);
+  var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
+  var sv=null;try{sv=seenLoad()[r.id];}catch(eS){}
+  var cnt=0;try{cnt=newEvents(r).total;}catch(eN){}
+  if(!sv&&isOpen(r))cnt=(r.notes||[]).length+(r.photos||[]).length+(r.resultPhotos||[]).length;
+  var res='';if(!isOpen(r)){try{var _cr=chatRes(r);res=_cr?_cr.text:(r.result||'');}catch(eRv){res=r.result||'';}}
+  return '<div class="wmo-row'+(overdue?' wmo-over':'')+'" data-lid="'+r.id+'" onclick="openReq(\''+r.id+'\')">'+
+    '<div class="wmo-row-t"><span class="wmo-pill'+(overdue?' ov':'')+'">'+(isOpen(r)?'В работе':'Завершена')+'</span><b>№'+r.num+'</b><b class="wmo-addr">'+addr+'</b>'+(cnt?'<span class="nbadge">'+cnt+'</span>':'')+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span>':'')+'</div>'+
+    (r.desc?'<div class="wmo-desc">'+esc(r.desc)+'</div>':'')+
+    (!isOpen(r)&&res?'<div class="wmo-res">✓ '+esc(res)+'</div>':'')+
+    '<div class="wmo-meta"><span>'+esc(r.category)+'</span>'+(r.dueDate?'<span class="wmo-due'+(overdue?' ov':'')+'">⏳ '+esc(dueDisplay(r))+'</span>':'')+'<span class="wmo-time">'+fmt(r.createdAt)+'</span></div>'+
+  '</div>';
+}
+function vWmob(){
+  var me=S.settings.identity;
+  if(!me)return vMine();
+  var reqs=live(S.requests).filter(function(r){return workerAssigned(r,me);});
+  var FAR=8640000000000000;
+  var open=reqs.filter(function(r){return isOpen(r);}).sort(function(a,b){
+    var da=a.dueDate?dueTs(a):FAR,db=b.dueDate?dueTs(b):FAR;
+    return da-db||b.createdAt-a.createdAt;
+  });
+  var done=reqs.filter(function(r){return !isOpen(r);}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).slice(0,50);
+  UI.mineTab=(UI.mineTab==='done')?'done':'my';
+  var body=UI.mineTab==='my'
+    ?(open.length?open.map(wmobRow).join(''):'<div class="wmo-empty">Открытых задач нет — всё сделано</div>')
+    :(done.length?done.map(wmobRow).join(''):'<div class="wmo-empty">Завершённых задач нет</div>');
+  return '<h2 class="wmo-h">Мои задачи — '+esc(workerName(me)||'')+'</h2>'+
+    '<div class="wmo-tabs"><button class="wmo-tb'+(UI.mineTab==='my'?' on':'')+'" onclick="UI.mineTab=\'my\';render()">В работе · '+open.length+'</button>'+
+    '<button class="wmo-tb'+(UI.mineTab==='done'?' on':'')+'" onclick="UI.mineTab=\'done\';render()">Завершённые · '+done.length+'</button></div>'+
+    '<div class="wmo-list">'+body+'</div>';
+}
+function openReqWMob(id){
+  var r=null;for(var i=0;i<S.requests.length;i++)if(S.requests[i].id===id)r=S.requests[i];
+  if(!r)return;
+  UI.openId=id;UI.pend=[];UI.pendId=id;UI.replyTo=null;UI.chatQ='';UI.chatLim=0;
+  var m=document.createElement('div');m.className='modal-bg wmob-bg';
+  var addr=wmobAddr(r);
+  m.innerHTML='<div class="modal wmob-modal" id="mbox">'+
+    '<div class="wmo-head">'+
+      '<div class="wmo-head-t"><b>№'+r.num+'</b>'+reqBadge(r)+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span> <span class="urtimer" data-created="'+r.createdAt+'" data-rid="'+r.id+'" id="urtimer"></span>':urBadge(r))+'</div>'+
+      '<button class="wmo-x" id="m-close2">✕</button>'+
+    '</div>'+
+    '<div class="wmo-addrbig">'+addr+(r.address?'<div style="font-size:14px;font-weight:600;color:var(--mut);margin-top:2px">'+esc(r.address)+'</div>':'')+'</div>'+
+    ((r.name||r.phone)?'<div class="wmo-telline">'+(r.name?'<span class="wmo-name">'+esc(r.name)+'</span>':'')+(r.phone?'<a class="wmo-tel" href="tel:'+esc(r.phone)+'">📞 '+esc(r.phone)+'</a>':'')+'</div>':'')+
+    (r.desc?'<div class="wmo-descbig">'+esc(r.desc)+'</div>':'')+
+    '<div class="wmo-meta2">'+esc(r.category)+(r.urgency&&r.urgency!=='usual'?' · '+esc(urName(r.urgency)):'')+(r.dueDate?' · срок '+esc(dueDisplay(r)):'')+'</div>'+
+    resBarHtml(r)+
+    (r.parentId?subParentNote(r):'')+
+    (!r.parentId&&subList(r).length?'<div style="margin-top:10px">'+subListHtml(r)+'</div>':'')+
+    houseInfoBlock(r)+
+    '<div class="wmo-sec-h" style="margin-top:12px">Чат</div>'+
+    '<div id="m-notes" class="tl chatfeed" style="margin:4px 0 0">'+chatHtml(r)+'</div>'+
+    '<div id="vid-upstat" class="muted" style="margin:4px 0 0;font-size:14px"></div>'+
+    '<div class="row" style="gap:6px;align-items:flex-end;margin:6px 0 0">'+
+      '<input id="m-newnote" class="wcm" style="flex:1;min-width:0" placeholder="Сообщение…">'+
+      '<label for="m-chatphoto" title="Прикрепить фото, видео или файл" style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;cursor:pointer;color:#3f6ea6;background:var(--panel2);border:1px solid var(--line)">'+CLIP_SVG+'<input type="file" id="m-chatphoto" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple style="display:none"></label>'+
+      '<button class="btn s p" id="m-noteadd" style="flex:0 0 auto;margin:0;width:46px;height:42px;padding:0;font-size:16px">➤</button>'+
+    '</div>'+
+    '<details class="wmo-mat"><summary>🧰 Материалы и оплата</summary><div>'+
+      '<div id="m-mat">'+matHtml(r)+'</div>'+
+      '<input id="m-matname" class="wcm" style="width:100%" placeholder="Наименование материала">'+
+      '<div class="row" style="margin-top:6px;gap:8px;align-items:center"><input id="m-matqty" inputmode="decimal" class="wcm" style="flex:1;min-width:0" placeholder="Кол-во"><button class="btn s" id="m-matadd" style="margin:0">Добавить</button></div>'+
+      '<div id="m-paybox">'+payHtml(r,true)+'</div>'+
+    '</div></details>'+
+    '<div class="wmo-foot"><button class="btn '+(isOpen(r)?'p':'g')+' wcard-btn" id="'+(isOpen(r)?'m-wdone':'m-wreopen')+'">'+(isOpen(r)?'✓ Выполнено':'↩ Вернуть в работу')+'</button></div>'+
+  '</div>';
+  document.body.appendChild(m);
+  if(r.urgency==='ur')urStart(r);
+  hydrateBotPhotos(m);
+  m.addEventListener('click',function(e){if(e.target===m)closeModal();});
+  m.querySelector('#m-close2').onclick=closeModal;
+  chatBind(m,r);
+  vidHydrate(m);
+  if(m.querySelector('#m-wreopen'))m.querySelector('#m-wreopen').onclick=function(){reopenReq(id);};
+  if(m.querySelector('#m-wdone'))m.querySelector('#m-wdone').onclick=function(){
+    var r2=null;for(var i2=0;i2<S.requests.length;i2++)if(S.requests[i2].id===id)r2=S.requests[i2];
+    if(!r2)return;
+    var marked=chatRes(r2);
+    if(!marked){alert('Сначала укажите результат в чате заявки: напишите, что сделано, и отправьте это сообщение — оно станет результатом.');return;}
+    marked.res=true;
+    if(r2.status!=='done'){r2.status='done';r2.updatedAt=now().getTime();try{log(r2,'Закрыта (выполнено)');}catch(eL){}}
+    save();commit();closeModal();render();
+  };
+}
 function vMine(){
   var me=S.settings.identity;
   if(!me)return '<div class="card"><h2>Мои заявки</h2><div class="empty">Выберите, кто работает на этом устройстве, — на вкладке «Экспорт / Настройки». После этого здесь появятся заявки, назначенные на вас.<br><br><button class="btn p" onclick="UI.tab=\'data\';renderTabs();render()">Перейти в настройки</button></div></div>';
@@ -16711,6 +16847,7 @@ function applyWorkerTabs(){
   if(UI.tab==='ee'&&!eeOk){UI.tab='list';render();return;}
   document.body.classList.toggle('wmode',!!allow);
   document.body.classList.toggle('dirmode',!!dir);
+  document.body.classList.toggle('wmob',wmobActive());
   var btns=document.querySelectorAll('#tabs button');
   for(var i=0;i<btns.length;i++){
     var bt=btns[i].getAttribute('data-t');
@@ -17514,6 +17651,7 @@ function chatKbFix(inp){
   }
 }
 function openReq(id){
+  if(wmobActive()){openReqWMob(id);return;} /* [714] мобильный вид работника */
   if(isWorkerUser()){openReqW(id);return;}
   var r=null;for(var i=0;i<S.requests.length;i++)if(S.requests[i].id===id)r=S.requests[i];
   if(!r)return;
@@ -20529,7 +20667,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=713;
+var APP_BUILD=714; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
