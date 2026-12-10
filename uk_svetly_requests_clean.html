@@ -18446,6 +18446,7 @@ function cfReacHtml(r,i){
   }
   return out?'<div class="cf-reacrow" onclick="event.stopPropagation()">'+out+'</div>':'';
 }
+function cfAiWho(w){var s=String(w||'').toLowerCase();return s.indexOf('ассистент')>=0||s.indexOf('асистент')>=0||s.indexOf('алис')>=0;}/*[713] правка сообщений ассистента*/
 function cfBubbleTap(id,i){
   closeCfMenu();
   cfMenuShow(id,i,null,null);
@@ -18460,7 +18461,7 @@ function cfMenuShow(id,i,x,y){
     '<a href="#" onclick="cfMenuDo(\'reply\',\''+id+'\','+i+');return false">↩ Ответить</a>'+
     '<a href="#" onclick="cfMenuDo(\'mark\',\''+id+'\','+i+');return false">'+(c.res?'Снять результат':'Результат')+'</a>'+
     '<a href="#" onclick="cfMenuDo(\'own\',\''+id+'\','+i+');return false">'+(c.own?'Снять отправку собственнику':'📨 Собственнику')+'</a>'+
-    (mine?'<a href="#" onclick="cfMenuDo(\'edit\',\''+id+'\','+i+');return false">✎ Изменить</a>':'')+
+    ((mine||cfAiWho(c.who))?'<a href="#" onclick="cfMenuDo(\'edit\',\''+id+'\','+i+');return false">✎ Изменить</a>':'')+
     (mine?'<a href="#" class="d" onclick="cfMenuDo(\'del\',\''+id+'\','+i+');return false">🗑 Удалить</a>':'')+
     '<a href="#" onclick="cfMenuDo(\'copy\',\''+id+'\','+i+');return false">⧉ Копировать</a>'+
     '</div>';
@@ -20528,7 +20529,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=712;
+var APP_BUILD=713;
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
