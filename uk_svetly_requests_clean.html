@@ -3366,7 +3366,7 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
   .wmo-row{box-shadow:none;}
   .wmo-h{font-size:20px;margin:2px 0 8px;}
   .wmo-tabs{display:flex;gap:8px;margin:0 0 10px;}
-  .wmo-tb{flex:1;padding:12px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:15px;font-weight:700;cursor:pointer;}
+  .wmo-tb{flex:1;padding:12px 4px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer;}
   .wmo-tb.on{background:var(--acc);color:#fff;border-color:var(--acc);}
   .wmo-list{display:flex;flex-direction:column;gap:8px;}
   .wmo-row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.15);}
@@ -15777,11 +15777,11 @@ function wmobRow(r){
   var sv=null;try{sv=seenLoad()[r.id];}catch(eS){}
   var cnt=0;try{cnt=newEvents(r).total;}catch(eN){}
   if(!sv&&isOpen(r))cnt=(r.notes||[]).length+(r.photos||[]).length+(r.resultPhotos||[]).length;
-  var res='';if(!isOpen(r)){try{var _cr=chatRes(r);res=_cr?_cr.text:(r.result||'');}catch(eRv){res=r.result||'';}}
+  var res='';try{var _cr=chatRes(r);res=_cr?_cr.text:(r.result||'');}catch(eRv){res=r.result||'';}
   return '<div class="wmo-row'+(overdue?' wmo-over':'')+'" data-lid="'+r.id+'" onclick="openReq(\''+r.id+'\')">'+
     '<div class="wmo-row-t"><span class="wmo-pill'+(overdue?' ov':'')+'">'+(isOpen(r)?'В работе':'Завершена')+'</span><b>№'+r.num+'</b><b class="wmo-addr">'+addr+'</b>'+(cnt?'<span class="nbadge">'+cnt+'</span>':'')+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span>':'')+'</div>'+
     (r.desc?'<div class="wmo-desc">'+esc(r.desc)+'</div>':'')+
-    (!isOpen(r)&&res?'<div class="wmo-res">✓ '+esc(res)+'</div>':'')+
+    (res?'<div class="wmo-res">✓ '+esc(res)+'</div>':'')+
     '<div class="wmo-meta"><span>'+esc(r.category)+'</span>'+(r.dueDate?'<span class="wmo-due'+(overdue?' ov':'')+'">⏳ '+esc(dueDisplay(r))+'</span>':'')+'<span class="wmo-time">'+fmt(r.createdAt)+'</span></div>'+
   '</div>';
 }
@@ -15795,12 +15795,18 @@ function vWmob(){
     return da-db||b.createdAt-a.createdAt;
   });
   var done=reqs.filter(function(r){return !isOpen(r);}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).slice(0,50);
-  UI.mineTab=(UI.mineTab==='done')?'done':'my';
+  var wmobHasRes=function(r){var c=null;try{c=chatRes(r);}catch(eCr){c=null;}return !!((r.result&&String(r.result).trim())||(c&&c.text&&String(c.text).trim()));};
+  var work=open.filter(function(r){return !wmobHasRes(r);});
+  var resd=open.filter(function(r){return wmobHasRes(r);});
+  if(UI.mineTab!=='done'&&UI.mineTab!=='res')UI.mineTab='my';
   var body=UI.mineTab==='my'
-    ?(open.length?open.map(wmobRow).join(''):'<div class="wmo-empty">Открытых задач нет — всё сделано</div>')
-    :(done.length?done.map(wmobRow).join(''):'<div class="wmo-empty">Завершённых задач нет</div>');
+    ?(work.length?work.map(wmobRow).join(''):'<div class="wmo-empty">В работе задач нет — всё сделано</div>')
+    :(UI.mineTab==='res'
+      ?(resd.length?resd.map(wmobRow).join(''):'<div class="wmo-empty">Заявок с результатом нет</div>')
+      :(done.length?done.map(wmobRow).join(''):'<div class="wmo-empty">Завершённых задач нет</div>'));
   return '<h2 class="wmo-h">Мои задачи — '+esc(workerName(me)||'')+'</h2>'+
-    '<div class="wmo-tabs"><button class="wmo-tb'+(UI.mineTab==='my'?' on':'')+'" onclick="UI.mineTab=\'my\';render()">В работе · '+open.length+'</button>'+
+    '<div class="wmo-tabs"><button class="wmo-tb'+(UI.mineTab==='my'?' on':'')+'" onclick="UI.mineTab=\'my\';render()">В работе · '+work.length+'</button>'+
+    '<button class="wmo-tb'+(UI.mineTab==='res'?' on':'')+'" onclick="UI.mineTab=\'res\';render()">С результатом · '+resd.length+'</button>'+
     '<button class="wmo-tb'+(UI.mineTab==='done'?' on':'')+'" onclick="UI.mineTab=\'done\';render()">Завершённые · '+done.length+'</button></div>'+
     '<div class="wmo-list">'+body+'</div>';
 }
@@ -20849,7 +20855,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=716; /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=717; /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
