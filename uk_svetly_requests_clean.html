@@ -236,6 +236,7 @@
   .lc-cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:start;margin-top:7px;} /* [v606] фикс. колонки: Заявитель/Исполнители/Наблюдатели всегда на одной вертикали */
   .lc-col{min-width:0;}
   .lc-maincol{min-width:0;}
+  .lc-cols.lc-h5{grid-template-columns:minmax(0,1.9fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr);}
   .lc-media{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px 0;}
   .lc-th{position:relative;display:inline-flex;width:52px;height:52px;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--panel2);border:1px solid var(--panel3);flex:0 0 auto;}
   .lc-th img{width:100%;height:100%;object-fit:cover;}
@@ -11594,18 +11595,19 @@ function rowHtml(r){var muted=['done','rej'].indexOf(r.status)>=0?' rw-done':'';
     '<td>'+(ws.length?ws.map(function(n){return esc(n);}).join('<br>'):'—')+'</td></tr>';}
 
 function isNarrowW(){try{return (window.innerWidth||9999)<=700;}catch(e){return false;}}
+function mediaCountOf(r){var n=0,i,a;for(i=0,a=(r.photos||[]);i<a.length;i++)if(a[i]&&!a[i].deleted)n++;for(i=0,a=(r.resultPhotos||[]);i<a.length;i++)if(a[i]&&!a[i].deleted)n++;for(i=0,a=(r.videos||[]);i<a.length;i++)if(a[i]&&!a[i].deleted)n++;return n;}
 function lcMediaHtml(r){
   var items=[],n=0,i,p,v;
   var ph=(r.photos||[]),rp=(r.resultPhotos||[]),vd=(r.videos||[]);
   for(i=0;i<ph.length;i++){p=ph[i];if(!p||p.deleted)continue;n++;
-    if(items.length<6)items.push(p.data?'<img class="lc-th" loading="lazy" alt="" src="'+p.data+'" onclick="showPhoto(this.src)">':(p.cloud?'<img class="lc-th" loading="lazy" alt="акт" data-actpv="'+esc(p.pv||p.cloud)+'" data-act="'+esc(p.cloud)+'" onclick="lcActClick(this)">':''));}
+    if(items.length<6)items.push(p.data?'<img class="lc-th" loading="lazy" alt="" src="'+p.data+'" onclick="event.stopPropagation();showPhoto(this.src)">':(p.cloud?'<img class="lc-th" loading="lazy" alt="акт" data-actpv="'+esc(p.pv||p.cloud)+'" data-act="'+esc(p.cloud)+'" onclick="event.stopPropagation();lcActClick(this)">':''));}
   for(i=0;i<rp.length;i++){p=rp[i];if(!p||p.deleted)continue;n++;
-    if(items.length<6)items.push(p.data?'<img class="lc-th" loading="lazy" alt="" src="'+p.data+'" onclick="showPhoto(this.src)">':(p.cloud?'<img class="lc-th" loading="lazy" alt="акт" data-actpv="'+esc(p.pv||p.cloud)+'" data-act="'+esc(p.cloud)+'" onclick="lcActClick(this)">':''));}
+    if(items.length<6)items.push(p.data?'<img class="lc-th" loading="lazy" alt="" src="'+p.data+'" onclick="event.stopPropagation();showPhoto(this.src)">':(p.cloud?'<img class="lc-th" loading="lazy" alt="акт" data-actpv="'+esc(p.pv||p.cloud)+'" data-act="'+esc(p.cloud)+'" onclick="event.stopPropagation();lcActClick(this)">':''));}
   for(i=0;i<vd.length;i++){v=vd[i];if(!v||v.deleted)continue;n++;
-    if(items.length<6)items.push('<div class="lc-th lc-thv" title="'+esc(v.name||'видео')+'" onclick="vidOpen(\''+r.id+'\','+r.videos.indexOf(v)+')">'+(v.poster?'<img src="'+v.poster+'" alt="">':'')+'<span class="vplay">\u25b6</span></div>');}
+    if(items.length<6)items.push('<div class="lc-th lc-thv" title="'+esc(v.name||'видео')+'" onclick="event.stopPropagation();vidOpen(\''+r.id+'\','+r.videos.indexOf(v)+')">'+(v.poster?'<img src="'+v.poster+'" alt="">':'')+'<span class="vplay">\u25b6</span></div>');}
   if(!n)return '';
   var more=n-items.length;
-  return '<div class="lc-media">'+items.join('')+(more>0?'<div class="lc-more" onclick="openReq(\''+r.id+'\')">+'+more+'</div>':'')+'</div>';
+  return '<div class="lc-media">'+items.join('')+(more>0?'<div class="lc-more" onclick="event.stopPropagation();openReq(\''+r.id+'\')">+'+more+'</div>':'')+'</div>';
 }
 function lcActClick(el){try{actShow(el.getAttribute('data-act')||'');}catch(e1){}}
 function rowCardHtml(r,cp){
@@ -11624,6 +11626,7 @@ function rowCardHtml(r,cp){
   var badges=seenBadge(r)+(r.src==='statement'&&r.innum?' <span class="badge b-stmt">Заявление</span>':srcBadge(r))+ownBadge(r)+debtBadge(r)+typeBadge(r)+catBadge(r)+paidBadge(r)+(r.urgency==='ur'?'':urBadge(r))+reqBadge(r)+grpBadge(r);
   var foldFlag=UI.fold?UI.fold[r.id]:undefined;
   var folded=(foldFlag===true)||(foldFlag===undefined&&r.status==='done');
+  var hasM=false;try{hasM=mediaCountOf(r)>0;}catch(eM){}
   return '<div class="lcard click'+rowCls(r)+muted+(isOver?' lc-over':'')+(isOpen(r)&&r.urgency==='ur'?' lc-ur':'')+anim+(up?' lc-new':'')+(folded?' lc-folded':'')+'" draggable="true" data-id="'+r.id+'" data-lid="'+r.id+'">'+
     '<div class="lc-top">'+
       (isOpen(r)&&r.urgency==='ur'?'<span class="ur-center"><span class="badge b-ur">Аварийная</span><span class="urtimer" data-created="'+r.createdAt+'" data-rid="'+r.id+'"></span></span>':'')+
@@ -11637,7 +11640,7 @@ function rowCardHtml(r,cp){
       '<span class="lc-badges" style="margin-left:auto">'+badges+'</span>'+
       '<span class="muted" style="font-size:12px;white-space:nowrap">'+fmt(r.createdAt)+'</span>'+
     '</div>'+
-    (folded?'':'<div class="lc-cols">'+
+    (folded?'':'<div class="lc-cols'+(hasM?' lc-h5':'')+'">'+
       '<div class="lc-col lc-maincol">'+
         (r.desc?'<div class="lc-desc">'+esc(r.desc)+'</div>':'<div class="muted" style="font-size:13px">—</div>')+
         ''+
@@ -11654,9 +11657,9 @@ function rowCardHtml(r,cp){
       (cp?'':'<div class="lc-col">'+
         '<div class="muted" style="font-size:11.5px;margin-bottom:2px">Наблюдатели</div>'+
         (obs.length?obs.map(function(n){return '<div style="font-size:12.5px">'+esc(n)+'</div>';}).join(''):'<div class="muted" style="font-size:12.5px">—</div>')+
-      '</div>')+
+      '  </div>')+
+    (hasM?'<div class="lc-col lc-colm"><div class="muted" style="font-size:11.5px;margin-bottom:2px">Медиа</div>'+lcMediaHtml(r)+'</div>':'')+
     '</div>')+
-    (folded?'':lcMediaHtml(r))+
     (subs&&subShown?'<div class="subline">'+subListHtml(r)+'</div>':'')+
     (rv&&!folded?'<div class="lc-result"><span class="badge" style="background:var(--cg);color:var(--cgt);font-weight:600">Результат</span><span>'+esc(rv)+'</span></div>':'')+
   '</div>';}
@@ -20911,7 +20914,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=721 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=722 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
