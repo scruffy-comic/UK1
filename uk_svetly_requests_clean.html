@@ -4713,7 +4713,7 @@ function vsTable(kind,q){
       '<table class="list"><tr><th>Дом</th><th>Квартир</th><th>'+(kind==='vdpo'?'Обследовано':'Пломб')+'</th><th style="width:110px">%</th><th>Сетка</th><th></th></tr>'+all.map(function(x){
       var ed=vsCanEdit();
       return '<tr><td><b>'+esc(x.house)+'</b> <span class="muted">'+pvQName(x.q)+'</span>'+(vsExpCount(kind,x.q,x.house)?' <span class="badge b-exp">⏱ истёк: '+vsExpCount(kind,x.q,x.house)+'</span>':'')+'</td><td'+(ed?' style="cursor:pointer" title="Нажмите, чтобы изменить количество квартир" onclick="vsSetTotal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')"':'')+'>'+(x.total||0)+'</td><td>'+(x.checked||0)+'</td><td>'+pvBar(x.pct||0)+' <b>'+Math.round((x.pct||0)*10)/10+'%</b></td>'+
-      '<td class="hgcell">'+(kind==='seals'?vsHouseGrid(kind,x.q,x.house):'')+'</td><td>'+(ed?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
+      '<td class="hgcell">'+vsHouseGrid(kind,x.q,x.house)+'</td><td>'+(ed?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x.q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
   }).join('')+'</table>';
   }
   var arr=vsAllHouses(kind,q);
@@ -4723,7 +4723,7 @@ function vsTable(kind,q){
     (arr.length?arr.map(function(x){
     var ed2=vsCanEdit();
     return '<tr><td><b>'+esc(x.house)+'</b>'+(vsExpCount(kind,q,x.house)?' <span class="badge b-exp">⏱ истёк: '+vsExpCount(kind,q,x.house)+'</span>':'')+'</td><td'+(ed2?' style="cursor:pointer" title="Нажмите, чтобы изменить количество квартир" onclick="vsSetTotal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\')"':'')+'>'+(x.total||0)+'</td><td>'+(x.checked||0)+'</td><td>'+pvBar(x.pct||0)+' <b>'+Math.round((x.pct||0)*10)/10+'%</b></td>'+
-      '<td class="hgcell">'+(kind==='seals'?vsHouseGrid(kind,q,x.house):'')+'</td>'+
+      '<td class="hgcell">'+vsHouseGrid(kind,q,x.house)+'</td>'+
       '<td>'+(ed2?'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\')">Квартиры</button>':'<button class="btn s" onclick="openApsModal(\''+kind+'\',\''+q+'\',\''+esc(x.house)+'\',1)">👁 Просмотр</button>')+'</td></tr>';
   }).join(''):'<tr><td colspan="6" class="muted">Ничего не найдено</td></tr>')+'</table>';
 }
@@ -4740,8 +4740,20 @@ function vsHouseGrid(kind,q,house){
   var gh='';
   l.forEach(function(a){
     var st=apsSt(a);
-    var tt=(st?'Состояние: '+apsStLabel(st)+'\n':'')+(a.date?('Дата пломбировки: '+a.date+'\n'):'')+'Кв. '+a.apart+(a.note?' · '+a.note:'');
-    gh+='<div class="gcell st-'+st+'" title="'+esc(tt)+'" onclick="apsCellMenu(\''+kind+'\',\''+String(q).replace(/'/g,"\\'")+'\',\''+String(house).replace(/'/g,"\\'")+'\',\''+a.id+'\',this)">'+esc(String(a.apart))+'</div>';
+    if(kind==='vdpo'){
+      var tt2='Кв. '+a.apart;
+      if(a.ref)tt2+='\nОтказ от обследования';
+      else{
+        if(a.o1||a.o1d)tt2+='\nОбход 1: '+(a.o1d||'дата не указана')+(vsIsExpiredO1(a)?' ⏱ истёк':'');
+        if(a.o2||a.o2d)tt2+='\nОбход 2: '+(a.o2d||'дата не указана')+(vsIsExpiredO2(a)?' ⏱ истёк':'');
+        if(!a.o1&&!a.o2&&!a.o1d&&!a.o2d)tt2+='\nОбходов не было';
+      }
+      if(a.note)tt2+='\n'+a.note;
+      gh+='<div class="gcell st-'+st+'" title="'+esc(tt2)+'">'+esc(String(a.apart))+'</div>';
+    }else{
+      var tt=(st?'Состояние: '+apsStLabel(st)+'\n':'')+(a.date?('Дата пломбировки: '+a.date+'\n'):'')+'Кв. '+a.apart+(a.note?' · '+a.note:'');
+      gh+='<div class="gcell st-'+st+'" title="'+esc(tt)+'" onclick="apsCellMenu(\''+kind+'\',\''+String(q).replace(/'/g,"\\'")+'\',\''+String(house).replace(/'/g,"\\'")+'\',\''+a.id+'\',this)">'+esc(String(a.apart))+'</div>';
+    }
   });
   return '<div class="hgridmini">'+gh+'</div>';
 }
@@ -20912,7 +20924,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=724 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=725 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
