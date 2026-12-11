@@ -11880,7 +11880,8 @@ function contactSave(id){
   if(!c){for(i=0;i<(S.contacts||[]).length;i++){var x=S.contacts[i];if(!x.deleted&&k&&x.phoneKey===k){c=x;break;}}}
   if(c){c.name=name;c.phone=ph;c.phoneKey=k;c.quarter=h?h.quarter:'';c.houseName=h?h.name:'';c.houseId=h?h.id:'';c.apart=ap;c.kind=g('cf-kind')||'';c.note=g('cf-note');c.updatedAt=t;}
   else S.contacts.push({id:'c'+uid(),name:name,phone:ph,phoneKey:k,quarter:h?h.quarter:'',houseName:h?h.name:'',houseId:h?h.id:'',apart:ap,kind:g('cf-kind')||'',note:g('cf-note'),createdAt:t,updatedAt:t,deleted:false});
-  save();commit();closeModal();
+  var _okC=save();commit();closeModal(); /*[720]*/
+  if(!_okC){try{syncMsg('⚠ Контакт сохранён в базе на Диске, но НЕ записан локально (квота браузера). После обновления страницы подтяните «Загрузить с Диска».');}catch(eC0){}}
   if(UI.tab==='owners')render();
   else if(UI.tab==='call')callSearch();
 }
@@ -16191,7 +16192,7 @@ function hdEntSave(){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(j){
-      return fetchTO(j.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:obj},2,20000);
+      return fetchTO(j.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:obj},20000); /*[720] фикс: fetchTO(url,opts,ms) — раньше 3-й аргумент был 'tries=2' и abort шёл через 2 мс («signal is aborted without reason»)*/
     }).then(function(r){
       if(r&&r.ok)hdToastShow('✓ Подъезды записаны в отдельный файл синхронизации — подтянутся на всех устройствах');
       else hdToastShow('⚠ Файл подъездов не записан ('+((r&&r.status)||'сеть')+') — правки только на этом устройстве');
@@ -20675,7 +20676,7 @@ function applyMerge(d){
     else{delete d.debtors;S._packBad=true;}
   }
   var changed=false;
-  var mergeCols=['requests','workers','houses','staff','owners','docs','disp','vdpo','seals','transfers','drafts','sealPend','clean','priem'];
+  var mergeCols=['requests','workers','houses','staff','owners','docs','disp','vdpo','seals','transfers','drafts','sealPend','clean','priem','contacts']; /*[720] контакты синхронизируются с Диском*/
   var skipCols={};
   if(!isWorkerOnly()){
     var dO=(typeof d.owners==='object'&&d.owners)?d.owners:null;
@@ -20690,6 +20691,7 @@ function applyMerge(d){
   if(S.workers.filter(function(w){return !w.deleted}).length>=10&&dWl<3)skipCols.workers=true;
   mergeCols=mergeCols.filter(function(k){return !skipCols[k];});
   if(mergeCols.indexOf('clean')>=0&&!Array.isArray(S.clean))S.clean=[];
+  if(mergeCols.indexOf('contacts')>=0&&!Array.isArray(S.contacts))S.contacts=[];
   if(mergeCols.indexOf('priem')>=0&&!Array.isArray(S.priem))S.priem=[];
   if(Object.keys(skipCols).length)S._shrink=true;
   mergeCols.forEach(function(k){
@@ -20888,7 +20890,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=719; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=720 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
