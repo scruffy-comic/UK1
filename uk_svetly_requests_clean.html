@@ -11622,7 +11622,7 @@ function dispClose(){
 function rowHtml(r){var muted=['done','rej'].indexOf(r.status)>=0?' rw-done':'';var ws=reqWorkers(r).map(workerName).filter(Boolean);
   var anim=(UI._animSettle===r.id?' anim-settle':'')+((UI._newReqs||[]).indexOf(r.id)>=0&&now().getTime()<(UI._newReqsT||0)?' anim-drop':'');
   return '<tr class="click'+rowCls(r)+muted+anim+(subCount(r)?' p-subs':'')+'" data-id="'+r.id+'" data-lid="'+r.id+'">'+
-    '<td style="white-space:nowrap"><b>№'+r.num+'</b>'+seenBadge(r)+srcBadge(r)+ownBadge(r)+debtBadge(r)+typeBadge(r)+subBadgeHtml(r)+'</td>'+
+    '<td style="white-space:nowrap"><b>№'+r.num+'</b>'+seenBadge(r)+srcBadge(r)+ownBadge(r)+debtBadge(r)+typeBadge(r)+subBadgeHtml(r)+archBadge(r)+'</td>'+
     '<td style="white-space:nowrap">'+fmt(r.createdAt)+'</td>'+
     '<td>'+addrBold(r)+(r.address?'<div class="muted">'+esc(r.address)+'</div>':'')+'<div class="muted" style="margin-top:2px;max-width:640px">'+esc(r.desc||'')+'</div></td>'+
     '<td>'+esc(r.category)+urBadge(r)+(r.paid?' <span class="badge" style="background:var(--cy);color:var(--cyt);font-weight:600">платная</span>':'')+'</td>'+
@@ -11659,7 +11659,7 @@ function rowCardHtml(r,cp){
   var subs=!r.parentId&&subList(r).length;
   var subShown=subs&&!(UI.subOpen&&UI.subOpen[r.id]===0);
   var isOver=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
-  var badges=seenBadge(r)+(r.src==='statement'&&r.innum?' <span class="badge b-stmt">Заявление</span>':srcBadge(r))+ownBadge(r)+debtBadge(r)+typeBadge(r)+catBadge(r)+paidBadge(r)+(r.urgency==='ur'?'':urBadge(r))+reqBadge(r)+grpBadge(r);
+  var badges=seenBadge(r)+(r.src==='statement'&&r.innum?' <span class="badge b-stmt">Заявление</span>':srcBadge(r))+ownBadge(r)+debtBadge(r)+typeBadge(r)+catBadge(r)+paidBadge(r)+(r.urgency==='ur'?'':urBadge(r))+reqBadge(r)+grpBadge(r)+archBadge(r);
   var foldFlag=UI.fold?UI.fold[r.id]:undefined;
   var folded=(foldFlag===true)||(foldFlag===undefined&&r.status==='done');
   return '<div class="lcard click'+rowCls(r)+muted+(isOver?' lc-over':'')+(isOpen(r)&&r.urgency==='ur'?' lc-ur':'')+anim+(up?' lc-new':'')+(folded?' lc-folded':'')+'" draggable="true" data-id="'+r.id+'" data-lid="'+r.id+'">'+
@@ -11739,8 +11739,9 @@ function vList(){
   var jurMe=(!S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity)&&isJurist())?S.settings.identity:null; /* [v617] юрист: свои + назначенные + наблюдаемые */
   var d0=new Date();d0.setHours(0,0,0,0);
   var today=ymd(new Date());
+  var qAll=!(UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fq||UI.fsrc||UI.ft||UI.fdToday||UI.fgrp);
   var filtered=reqs.filter(function(r){
-    if(r.arc&&!isOpen(r))return false; /* [v674] скрытая с главной: видна, только если снова в работе */
+    if(r.arc&&!isOpen(r)&&!qAll)return false; /* [v674] скрытая с главной: видна, только если снова в работе */
     if(finReqHidden(r))return false; /* [702] расчётный отдел */
     if(wmMe&&!workerAssigned(r,wmMe)&&(r.watchers||[]).indexOf(wmMe)<0)return false;
     if(jurMe&&!workerAssigned(r,jurMe)&&(r.watchers||[]).indexOf(jurMe)<0&&createdByOf(r)!==workerName(jurMe)&&!(finFinReq(r)&&isJurist()))return false;
@@ -11761,7 +11762,7 @@ function vList(){
   }).filter(function(r){
     if(!UI.fq)return true;
     return searchMatch([r.num,r.innum||'',r.entr,r.apart,r.address,r.name,r.phone,r.desc,houseName(r.houseId),addrDash(r),workerName(r.workerId)].join(' '),UI.fq);
-  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday;if(UI.fgrp)return r.grp===UI.fgrp;return !r.grp||wk||gq;}).sort(reqSort);
+  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday;if(UI.fgrp)return r.grp===UI.fgrp;return qAll||!r.grp||wk||gq;}).sort(reqSort);
   var urOpen=filtered.filter(function(r){return isOpen(r)&&r.urgency==='ur';});
   var main=filtered.filter(function(r){return !(isOpen(r)&&r.urgency==='ur');});
   var lim=(UI.listLimit===undefined||UI.listLimit===null)?200:UI.listLimit;
@@ -17604,6 +17605,7 @@ function reqFlip(id,capRect){
 }
 function grpFind(id){return (S.groups||[]).find(function(g){return g.id===id;})||null;}
 function grpNameOf(r){if(!r||!r.grp)return '';var g=grpFind(r.grp);return g?g.name:'';}
+function archBadge(r){return (r.arc&&!isOpen(r))?' <span class="badge" style="background:#6b7280;color:#fff" title="Заявка в архиве">🗄 в архиве</span>':'';}
 function grpBadge(r){var n=grpNameOf(r);if(!n)return '';return ' <span class="badge blk" title="Блок">'+esc(n)+'</span>';}
 function grpToggle(gid){UI.fgrp=(UI.fgrp===gid?null:gid);render();}
 function grpExpand(gid){UI.gOpen=UI.gOpen||{};UI.gOpen[gid]=!UI.gOpen[gid];render();}
@@ -20949,7 +20951,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=730 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=731 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
