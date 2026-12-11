@@ -4636,9 +4636,9 @@ function vsAddrParts(v){
 }
 function vsAptSt(kind,a){
   if(kind==='vdpo'){
-    if(a.ref)return '<span class="badge b-rej">отказ от обследования</span>'+(a.note?' <span class="muted">'+esc(a.note)+'</span>':'');
-    var s=(a.o1?'<span class="badge '+(vsIsExpiredDate(a.o1d)?'b-exp':'b-done')+'">✔ обход 1'+(a.o1d?' '+esc(a.o1d):'')+(vsIsExpiredDate(a.o1d)?' ⏱':'')+'</span>':'<span class="muted">обход 1: —</span>');
-    s+=' '+(a.o2?'<span class="badge '+(vsIsExpiredDate(a.o2d)?'b-exp':'b-done')+'">✔ обход 2'+(a.o2d?' '+esc(a.o2d):'')+(vsIsExpiredDate(a.o2d)?' ⏱':'')+'</span>':'<span class="muted">обход 2: —</span>');
+    if((a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d))return '<span class="badge b-rej">отказ от обследования'+(a.ref1&&a.ref2?' (оба обхода)':'')+'</span>'+(a.note?' <span class="muted">'+esc(a.note)+'</span>':'');
+    var s=(a.ref1?'<span class="badge b-rej">✕ отказ 1</span>':(a.o1?'<span class="badge '+(vsIsExpiredDate(a.o1d)?'b-exp':'b-done')+'">✔ обход 1'+(a.o1d?' '+esc(a.o1d):'')+(vsIsExpiredDate(a.o1d)?' ⏱':'')+'</span>':'<span class="muted">обход 1: —</span>'));
+    s+=' '+(a.ref2?'<span class="badge b-rej">✕ отказ 2</span>':(a.o2?'<span class="badge '+(vsIsExpiredDate(a.o2d)?'b-exp':'b-done')+'">✔ обход 2'+(a.o2d?' '+esc(a.o2d):'')+(vsIsExpiredDate(a.o2d)?' ⏱':'')+'</span>':'<span class="muted">обход 2: —</span>'));
     return s;
   }
   return a.done?'<span class="badge b-done">✔ пломба'+(a.date?' '+esc(a.date):'')+'</span>':'<span class="muted">не опломбирована</span>';
@@ -4649,12 +4649,12 @@ function vsAptSync(){
 }
 function vsAptCell(kind,a,ed,acts){
   var hasAct=acts&&acts.length>0;
-  var marked=kind==='vdpo'?(!!(a.o1||a.o2||a.ref)):(!!a.done);
+  var marked=kind==='vdpo'?(!!(a.o1||a.o2||a.ref1||a.ref2)):(!!a.done);
   if(marked)ed=false;
   var qh=' onclick="vdpoPrintSmart(\''+kind+'\',\''+APS_QH(kind,a)+'\')"';
   var h='<div class="apt-cell">';
   h+='<div style="margin-bottom:3px"><b>кв. '+esc(a.apart)+'</b>';
-  if(ed)h+=' <button class="btn s" style="padding:1px 6px;font-size:11px" onclick="apsRefuse(\''+a.id+'\');vsAptSync()">'+(a.ref?'не отказ':'отказ')+'</button>';
+  if(ed)h+=' <button class="btn s" style="padding:1px 6px;font-size:11px'+(a.ref1?';background:#c65c50;color:#fff':'')+'" onclick="apsRefuse(\''+a.id+'\',1);vsAptSync()">'+(a.ref1?'✕ отк.1':'отк. 1')+'</button> <button class="btn s" style="padding:1px 6px;font-size:11px'+(a.ref2?';background:#c65c50;color:#fff':'')+'" onclick="apsRefuse(\''+a.id+'\',2);vsAptSync()">'+(a.ref2?'✕ отк.2':'отк. 2')+'</button>';
   h+='</div>';
   function printBtn(green){return '<button class="btn s" title="Печать скана акта" style="'+(green?'background:var(--cg);color:var(--cgt);':'')+'"'+qh+'>🖨</button>';}
   if(kind==='vdpo'){
@@ -4684,11 +4684,11 @@ function vsAptTable(kind,parts){
   var x0=arr[0];
   var l=apsList(kind,x0.q,x0.house);
   var passed=0,i;
-  for(i=0;i<l.length;i++){var a2=l[i];if(kind==='vdpo'?(a2.o1||a2.o2||a2.ref):(a2.done))passed++;}
+  for(i=0;i<l.length;i++){var a2=l[i];if(kind==='vdpo'?(a2.o1||a2.o2||a2.ref1||a2.ref2):(a2.done))passed++;}
   var out='<div class="filters"><input type="text" id="vsq" data-kind="'+kind+'" onclick="event.stopPropagation()" placeholder="Дом 21-7 или квартира 21-7-15" value="'+esc(UI['vsq'+kind]||'')+'" oninput="vsSearch()"></div>';
   out+='<div class="muted" style="margin:4px 0 6px">Дом <b>'+esc(x0.house)+'</b> ('+pvQName(x0.q)+') — квартир в списке: '+l.length+', '+(kind==='vdpo'?'обследовано':'пломб')+': '+passed+(vsCanEdit()?' <button class="btn s" onclick="openApsModal(\''+kind+'\',\''+x0.q+'\',\''+x0.house+'\')">Квартиры</button>':'')+'</div>';
   var apPassed=false;
-  if(apq&&l.length===1){var a0=l[0];apPassed=kind==='vdpo'?(!!(a0.o1||a0.o2||a0.ref)):(!!a0.done);}
+  if(apq&&l.length===1){var a0=l[0];apPassed=kind==='vdpo'?(!!(a0.o1||a0.o2||a0.ref1||a0.ref2)):(!!a0.done);}
   if(apq)l=l.filter(function(a){return String(a.apart)===apq;});
   if(!l.length){out+='<div class="muted">Квартира «'+esc(apq)+'» в списке этого дома не найдена'+(parts.length>=3?' (проверьте номер, например 21-7-15)':'')+'.</div>';return out;}
   var edGrid=vsCanEdit();
@@ -4744,14 +4744,18 @@ function vsHouseGrid(kind,q,house){
   l.forEach(function(a){
     var st=apsSt(a);
     if(kind==='vdpo'){
-      var st2='';if(a.ref)st2='r';else if((a.o1||a.o1d)&&(a.o2||a.o2d))st2=vsIsExpiredO2(a)?'e':'b';else if(a.o1||a.o1d)st2=vsIsExpiredO1(a)?'e':'y';else if(a.o2||a.o2d)st2=vsIsExpiredO2(a)?'e':'g';
+      var st2='';
+      if(a.ref1&&a.ref2)st2='r';
+      else if((a.o1||a.o1d)&&(a.o2||a.o2d))st2=vsIsExpiredO2(a)?'e':'b';
+      else if(a.o1||a.o1d)st2=vsIsExpiredO1(a)?'e':'y';
+      else if(a.o2||a.o2d)st2=vsIsExpiredO2(a)?'e':'g';
+      else if(a.ref1||a.ref2)st2='r';
       var tt2='Кв. '+a.apart;
-      if(a.ref)tt2+='\nОтказ от обследования';
-      else{
-        if(a.o1||a.o1d)tt2+='\nОбход 1: '+(a.o1d||'дата не указана')+(vsIsExpiredO1(a)?' ⏱ истёк':'');
-        if(a.o2||a.o2d)tt2+='\nОбход 2: '+(a.o2d||'дата не указана')+(vsIsExpiredO2(a)?' ⏱ истёк':'');
-        if(!a.o1&&!a.o2&&!a.o1d&&!a.o2d)tt2+='\nОбходов не было';
-      }
+      if(a.ref1)tt2+='\nОбход 1: отказ';
+      else if(a.o1||a.o1d)tt2+='\nОбход 1: '+(a.o1d||'дата не указана')+(vsIsExpiredO1(a)?' ⏱ истёк':'');
+      if(a.ref2)tt2+='\nОбход 2: отказ';
+      else if(a.o2||a.o2d)tt2+='\nОбход 2: '+(a.o2d||'дата не указана')+(vsIsExpiredO2(a)?' ⏱ истёк':'');
+      if(!a.ref1&&!a.ref2&&!a.o1&&!a.o2&&!a.o1d&&!a.o2d)tt2+='\nОбходов не было';
       if(a.note)tt2+='\n'+a.note;
       gh+='<div class="gcell st-'+st2+'" title="'+esc(tt2)+'">'+esc(String(a.apart))+'</div>';
     }else{
@@ -5012,14 +5016,14 @@ function buildVsActQ(kind,allQ){
     byq[q].forEach(function(x){
       tot+=x.total||0;
       var l=apsList(kind,x.q,x.house);
-      var vis=kind==='vdpo'?l.filter(function(a){return (a.o1||a.o2)&&!a.ref;}):l.filter(function(a){return a.done;});
+      var vis=kind==='vdpo'?l.filter(function(a){return (a.o1&&!a.ref1)||(a.o2&&!a.ref2);}):l.filter(function(a){return a.done;});
       if(!vis.length)return;
       vis.forEach(function(a){
         n++;
         if(kind==='vdpo')rows+='<tr><td style="text-align:center">'+n+'</td><td>'+esc(pvQName(x.q))+'</td><td>'+esc(x.house)+'</td><td style="text-align:center">кв. '+a.apart+'</td><td style="text-align:center">'+(a.o1?'✔ '+(a.o1d?esc(a.o1d):''):'—')+'</td><td style="text-align:center">'+(a.o2?'✔ '+(a.o2d?esc(a.o2d):''):'—')+'</td></tr>';
         else rows+='<tr><td style="text-align:center">'+n+'</td><td>'+esc(pvQName(x.q))+'</td><td>'+esc(x.house)+'</td><td style="text-align:center">кв. '+a.apart+'</td><td style="text-align:center">'+(a.date?esc(a.date):'✔')+'</td></tr>';
       });
-      if(kind==='vdpo')l.filter(function(a){return a.ref;}).forEach(function(a){
+      if(kind==='vdpo')l.filter(function(a){return (a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d);}).forEach(function(a){
         refrows+='<tr><td>'+esc(pvQName(x.q))+'</td><td>'+esc(x.house)+'</td><td style="text-align:center">кв. '+a.apart+'</td><td>'+esc(a.note||'отказ от обследования')+'</td></tr>';
       });
     });
@@ -5057,7 +5061,7 @@ function syncPctAll(){
       var c=0,n=0;(A||[]).forEach(function(a){
         if(a.kind!==k||a.q!==x.q||a.house!==x.house||a.deleted)return;
         n++;
-        if(k==='vdpo'){if((a.o1||a.o2)&&!a.ref)c++;}         else if(a.done)c++;
+        if(k==='vdpo'){if((a.o1&&!a.ref1)||(a.o2&&!a.ref2))c++;}         else if(a.done)c++;
       });
       if(n>0){
         if(n>=x.total){x.checked=c;x.total=n;}
@@ -5078,6 +5082,7 @@ try{A=JSON.parse(localStorage.getItem(APS_KEY))||[];}catch(e){A=[];}
     if(a.ref)a.ref=1;else if(a.done){a.o1=1;a.o1d=a.date||'';}
     delete a.done;delete a.date;migr=true;
   }
+  if(apsRefNorm(a))migr=true;
   ['o1d','o2d','date'].forEach(function(f){
     if(a[f]&&String(a[f]).length>7){a[f]=String(a[f]).substring(0,7);migr=true;}
   });
@@ -5201,11 +5206,12 @@ function apsRec(id){for(var i=0;i<A.length;i++)if(A[i].id===id)return A[i];retur
 function apsToggle(id){
   var a=apsRec(id);if(!a)return;
   if(a.kind==='vdpo'){
-    if(!a.o1&&!a.o2&&!a.ref){a.o1=1;if(!a.o1d)a.o1d=ymdM();}
-    else if(a.o1&&!a.o2&&!a.ref){a.o2=1;if(!a.o2d)a.o2d=ymdM();}
+    if(!a.o1&&!a.o2&&!a.ref1&&!a.ref2){a.o1=1;if(!a.o1d)a.o1d=ymdM();}
+    else if(a.o1&&!a.o2&&!a.ref2){a.o2=1;if(!a.o2d)a.o2d=ymdM();}
     else if(a.o2){a.o2=0;a.o2d='';}
-    else if(a.o1&&!a.o2){a.o1=0;a.o1d='';}
-    if(a.ref){a.ref=0;}
+    else if(a.o1){a.o1=0;a.o1d='';}
+    if(a.ref1)a.ref1=0;
+    if(a.ref2)a.ref2=0;
   } else {
     a.done=a.done?0:1;
     if(a.done&&!a.date)a.date=ymdM();
@@ -5214,10 +5220,12 @@ function apsToggle(id){
   if(APS_M)APS_M.__dirty=true;
   apsRefresh();apsCommit();
 }
-function apsRefuse(id){
+function apsRefuse(id,which){
   var a=apsRec(id);if(!a)return;
-  a.ref=a.ref?0:1;
-  if(a.ref){a.o1=0;a.o1d='';a.o2=0;a.o2d='';}
+  which=which===2?2:1;
+  var rk=which===1?'ref1':'ref2', ok2=which===1?'o1':'o2', kd=which===1?'o1d':'o2d';
+  if(a[rk]){a[rk]=0;}
+  else{a[rk]=1;a[ok2]=0;a[kd]='';}
   a.updatedAt=now().getTime();
   if(APS_M)APS_M.__dirty=true;
   apsRefresh();apsCommit();
@@ -5253,8 +5261,8 @@ function apsNote(id,v){var a=apsRec(id);if(!a)return;a.note=v;a.updatedAt=now().
 function apsAll(kind,q,house,v){
   apsList(kind,q,house).forEach(function(a){
     if(kind==='vdpo'){
-      if(v===1){if(!a.o1&&!a.ref){a.o1=1;if(!a.o1d)a.o1d=ymdM();a.updatedAt=now().getTime();}}
-      else{if(a.o1||a.ref){a.o1=0;a.o1d='';a.o2=0;a.o2d='';a.ref=0;a.updatedAt=now().getTime();}}
+      if(v===1){if(!a.o1&&!a.ref1){a.o1=1;if(!a.o1d)a.o1d=ymdM();a.updatedAt=now().getTime();}}
+      else{if(a.o1||a.ref1||a.ref2){a.o1=0;a.o1d='';a.o2=0;a.o2d='';a.ref1=0;a.ref2=0;a.updatedAt=now().getTime();}}
     } else {
       if(a.done!==v){a.done=v;if(v&&!a.date)a.date=ymdM();a.updatedAt=now().getTime();}
     }
@@ -5271,9 +5279,9 @@ function apsRefresh(){
   var l=apsList(kind,q,house);
   var done,o1n,o2n,refn;
   if(kind==='vdpo'){
-    o1n=l.filter(function(a){return a.o1&&!a.ref;}).length;
-    o2n=l.filter(function(a){return a.o2&&!a.ref;}).length;
-    refn=l.filter(function(a){return a.ref;}).length;
+    o1n=l.filter(function(a){return a.o1&&!a.ref1;}).length;
+    o2n=l.filter(function(a){return a.o2&&!a.ref2;}).length;
+    refn=l.filter(function(a){return a.ref1&&a.ref2;}).length;
     done=o2n;
   } else {
     done=l.filter(function(a){return a.done;}).length;
@@ -5281,11 +5289,13 @@ function apsRefresh(){
   l.forEach(function(a){
     var row=APS_M.querySelector('[data-id="'+a.id+'"]');if(!row)return;
     if(kind==='vdpo'){
-      row.className='vdtr'+(a.ref?' vdref':(a.o1&&a.o2?' vddone':(a.o1?' vdold':'')));
+      row.className='vdtr'+(((a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d))?' vdref':(((a.o1||a.o1d)&&(a.o2||a.o2d))?' vddone':((a.o1||a.o1d)?' vdold':'')));
       var b1=row.querySelector('.o1b'),b2=row.querySelector('.o2b'),br=row.querySelector('.refb');
       if(b1){b1.className='btn s o1b'+(a.o1?' g':'');b1.textContent=a.o1?'✓':'Обход 1';var p1=b1.parentNode;if(p1){var emx=p1.querySelector('.expmini');if(emx)emx.style.display=vsIsExpiredO1(a)?'':'none';}}
       if(b2){b2.className='btn s o2b'+(a.o2?' g':'');b2.textContent=a.o2?'✓':'Обход 2';var p2=b2.parentNode;if(p2){var emy=p2.querySelector('.expmini');if(emy)emy.style.display=vsIsExpiredO2(a)?'':'none';}}
-      if(br){br.className='btn s refb'+(a.ref?' d':'');br.textContent=a.ref?'✕':'Отказ';}
+      var brs=row.querySelectorAll('.refb');
+      if(brs[0]){brs[0].className='btn s refb'+(a.ref1?' d':'');brs[0].textContent=a.ref1?'✕':'Отказ 1';}
+      if(brs[1]){brs[1].className='btn s refb'+(a.ref2?' d':'');brs[1].textContent=a.ref2?'✕':'Отказ 2';}
     } else {
       var btn=row.querySelector('.atg');
       if(btn){btn.textContent=a.done?'✓ да':'— нет';btn.className='btn s atg'+(a.done?' p':'');}
@@ -5308,7 +5318,7 @@ function apsCloseFinal(){
       var c=0,n=0;(A||[]).forEach(function(a){
         if(a.kind!==kind||a.q!==q||a.house!==hs||a.deleted)return;
         n++;
-        if(kind==='vdpo'){if((a.o1||a.o2)&&!a.ref)c++;}
+        if(kind==='vdpo'){if((a.o1&&!a.ref1)||(a.o2&&!a.ref2))c++;}
         else if(a.done)c++;
       });
       if(n>0){ex.checked=c;ex.total=n;ex.apsUsed=true;ex.updatedAt=now().getTime();ex.pct=Math.round(c/n*1000)/10;}
@@ -5488,7 +5498,7 @@ function getApsRows(l,kind,ed){
   {
     var thead=document.createElement('thead');
     var htr=document.createElement('tr');
-    (kind==='vdpo'?['Кв.','Обход 1','Дата 1','Обход 2','Дата 2','Отказ','Примечание']:['Кв.','Опломбировано','Дата','СХВ новый / старый','Г (гарпун)','А (антимагнит)','Примечание']).forEach(function(txt){
+    (kind==='vdpo'?['Кв.','Обход 1','Дата 1','Обход 2','Дата 2','Отказы','Примечание']:['Кв.','Опломбировано','Дата','СХВ новый / старый','Г (гарпун)','А (антимагнит)','Примечание']).forEach(function(txt){
       var th=document.createElement('th');th.textContent=txt;htr.appendChild(th);
     });
     thead.appendChild(htr);t.appendChild(thead);
@@ -5498,7 +5508,7 @@ function getApsRows(l,kind,ed){
     var tr=document.createElement('tr');
     tr.setAttribute('data-id',a.id);
     if(kind==='vdpo'){
-      tr.className='vdtr'+(a.ref?' vdref':(a.o1&&a.o2?' vddone':(a.o1?' vdold':'')))+(vsIsExpiredO1(a)?' o1exp':'')+(vsIsExpiredO2(a)?' o2exp':'');
+      tr.className='vdtr'+(((a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d))?' vdref':(((a.o1||a.o1d)&&(a.o2||a.o2d))?' vddone':((a.o1||a.o1d)?' vdold':'')))+(vsIsExpiredO1(a)?' o1exp':'')+(vsIsExpiredO2(a)?' o2exp':'');
       var td0=document.createElement('td');td0.className='vdap';td0.textContent='кв. '+a.apart;tr.appendChild(td0);
       function btn(txt,cls,fn,title){
         var b=document.createElement('button');b.type='button';b.className='btn s '+cls;b.textContent=txt;b.title=title;
@@ -5517,7 +5527,8 @@ function getApsRows(l,kind,ed){
       td3.appendChild(btn(a.o2?'✓':'Обход 2','o2b'+(a.o2?' g':''),function(){apsO2(a.id);},'Второй обход'));if(vsIsExpiredO2(a)){var em2=document.createElement('div');em2.className='expmini';em2.textContent='⏱ истёк';td3.appendChild(em2);}tr.appendChild(td3);
       var td4=document.createElement('td');td4.appendChild(mon('o2d'));tr.appendChild(td4);
       var td5=document.createElement('td');td5.className='vdct';
-      td5.appendChild(btn(a.ref?'✕':'Отказ','refb'+(a.ref?' d':''),function(){apsRefuse(a.id);},'Отказ от обследования'));tr.appendChild(td5);
+      td5.appendChild(btn(a.ref1?'✕':'Отказ 1','refb'+(a.ref1?' d':''),function(){apsRefuse(a.id,1);},'Отказ на 1-й обход'));
+      td5.appendChild(btn(a.ref2?'✕':'Отказ 2','refb'+(a.ref2?' d':''),function(){apsRefuse(a.id,2);},'Отказ на 2-й обход'));tr.appendChild(td5);
       var td6=document.createElement('td');
       var nn=document.createElement('input');nn.type='text';nn.className='nb';nn.placeholder='примечание';nn.value=a.note||'';
       if(ed)nn.onchange=function(){apsNote(a.id,this.value);};else nn.readOnly=true;
@@ -5563,7 +5574,7 @@ function getApsRows(l,kind,ed){
 function apsO1(id){
   var a=apsRec(id);if(!a)return;
   if(a.o1){a.o1=0;a.o1d='';}
-  else{a.o1=1;a.ref=0;if(!a.o1d)a.o1d=ymdM();}
+  else{a.o1=1;a.ref1=0;if(!a.o1d)a.o1d=ymdM();}
   a.updatedAt=now().getTime();
   if(APS_M)APS_M.__dirty=true;
   apsRefresh();apsCommit();
@@ -5571,7 +5582,7 @@ function apsO1(id){
 function apsO2(id){
   var a=apsRec(id);if(!a)return;
   if(a.o2){a.o2=0;a.o2d='';}
-  else{a.o2=1;a.ref=0;if(!a.o2d)a.o2d=ymdM();}
+  else{a.o2=1;a.ref2=0;if(!a.o2d)a.o2d=ymdM();}
   a.updatedAt=now().getTime();
   if(APS_M)APS_M.__dirty=true;
   apsRefresh();apsCommit();
@@ -5579,10 +5590,10 @@ function apsO2(id){
 function apsCsv(kind,q,house){
   var l=apsList(kind,q,house);
   var rows=kind==='vdpo'
-    ?[['Квартал','Дом','Квартира','Обход 1','Дата 1','Обход 2','Дата 2','Отказ','Примечание']]
+    ?[['Квартал','Дом','Квартира','Обход 1','Дата 1','Обход 2','Дата 2','Отказ 1','Отказ 2','Примечание']]
     :[['Квартал','Дом','Квартира','Опломбировано','Дата','Г (гарпун)','А (антимагнит)','Примечание']];
   l.forEach(function(a){
-    if(kind==='vdpo')rows.push([q,house,a.apart,a.o1?'да':'нет',a.o1d||'',a.o2?'да':'нет',a.o2d||'',a.ref?'да':'нет',a.note||'']);
+    if(kind==='vdpo')rows.push([q,house,a.apart,a.o1?'да':'нет',a.o1d||'',a.o2?'да':'нет',a.o2d||'',a.ref1?'да':'нет',a.ref2?'да':'нет',a.note||'']);
     else rows.push([q,house,a.apart,a.done?'да':'нет',a.date||'',a.g||'',a.am||'',a.note||'']);
   });
   var csv='\ufeff'+rows.map(function(r){return r.join(';');}).join('\r\n');
@@ -5728,11 +5739,11 @@ function buildVdpoAct(kind,q,house){
   var l=apsList(kind,q,house);
   var rows='',refrows='';
   if(kind==='vdpo'){
-    var vis=l.filter(function(a){return (a.o1||a.o2)&&!a.ref;});
+    var vis=l.filter(function(a){return (a.o1&&!a.ref1)||(a.o2&&!a.ref2);});
     rows=vis.map(function(a,i){
       return '<tr><td style="text-align:center">'+(i+1)+'</td><td style="text-align:center">кв. '+a.apart+'</td><td style="text-align:center">'+(a.o1?'✔ '+esc(a.o1d||'')+(vsIsExpiredDate(a.o1d)?' (истёк)':''):'—')+'</td><td style="text-align:center">'+(a.o2?'✔ '+esc(a.o2d||'')+(vsIsExpiredDate(a.o2d)?' (истёк)':''):'—')+'</td></tr>';
     }).join('');
-    refrows=l.filter(function(a){return a.ref;}).map(function(a){return '<tr><td style="text-align:center">кв. '+a.apart+'</td><td>'+esc(a.note||'отказ от обследования')+'</td></tr>';}).join('');
+    refrows=l.filter(function(a){return (a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d);}).map(function(a){return '<tr><td style="text-align:center">кв. '+a.apart+'</td><td>'+esc(a.note||'отказ от обследования')+'</td></tr>';}).join('');
   } else {
     var vis2=l.filter(function(a){return a.done;});
     rows=vis2.map(function(a,i){return '<tr><td style="text-align:center">'+(i+1)+'</td><td style="text-align:center">кв. '+a.apart+'</td><td style="text-align:center">'+(a.date?esc(a.date):'✔')+'</td></tr>';}).join('');
@@ -5745,7 +5756,7 @@ function buildVdpoAct(kind,q,house){
     '<div class="row"><b>Адрес:</b> '+esc(pvQName(q))+', д. '+esc(house)+'</div>'+
     '<div class="row"><b>Дата составления:</b> '+ymdM().split('-').reverse().join('.')+'</div>'+
     '<div class="row"><b>Всего квартир в доме:</b> '+l.length+'</div>'+
-    (kind==='vdpo'?'<div class="row"><b>Первый обход:</b> '+l.filter(function(a){return a.o1&&!a.ref;}).length+' кв. &nbsp; <b>Второй обход:</b> '+l.filter(function(a){return a.o2&&!a.ref;}).length+' кв.</div>':'<div class="row"><b>Опломбировано:</b> '+l.filter(function(a){return a.done;}).length+' кв.</div>')+
+    (kind==='vdpo'?'<div class="row"><b>Первый обход:</b> '+l.filter(function(a){return a.o1&&!a.ref1;}).length+' кв. &nbsp; <b>Второй обход:</b> '+l.filter(function(a){return a.o2&&!a.ref2;}).length+' кв.</div>':'<div class="row"><b>Опломбировано:</b> '+l.filter(function(a){return a.done;}).length+' кв.</div>')+
     (rows?'<table><thead><tr><th style="width:36px">№</th><th>Квартира</th><th>'+(kind==='vdpo'?'Обход 1':'Пломбировка')+'</th>'+(kind==='vdpo'?'<th>Обход 2</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>':'<div class="row">Помеченных квартир нет.</div>')+
     (refrows?'<div class="row"><b>Отказ от обследования:</b></div><table><thead><tr><th>Квартира</th><th>Примечание</th></tr></thead><tbody>'+refrows+'</tbody></table>':'')+
     '<table class="sig"><tr><td>Работы выполнил: ______________________ ______________</td></tr>'+
@@ -5756,6 +5767,14 @@ function buildVdpoAct(kind,q,house){
   w.document.write(html);w.document.close();
   setTimeout(function(){try{w.focus();w.print();}catch(e){}},300);
 }
+function apsRefNorm(a){
+  if(a.kind!=='vdpo')return false;
+  var ch=false;
+  if(a.ref){if(!a.ref1)a.ref1=1;if(!a.ref2)a.ref2=1;delete a.ref;ch=true;}
+  if(!('ref1' in a)){a.ref1=0;}
+  if(!('ref2' in a)){a.ref2=0;}
+  return ch;
+}
 function apsApplyAps(d){
   if(!d||!d.aps)return;
   var seen={};A.forEach(function(o){if(!o.deleted)seen[o.id]=o;});
@@ -5764,6 +5783,7 @@ function apsApplyAps(d){
     if(!o||!o.id)return;
     o.house=mapHouse(o.house);
     o.id=o.kind+'|'+o.q+'|'+o.house+'|'+o.apart;
+    apsRefNorm(o);
     var l=seen[o.id];
     if(l){
       if((o.updatedAt||0)>=(l.updatedAt||0)){Object.assign(l,o);ch=true;}
@@ -15455,7 +15475,7 @@ function hcVsBlock(h){
     var groups={},grpOrder=[],ref=[];
     l.forEach(function(a){
       if(isV){
-        if(a.ref){ref.push(a.apart);return;}
+        if((a.ref1||a.ref2)&&!(a.o1||a.o1d||a.o2||a.o2d)){ref.push(a.apart);return;}
         if(!a.o1&&!a.o2)return;
         var m=a.o2?(a.o2d||'без даты'):(a.o1?(a.o1d||'без даты'):'');
         if(!groups[m]){groups[m]=[];grpOrder.push(m);}
@@ -20928,7 +20948,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=728 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=729 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
