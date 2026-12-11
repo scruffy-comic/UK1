@@ -11739,7 +11739,7 @@ function vList(){
   var jurMe=(!S.settings.workerMode&&S.settings.identity&&!isWorkerAdmin(S.settings.identity)&&isJurist())?S.settings.identity:null; /* [v617] юрист: свои + назначенные + наблюдаемые */
   var d0=new Date();d0.setHours(0,0,0,0);
   var today=ymd(new Date());
-  var qAll=!(UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fq||UI.fsrc||UI.ft||UI.fdToday||UI.fgrp);
+  var qAll=!(UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fq||UI.fsrc||UI.ft||UI.fdToday||UI.fgrp||UI.fstat);
   var filtered=reqs.filter(function(r){
     if(r.arc&&!isOpen(r)&&!qAll)return false; /* [v674] скрытая с главной: видна, только если снова в работе */
     if(finReqHidden(r))return false; /* [702] расчётный отдел */
@@ -11756,13 +11756,14 @@ function vList(){
     if(UI.fu&&r.urgency!==UI.fu)return false;
     if(UI.fc&&r.category!==UI.fc)return false;
     if(UI.fw&&reqWorkers(r).indexOf(UI.fw)<0)return false;
+    if(UI.fstat==='nores'&&!(isOpen(r)&&!reqHasRes(r)))return false;
     if(UI.fsrc&&((r.src||(isBotReq(r)?'bot':''))!==UI.fsrc))return false;
     if(UI.fdToday&&!(r.createdAt>=d0.getTime()||(isOpen(r)&&r.dueDate&&ymd(new Date(dueTs(r)))===today)))return false;
     return true;
   }).filter(function(r){
     if(!UI.fq)return true;
     return searchMatch([r.num,r.innum||'',r.entr,r.apart,r.address,r.name,r.phone,r.desc,houseName(r.houseId),addrDash(r),workerName(r.workerId)].join(' '),UI.fq);
-  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday;if(UI.fgrp)return r.grp===UI.fgrp;return qAll||!r.grp||wk||gq;}).sort(reqSort);
+  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday||UI.fstat;if(UI.fgrp)return r.grp===UI.fgrp;return qAll||!r.grp||wk||gq;}).sort(reqSort);
   var urOpen=filtered.filter(function(r){return isOpen(r)&&r.urgency==='ur';});
   var main=filtered.filter(function(r){return !(isOpen(r)&&r.urgency==='ur');});
   var lim=(UI.listLimit===undefined||UI.listLimit===null)?200:UI.listLimit;
@@ -11861,11 +11862,17 @@ sh+='<div class="row" style="gap:6px;margin-top:8px;align-items:center"><input i
   moreBtn;
 }
 
+function reqHasRes(r){
+  var rv='';
+  try{var _cr=chatRes(r);rv=_cr?(_cr.text||''):(r.result||'');}catch(eR){rv=r.result||'';}
+  return !!rv||((r.resultPhotos||[]).length>0);
+}
 function reqSummaryHtml(){
   var reqs=live(S.requests).filter(function(r){return !r.parentId;});
   var openN=reqs.filter(function(r){return isOpen(r);});
   var closed=reqs.filter(function(r){return !isOpen(r);});
   var over=openN.filter(function(r){return r.dueDate&&dueTs(r)<now().getTime();});
+  var nores=openN.filter(function(r){return !reqHasRes(r);});
   var d0=new Date();d0.setHours(0,0,0,0);
   var td=reqs.filter(function(r){return r.createdAt>=d0.getTime();}).length;
   var pmB=new Date(d0.getFullYear(),d0.getMonth(),1).getTime();
@@ -11876,11 +11883,12 @@ function reqSummaryHtml(){
     '<div id="sum-body" style="'+(sumOpen?'':'display:none')+'">'+
     '<div class="stat-cards">'+
       '<div class="stat stat-add" onclick="event.stopPropagation();goNewReq()" title="Новая задача"><div class="n">+</div></div>'+
-      '<div class="stat '+(UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fq||UI.fsrc||UI.fdToday?'':'on')+'" data-q="all"><div class="n">'+reqs.length+'</div><div class="t">Всего</div></div>'+
+      '<div class="stat '+(UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fq||UI.fsrc||UI.fdToday||UI.fstat?'':'on')+'" data-q="all"><div class="n">'+reqs.length+'</div><div class="t">Всего</div></div>'+
       '<div class="stat '+(UI.fs==='open'&&!UI.fu?'on':'')+'" data-q="open"><div class="n">'+openN.length+'</div><div class="t">Открытые</div></div>'+
       '<div class="stat '+(UI.fs==='open'&&UI.fu==='ur'?'on':'')+'" data-q="ur"><div class="n">'+openN.filter(function(r){return r.urgency!=='usual';}).length+'</div><div class="t">Срочные/аварийные</div></div>'+
       '<div class="stat '+(UI.fs==='over'?'on':'')+'" data-q="over"><div class="n">'+over.length+'</div><div class="t">Просроченные</div></div>'+
       '<div class="stat '+(UI.fs==='closed'?'on':'')+'" data-q="closed"><div class="n">'+closed.length+'</div><div class="t">Закрытые всего</div></div>'+
+      '<div class="stat '+(UI.fstat==='nores'?'on':'')+'" data-q="nores" title="Открытые заявки без результата"><div class="n">'+nores.length+'</div><div class="t">Без результата</div></div>'+
       '<div class="stat"><div class="n">'+td+'</div><div class="t">Создано сегодня</div></div>'+
       '<div class="stat" style="flex:1.7;min-width:215px"><div class="n">'+pm.length+'</div><div class="t" style="white-space:nowrap">💰 Платные за месяц'+(pmSum?' · '+pmSum+'\u00A0₽':'')+'</div></div>'+
     '</div>'+
@@ -19697,12 +19705,13 @@ app.addEventListener('click',function(e){
 
 function applyQuick(){
   var q=UI._quick;UI._quick=null;
-  UI.fsrc='';UI.fdToday=false;
-  if(q==='all'){UI.fh=UI.fs=UI.fc=UI.fw=UI.fu=UI.ft=UI.fq='';}
+  UI.fsrc='';UI.fdToday=false;UI.fstat='';
+  if(q==='all'){UI.fh=UI.fs=UI.fc=UI.fw=UI.fu=UI.ft=UI.fq='';UI.fgrp=null;}
   else if(q==='open'){UI.fh=UI.fc=UI.fw='';UI.fq='';UI.fs='open';UI.fu='';}
   else if(q==='closed'){UI.fs='closed';UI.fu='';UI.fc=UI.fw='';UI.fq='';}
   else if(q==='over'){UI.fs='over';UI.fu='';UI.fc=UI.fw='';UI.fq='';}
   else if(q==='ur'){UI.fu='ur';UI.fs='open';UI.fc=UI.fw='';UI.fq='';}
+  else if(q==='nores'){UI.fstat='nores';UI.fh=UI.fs=UI.fc=UI.fw=UI.fu=UI.ft=UI.fq='';UI.fgrp=null;}
 }
 
 function renderTabs(){
@@ -20951,7 +20960,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=731 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=732 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
