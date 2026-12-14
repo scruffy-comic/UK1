@@ -3382,6 +3382,19 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
   body.moblight header{transform:none!important;position:sticky!important;}
   body.moblight header::after{display:none!important;}
   body.moblight{padding-top:0!important;}
+  /*[738] карточка приёма/собственника — компактно, тонкие шрифты, всё на экране телефона */
+  .pkcard .modal{max-width:520px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .pkcard h4{margin:12px 0 4px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);font-weight:600;}
+  .pkcard .stat-cards{gap:6px;}
+  .pkcard .stat{padding:6px 4px;min-width:0;}
+  .pkcard .stat .n{font-size:15px;}
+  .pkcard .stat .t{font-size:10px;}
+  .pkcard .mrow{font-size:12.5px;padding:6px 0;}
+  .pkrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--panel3);font-size:12.5px;}
+  .pkrow:last-child{border-bottom:none;}
+  .pkrow .l{min-width:0;font-weight:400;}
+  .pkrow .l b{font-weight:500;}
+  .pkrow .r{white-space:nowrap;color:var(--mut);font-size:11.5px;text-align:right;}
   /* ===== sync714: мобильный вид работника (wmob) ===== */
   body.wmob{overflow-x:hidden;}
   body.wmob,body.wmob *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important;}
@@ -14911,7 +14924,7 @@ function priemSlotsFree(date, exclId){
   var rec=priemEnsure().filter(function(p){return !p.deleted&&p.date===date&&(!exclId||p.id!==exclId);});
   return {main:rec.filter(function(p){return p.slot!=='spare';}).length,spare:rec.filter(function(p){return p.slot==='spare';}).length};
 }
-/*[737] приём: адрес → подноготная дома/квартиры; собственник кликабелен */
+/*[737/738] приём: адрес → карточка в стиле вкладки «Дома», компактно для телефона */
 function priemAddrParse(txt){
   var m=String(txt||'').match(/^\s*(\d{1,2})\s*[-–—]\s*(\d{1,3}[А-Яа-я]?)(?:\s*[-–—]\s*(\d{1,3}[А-Яа-я]?))?\s*$/);
   if(!m)return null;
@@ -14930,11 +14943,68 @@ function priemAddrClick(pid){
   }
   priemKvCard(t.q,t.house,t.apart);
 }
+function pkTsOf(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function pkSplit(list){
+  var ts=pkTsOf(),tn=now().getTime();
+  var open=list.filter(function(r){return isOpen(r);});
+  var over=open.filter(function(r){return r.dueDate&&dueTs(r)<tn;});
+  var today=open.filter(function(r){return r.dueDate===ts&&over.indexOf(r)<0;});
+  var other=open.filter(function(r){return over.indexOf(r)<0&&today.indexOf(r)<0;});
+  var done=list.filter(function(r){return !isOpen(r);}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
+  return {open:open,over:over,today:today,other:other,done:done};
+}
+function pkStat(list){
+  var w=pkSplit(list);
+  return '<div class="stat-cards" style="margin:8px 0">'
+    +'<div class="stat"><div class="n">'+w.open.length+'</div><div class="t">Открытые</div></div>'
+    +'<div class="stat"><div class="n" style="color:#d64545">'+w.over.length+'</div><div class="t">Просроченные</div></div>'
+    +'<div class="stat"><div class="n" style="color:#d98a0b">'+w.today.length+'</div><div class="t">Срок сегодня</div></div>'
+    +'<div class="stat"><div class="n" style="color:#2f9e63">'+w.done.length+'</div><div class="t">Закрытые</div></div>'
+    +'</div>';
+}
+function pkList(list,maxN){
+  var w=pkSplit(list),out='';
+  function row(r,cls){return '<div'+(cls?' class="'+cls+'"':'')+' style="font-size:12.5px">'+histRow(r)+'</div>';}
+  out+=w.over.map(function(r){return row(r,'tint-over');}).join('')
+    +w.today.map(function(r){return row(r,'tint-today');}).join('')
+    +w.other.map(function(r){return row(r,'');}).join('');
+  if(!w.open.length)out+='<div class="muted" style="font-size:12px;margin:2px 0">Открытых нет</div>';
+  if(w.done.length){
+    out+='<div class="muted" style="font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;margin:8px 0 2px">Закрытые</div>'
+      +w.done.slice(0,maxN||6).map(function(r){return row(r,'tint-done');}).join('')
+      +(w.done.length>(maxN||6)?'<div class="muted" style="font-size:11px;margin-top:2px">и ещё '+(w.done.length-(maxN||6))+'</div>':'');
+  }
+  return out;
+}
+function pkCalls(reqs,limit){
+  var calls={};
+  (reqs||[]).forEach(function(r){
+    if(!r)return;
+    var k=r.phoneKey||normPhone(r.phone||'');
+    if(!k)return;
+    var c=calls[k]||(calls[k]={k:k,ph:r.phone||'',nm:r.name||'',n:0,last:0});
+    c.n++;if((r.createdAt||0)>c.last){c.last=r.createdAt||0;if(r.name)c.nm=r.name;if(r.phone)c.ph=r.phone;}
+  });
+  var arr=Object.keys(calls).map(function(k){return calls[k];}).sort(function(a,b){return b.last-a.last;});
+  if(!arr.length)return '<div class="muted" style="font-size:12px">Обращений не было</div>';
+  return arr.slice(0,limit||15).map(function(c){
+    return '<div class="mrow" style="padding:6px 0;cursor:pointer;border-bottom:1px solid var(--panel3)" onclick="phoneCard(\''+c.k+'\')">'
+      +'<div style="min-width:0"><b style="font-weight:600;font-size:13px"><a href="tel:'+esc(c.ph||c.k)+'" style="color:var(--txt);text-decoration:none">'+esc(c.ph||c.k)+'</a></b>'
+      +(c.nm?' <span class="muted" style="font-size:11.5px">· '+esc(c.nm)+'</span>':'')
+      +'<div class="muted" style="font-size:11px">'+(c.last?pkFmtTs(c.last)+' · ':'')+c.n+' обр.</div></div>'
+      +'</div>';
+  }).join('')+(arr.length>(limit||15)?'<div class="muted" style="font-size:11px;margin-top:2px">и ещё '+(arr.length-(limit||15))+'</div>':'');
+}
+function pkFmtTs(t){
+  try{var d=new Date(t);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear();}catch(e){return '';}
+}
 function priemKvCard(q,house,apart){
   var hh=null;
   (S.houses||[]).forEach(function(x){if(!hh&&x&&!x.deleted&&String(x.name||'')===String(house)&&(String(x.quarter||'')===String(q)||!x.quarter))hh=x;});
   var owns=live(S.owners).filter(function(o){return o&&!o.deleted&&String(o.quarter||'')===String(q)&&String(o.houseName||'')===String(house)&&(!apart||String(o.apart||'')===String(apart));});
-  var reqs=(hh&&hh.id)?live(S.requests).filter(function(r){return !r.deleted&&r.houseId===hh.id&&(!apart||String(r.apart||'')===String(apart));}).sort(function(a,b){return b.createdAt-a.createdAt;}):[];
+  var hid=hh?hh.id:null;
+  var rA=hid?live(S.requests).filter(function(r){return !r.deleted&&r.houseId===hid&&(!apart||String(r.apart||'')===String(apart));}).sort(function(a,b){return b.createdAt-a.createdAt;}):[];
+  var rH=hid?live(S.requests).filter(function(r){return !r.deleted&&r.houseId===hid;}).sort(function(a,b){return b.createdAt-a.createdAt;}):[];
   var seen={},debts=[];
   owns.forEach(function(o){
     var k=o.phoneKey||normPhone(o.phone||'');
@@ -14950,25 +15020,30 @@ function priemKvCard(q,house,apart){
       if(d>wlast)wlast=d;
     }
   });
-  var m=document.createElement('div');m.className='modal-bg';
-  m.innerHTML='<div class="modal">'
-    +'<h3>'+(apart?'Квартира '+esc(q)+'-'+esc(house)+'-'+esc(apart):'Дом '+esc(q)+'-'+esc(house))+'</h3>'
-    +(hh?'<div class="muted">'+(hh.quarter?'квартал '+esc(hh.quarter)+' · ':'')+esc(hh.name)+(hh.domCompany?' · УК: '+esc(hh.domCompany):'')+(hh.domNote?' · '+esc(hh.domNote):'')+'</div>':'<div class="muted">Дома нет в списке — показаны данные по адресу «'+esc(q)+'-'+esc(house)+'»</div>')
-    +(apart&&!owns.length?'<div class="hint" style="margin-top:8px">Собственников этой квартиры не найдено — проверьте адрес (квартира может числиться без номера или с другой записью).</div>':'')
-    +debtHtml(debts)
-    +'<h3 style="margin-top:12px;margin-bottom:6px">Собственники'+(apart?' (кв. '+esc(apart)+')':' дома')+'</h3>'
+  var m=document.createElement('div');m.className='modal-bg pkcard';
+  m.innerHTML='<div class="modal" style="max-width:520px">'
+    +'<h3 style="margin-bottom:2px">'+(apart?'Кв. '+esc(q)+'-'+esc(house)+'-'+esc(apart):'Дом '+esc(q)+'-'+esc(house))+'</h3>'
+    +(hh?'<div class="muted" style="font-size:11.5px;margin-bottom:2px">'+(hh.quarter?'квартал '+esc(hh.quarter)+' · ':'')+esc(hh.name)+(hh.domCompany?' · УК: '+esc(hh.domCompany):'')+(hh.domNote?' · '+esc(hh.domNote):'')+'</div>':'<div class="muted" style="font-size:11.5px;margin-bottom:2px">дома нет в списке — данные по адресу «'+esc(q)+'-'+esc(house)+'»</div>')
+    +pkStat(apart?rA:rH)
+    +(debts.length?debtHtml(debts):'')
+    +'<h4>Заявки '+(apart?'по квартире':'по дому')+'</h4>'
+    +pkList(apart?rA:rH,6)
+    +(apart?'<h4>Заявки по дому</h4>'+pkList(rH,6):'')
+    +'<h4>Собственники'+(apart?' — кв. '+esc(apart):'')+'</h4>'
     +(owns.length?owns.slice(0,30).map(function(o){
-        return '<div class="mrow" style="cursor:pointer" onclick="ownCard(\''+esc(o.id)+'\')">'
-          +'<div><b>'+esc(o.name||'—')+'</b>'+(ownerAddrPlain(o)?' <span class="muted">· '+ownerAddr(o)+'</span>':'')+(o.account?' <span class="muted">· ЛС '+esc(o.account)+'</span>':'')+'</div>'
-          +'<div class="muted">'+(o.phone?esc(o.phone):'телефона нет')+'</div></div>';
-      }).join(''):'<div class="muted">Собственников не найдено</div>')
-    +'<h3 style="margin-top:12px;margin-bottom:6px">Заявки'+(apart?' по квартире':' по дому')+'</h3>'
-    +(reqs.length?reqs.slice(0,12).map(function(r){return histRow(r);}).join('')+(reqs.length>12?'<div class="muted" style="margin-top:4px">и ещё '+(reqs.length-12)+'</div>':''):'<div class="muted">'+(hh?'Заявок нет':'Заявки не показаны — дома нет в списке')+'</div>')
-    +'<div class="muted" style="margin-top:10px">Показания воды: '+wcnt+(wlast?' · последнее: '+esc(wlast):'')+'</div>'
-    +'<div class="m-btns row" style="margin-top:12px"><button class="btn" onclick="closeModal()">Закрыть</button></div>'
+        return '<div class="mrow" style="padding:6px 0;cursor:pointer;border-bottom:1px solid var(--panel3)" onclick="ownCard(\''+esc(o.id)+'\')">'
+          +'<div style="min-width:0"><b style="font-weight:600;font-size:13px">'+esc(o.name||'—')+'</b>'
+          +'<div class="muted" style="font-size:11.5px">'+(o.phone?esc(o.phone):'телефона нет')+(o.account?' · ЛС '+esc(o.account):'')+'</div></div>'
+          +'<div class="muted" style="font-size:11px;white-space:nowrap">карточка ›</div></div>';
+      }).join(''):'<div class="muted" style="font-size:12px">Собственников не найдено</div>')
+    +'<h4>Звонки в УК</h4>'
+    +pkCalls(apart&&rA.length?rA:rH,15)
+    +'<div class="muted" style="margin-top:8px;font-size:11.5px">Показания воды: '+wcnt+(wlast?' · последнее: '+esc(wlast):'')+'</div>'
+    +'<div class="m-btns row" style="margin-top:10px"><button class="btn" onclick="closeModal()">Закрыть</button></div>'
     +'</div>';
   document.body.appendChild(m);
   m.addEventListener('click',function(e){if(e.target===m)closeModal();});
+  return m;
 }
 function ownCard(oid){
   var o=null;(S.owners||[]).forEach(function(x){if(x&&x.id===oid)o=x;});
@@ -14976,21 +15051,21 @@ function ownCard(oid){
   var k=o.phoneKey||normPhone(o.phone||'');
   var debts=k?debtorsByPhone(k):[];
   var reqs=k?live(S.requests).filter(function(r){return !r.deleted&&(r.phoneKey||normPhone(r.phone||''))===k&&!finReqHidden(r);}).sort(function(a,b){return b.createdAt-a.createdAt;}):[];
-  var m=document.createElement('div');m.className='modal-bg';
-  m.innerHTML='<div class="modal">'
-    +'<h3>Собственник: '+esc(o.name||'—')+'</h3>'
-    +'<div class="kv" style="margin-top:10px">'
-    +'<div class="k">Адрес</div><div>'+(ownerAddrPlain(o)?esc(ownerAddr(o)):'<span class="muted">не указан</span>')+'</div>'
-    +'<div class="k">Телефон</div><div>'+(o.phone?'<a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a>':'<span class="muted">не указан</span>')+'</div>'
-    +'<div class="k">Лицевой счёт</div><div>'+(o.account?'<a href="#" onclick="acctCard(\''+esc(o.account)+'\');return false" style="text-decoration:underline">'+esc(o.account)+'</a> <button class="btn s" style="margin-left:6px" onclick="copyAcc(\''+esc(o.account)+'\')">копировать</button>':'<span class="muted">—</span>')+'</div>'
-    +'</div>'
-    +(debts.length?debtHtml(debts):'<div class="muted" style="margin:8px 0">Долгов по этому телефону не найдено.</div>')
-    +'<h3 style="margin-top:12px;margin-bottom:6px">Заявки этого телефона</h3>'
-    +(reqs.length?reqs.slice(0,12).map(function(r){return histRow(r);}).join('')+(reqs.length>12?'<div class="muted" style="margin-top:4px">и ещё '+(reqs.length-12)+'</div>':''):'<div class="muted">Заявок нет</div>')
-    +'<div class="m-btns row" style="margin-top:12px"><button class="btn" onclick="closeModal()">Закрыть</button></div>'
+  var m=document.createElement('div');m.className='modal-bg pkcard';
+  m.innerHTML='<div class="modal" style="max-width:520px">'
+    +'<h3 style="margin-bottom:2px">'+esc(o.name||'—')+'</h3>'
+    +'<div class="muted" style="font-size:11.5px;margin-bottom:2px">'+(ownerAddrPlain(o)?esc(ownerAddr(o)):'адрес не указан')+'</div>'
+    +'<div class="pkrow"><div class="l"><b>Телефон</b></div><div class="r">'+(o.phone?'<a href="tel:'+esc(o.phone)+'" style="color:var(--txt)">'+esc(o.phone)+'</a>':'—')+'</div></div>'
+    +'<div class="pkrow"><div class="l"><b>Лицевой счёт</b></div><div class="r">'+(o.account?'<a href="#" onclick="acctCard(\''+esc(o.account)+'\');return false" style="text-decoration:underline">'+esc(o.account)+'</a>':'—')+'</div></div>'
+    +(debts.length?debtHtml(debts):'')
+    +'<h4>Звонки в УК</h4>'
+    +pkStat(reqs)
+    +pkList(reqs,10)
+    +'<div class="m-btns row" style="margin-top:10px"><button class="btn" onclick="closeModal()">Закрыть</button></div>'
     +'</div>';
   document.body.appendChild(m);
   m.addEventListener('click',function(e){if(e.target===m)closeModal();});
+  return m;
 }
 function vPriem(){
   if(isWorkerOnly())return '<div class="card"><div class="hint">Раздел недоступен с этого устройства.</div></div>';
@@ -21157,7 +21232,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=737 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=738 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
