@@ -3372,12 +3372,16 @@ header:hover,header.hdr-open{transform:none;}
 header.hdr-full{transform:none;position:sticky;}
 header.hdr-full::after{display:none;}
 body.hdr-full-body{padding-top:0;}
-@media (hover:none){header:hover{transform:translateY(calc(-100% + 14px));}}
+/*[736] тач: hover-сдвиг шапки убран — на телефоне Chrome «прожимал» hover при тапе, кнопки уезжали до клика*/
 header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);font-size:10px;opacity:.55;pointer-events:none;}
 
 /* ===== [734] телефон: без эффектов, светлый фон (moblight) ===== */
   body.moblight,body.moblight *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important;box-shadow:none!important;filter:none!important;}
   body.moblight{background:var(--bg)!important;}
+  /*[736] телефон: шапка с меню всегда раскрыта и прижата сверху */
+  body.moblight header{transform:none!important;position:sticky!important;}
+  body.moblight header::after{display:none!important;}
+  body.moblight{padding-top:0!important;}
   /* ===== sync714: мобильный вид работника (wmob) ===== */
   body.wmob{overflow-x:hidden;}
   body.wmob,body.wmob *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important;}
@@ -3568,8 +3572,9 @@ try{(function(){
   (S.water||[]).forEach(function(x){if(x&&x.q==='8'&&x.house==='5'){x.house='5А';x.id='w|8|5А';ch=true;}});
   if(ch)try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e0){}
 })();}catch(eM){}
-/*[734] первый запуск: выбрать режим и ввести код доступа */
-if(!S.settings.token&&!S.settings.__profileDone){
+/*[734/735] первый запуск: роль + ОБЯЗАТЕЛЬНЫЙ токен — без кода дальше не пускаем */
+if(!S.settings.token){
+  if(!S.settings.__profileDone){
   var _p=null;
   try{_p=window.prompt('Кем вы заходите?\n1 — Директор\n2 — Диспетчер\n3 или фамилия — Работник (например: Дорогокупля)','')}catch(e){}
   if(_p){
@@ -3586,13 +3591,16 @@ if(!S.settings.token&&!S.settings.__profileDone){
       (S.workers||[]).forEach(function(x){if(_w||!x||x.deleted)return;var nm=String(x.full||x.name||'').toLowerCase();if(_wn&&nm.indexOf(_wn)>=0)_w=x;});
       if(_w){S.settings.workerMode=true;S.settings.identity=_w.id;S.settings.__wmT=now().getTime();}
     }
-    var _t=null;
-    try{_t=window.prompt('Код доступа (токен с Диска):','')}catch(e){}
-    if(_t&&String(_t).trim().length>10){S.settings.token=String(_t).trim();}
-    S.settings.__profileDone=1;
-    try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}
-    if(S.settings.token)try{location.reload();}catch(e){}
+    }
   }
+  var _t=null,_ok=false;
+  while(!_ok){
+    try{_t=window.prompt('Код доступа (токен с Диска) — без него дальше нельзя:','')}catch(e){}
+    if(_t&&String(_t).trim().length>10){S.settings.token=String(_t).trim();_ok=true;}
+    else{try{window.alert('Без кода доступа вход невозможен. Введите код доступа.');}catch(e){}}
+  }
+  try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){}
+  try{location.reload();}catch(e){}
 }
 var WRK_SEED=[{id:"w17934000011",full:"Дорогокупля Игорь Михайлович",name:"Дорогокупля И.М.",role:"сантехник",lab:"Дорогокупля И"},{id:"w17934000012",full:"Шайдуллин Рамиль Лутфуллович",name:"Шайдуллин Р.Л.",role:"сантехник",lab:"Шайдуллин"},{id:"w17934000013",full:"Дорогокупля Михаил Александрович",name:"Дорогокупля М.А.",role:"сантехник",lab:"Дорогокупля М"},{id:"w17934000014",full:"Зарипов Сагит Сибагатович",name:"Зарипов С.С.",role:"сантехник",lab:"Зарипов С"},{id:"w17934000015",full:"Царьков Сергей Николаевич",name:"Царьков С.Н.",role:"сантехник",lab:"Царьков С"},{id:"w17934000016",full:"Титов Владислав Юрьевич",name:"Титов В.Ю.",role:"сантехник",lab:"Титов В"},{id:"w17934000021",full:"Хасаншин Ирек Махмутович",name:"Хасаншин И.М.",role:"электрик",lab:"Хасаншин И"},{id:"w17934000022",full:"Давлетбаев Фархад Рашидович",name:"Давлетбаев Ф.Р.",role:"электрик",lab:"Давлетбаев Ф"},{id:"w17934000023",full:"Аргат Виталий Викторович",name:"Аргат В.В.",role:"электрик",lab:"Аргат В"},{id:"w17934000024",full:"Золотов Дмитрий Геннадьевич",name:"Золотов Д.Г.",role:"электрик",lab:"Золотов Д"},{id:"w17934000025",full:"Сулейманов Иман Ахмед оглы",name:"Сулейманов И.А.",role:"электрик",lab:"Сулейманов И"}];
 var SCH_SEED={};
@@ -14925,7 +14933,11 @@ function vPriem(){
     var p=byKey[dateStr+'|'+slot];if(p)inGrid[p.id]=1;
     var ops=canEdit?(p?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'<span style="cursor:pointer" onclick="priemPop(null,\''+dateStr+'\',\''+slot+'\')">＋</span>'):'';
     var tel=(p&&p.phone)?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
-    return '<tr'+(p?' style="background:rgba(74,144,217,.07)"':'')+'>'
+    var _st=priemRowState(p,dateStr,slot);
+    if(_st===0){var _ts=priemSlotTs(dateStr,slot);if(_ts!=null&&_ts<_nowT-3600000)_st=1;}
+    var _bg=(_st===2)?'background:rgba(46,160,88,.22);box-shadow:inset 3px 0 0 #2ea058':(_st===1?'background:transparent;opacity:.42':'');
+    if(_st===0&&p)_bg='background:rgba(74,144,217,.07)';
+    return '<tr style="'+_bg+(_st===1?' pointer-events:none;':'')+'">'
       +'<td style="'+td+';color:var(--mut)">'+n+'</td>'
       +'<td style="'+td+';white-space:nowrap">'+priemFmtDate(dateStr)+'</td>'
       +'<td style="'+td+'">'+(p?esc(p.fio||'—'):'—')+'</td>'
@@ -14935,6 +14947,29 @@ function vPriem(){
       +'<td style="'+td+';white-space:nowrap;font-weight:600">'+(p?esc(priemTime(p)):esc(slot==='spare'?'запасное':slot))+'</td>'
       +'<td style="'+td+';white-space:nowrap">'+ops+'</td></tr>';
   };
+  /*[735] ближайший приём — зелёным; прошедшие — затенены */
+  var _nowT=Date.now();
+  var _neId=null,_neT=Infinity;
+  recs.forEach(function(p){
+    if(!p||p.deleted||!p.date)return;
+    var _dts=priemSlotTs(p.date,p.slot);
+    if(_dts!=null&&_dts>=_nowT-3600000&&_dts<_neT){_neT=_dts;_neId=p.id;}
+  });
+  function priemSlotTs(dateStr,slot){
+    try{
+      var _pp=String(dateStr||'').split('-');
+      if(_pp.length!==3)return null;
+      var _mm=(String(slot)==='17:30'||String(slot)==='spare')?30:0;
+      return new Date(+_pp[0],+_pp[1]-1,+_pp[2],17,_mm).getTime();
+    }catch(e){return null;}
+  }
+  function priemRowState(p,dateStr,slot){
+    if(!p)return 0;
+    if(p.id===_neId)return 2;
+    var _dts=priemSlotTs(p.date,slot);
+    if(_dts==null)return 0;
+    return (_dts<_nowT-3600000)?1:0;
+  }
   var rows='';var lastM=-1;
   tues.forEach(function(x){
     var ds=isoD(x);
@@ -14949,7 +14984,8 @@ function vPriem(){
       +'</tr></thead><tbody>'+others.map(function(p,i){
         var tel=(p.phone)?'<a href="tel:'+esc(p.phone)+'" style="color:var(--txt);text-decoration:none">'+esc(p.phone)+'</a>':'—';
         var ops=canEdit?('<span style="cursor:pointer;margin-right:10px" onclick="priemPop(\''+p.id+'\')">✏</span><span style="cursor:pointer;color:#c0392b" onclick="priemDel(\''+p.id+'\')">🗑</span>'):'';
-        return '<tr>'
+        var _st=priemRowState(p,String(p.date),String(p.slot||'17:00'));
+        return '<tr style="'+(_st===2?'background:rgba(46,160,88,.22);box-shadow:inset 3px 0 0 #2ea058':(_st===1?'opacity:.42':''))+'">'
           +'<td style="'+td+';color:var(--mut)">'+(i+1)+'</td>'
           +'<td style="'+td+';white-space:nowrap">'+esc(priemFmtDate(p.date))+'</td>'
           +'<td style="'+td+'">'+esc(p.fio||'—')+'</td>'
@@ -21040,7 +21076,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=734 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=736 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
