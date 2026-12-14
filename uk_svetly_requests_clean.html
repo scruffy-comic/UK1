@@ -5332,9 +5332,13 @@ function vsSetTotal(kind,q,house){
   if(!vsCanEdit()){alert('Изменять данные ВДПО и Пломбировки может только гл. инженер.');return;}
   var arr=kind==='vdpo'?S.vdpo:S.seals;
   var rec=vsFind(arr,q,house);
-  if(!rec){rec={id:kind+'|'+q+'|'+house,q:q,house:house,total:0,checked:0,pct:0,updatedAt:now().getTime(),deleted:false,acts:[]};arr.push(rec);}
+  var isNew=false;
+  if(!rec){rec={id:kind+'|'+q+'|'+house,q:q,house:house,total:0,checked:0,pct:0,updatedAt:now().getTime(),deleted:false,acts:[]};arr.push(rec);isNew=true;}
+  /*[733] пустой rec подхватывает кол-во из списка квартир и не переживает отмену*/
+  var _al=apsList(kind,q,house).filter(function(a){return !a.deleted;});
+  if(!rec.total&&_al.length)rec.total=_al.length;
   var t=prompt('Количество квартир в доме '+house+':',rec.total||'');
-  if(t===null)return;
+  if(t===null){if(isNew&&!rec.total&&!(rec.acts||[]).length){var _ix=arr.indexOf(rec);if(_ix>=0)arr.splice(_ix,1);}return;}
   t=parseInt(String(t).replace(/[^0-9]/g,''),10);
   if(!t||t<1||t>999){alert('Введите число квартир (от 1 до 999).');return;}
   if(t===rec.total)return;
@@ -5349,6 +5353,8 @@ function openApsModal(kind,q,house,forceView){
   var arr=kind==='vdpo'?S.vdpo:S.seals;
   var rec=vsFind(arr,q,house);
   if(!rec){rec={id:kind+'|'+q+'|'+house,q:q,house:house,total:0,checked:0,pct:0,updatedAt:now().getTime(),deleted:false,acts:[]};arr.push(rec);}
+  /*[733] если квартиры уже в списке — кол-во берём из списка, окошко не появляется*/
+  if(!rec.total){var _al=apsList(kind,q,house).filter(function(a){return !a.deleted;});if(_al.length){rec.total=_al.length;rec.updatedAt=now().getTime();}}
   var total=rec.total||0;
   var ed=vsCanEdit()&&!forceView;
   if(!total&&!ed){alert('Количество квартир не задано — задаёт гл. инженер.');return;}
@@ -5831,6 +5837,7 @@ function pushAps(){
   if(!S.settings.token)return;
   if(!A.length)return;
   pullAps(true).catch(function(e){console.warn('квартиры пулл: '+e.message);}).then(function(){
+    try{vdpoTotalFix();}catch(e){}
     return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(j){return fetch(j.href,{method:'PUT',body:JSON.stringify({v:1,aps:A})}).then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);});});
@@ -12371,6 +12378,8 @@ function fillOwnerName(){
           if(!o||!o.house)return;
           var l=km[o.q+'|'+o.house];
           if(!l){S[k].push(o);changed=true;}
+          else if((o.total||0)===0&&(l.total||0)>0){/*[733] пустой тотал с Диска не затирает локальный*/}
+          else if((l.total||0)===0&&(o.total||0)>0){keepActsMerge(l,o);Object.assign(l,o);changed=true;}
           else if((o.updatedAt||0)>(l.updatedAt||0)){keepActsMerge(l,o);Object.assign(l,o);changed=true;}
         });
       }
@@ -20178,6 +20187,7 @@ function pushCloud(silent){
   if(!S.settings.token){if(!silent)syncMsg('Сначала вставьте токен');return;}
   if(S._pushBusy){S._dirty=true;return;}
   S._pushBusy=true;
+  try{vdpoTotalFix();}catch(e){}
   syncPill('busy','⏳ отправка базы…');
   var canPush=!silent||S._cloud||live(S.requests).length>0||live(S.houses).length>0;
   if(!canPush)return;
@@ -20577,6 +20587,19 @@ function recoverWorkers(){
     }
     if(removed){syncMsg('Убрано дублей исполнителей: '+removed);}
   }catch(e){}}
+function vdpoTotalFix(){
+  try{
+    var n=0;
+    ['vdpo','seals'].forEach(function(k){
+      (S[k]||[]).forEach(function(x){
+        if(!x||x.deleted||x.total)return;
+        var l=apsList(k,x.q,x.house).filter(function(a){return !a.deleted;});
+        if(l.length){x.total=l.length;x.updatedAt=now().getTime();n++;}
+      });
+    });
+    if(n){save();syncMsg('Восстановлено кол-во квартир в '+n+' домах (по спискам квартир)');}
+  }catch(e){}
+}
 function vdpoZero(){
   try{
     if(S._vdpoZero2)return;
@@ -20770,6 +20793,8 @@ function applyMerge(d){
       if(!o||!o.id)return;
       var l=map[o.id];
       if(!l){S[k].push(o);changed=true;}
+      else if((k==='vdpo'||k==='seals')&&(o.total||0)===0&&(l.total||0)>0){/*[733] пустой тотал с Диска не затирает локальный*/}
+      else if((k==='vdpo'||k==='seals')&&(l.total||0)===0&&(o.total||0)>0){if(k==='vdpo'||k==='seals')keepActsMerge(l,o);Object.assign(l,o);changed=true;}
       else if((o.updatedAt||0)>(l.updatedAt||0)){
         if(k==='vdpo'||k==='seals')keepActsMerge(l,o);
         if(k==='workers'&&l.admin===true&&o.admin===undefined){o.admin=true;}
@@ -20848,7 +20873,7 @@ function applyMerge(d){
     }
   }catch(eSh){}
   try{var nfw=fixWave(d);if(nfw&&!S._shrink){syncMsg('Исправлено '+nfw+' записей ВДПО/Пломбировки из базы Диска');}}catch(eW){}
-  dedupAll();recoverWorkers();vdpoZero();
+  dedupAll();recoverWorkers();vdpoZero();vdpoTotalFix();
   if(changed){
     norm();save();
     if(UI.tab!=='new'&&!UI.qw&&!UI.openId)render();
@@ -20960,7 +20985,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=732 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=733 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
