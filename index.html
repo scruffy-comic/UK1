@@ -8,36 +8,17 @@
 <body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#141922;color:#e8eaf0;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">
 <div style="text-align:center;max-width:560px;padding:20px">
   <h2 style="margin:0 0 10px">УК «Светлый» — Заявки</h2>
-  <div id="st" style="opacity:.75;font-size:14px">Проверяю свежую сборку…</div>
+  <div id="st" style="opacity:.75;font-size:14px">Открываю свежую сборку…</div>
   <div id="fb" style="margin-top:14px;display:none">
-    <a id="dl" href="#" style="color:#8fc0f7;display:none">Скачать файлом (без геолокации)</a>
-    <span id="sep" style="opacity:.6;display:none"> · </span>
     <a href="https://yadi.sk/d/JcmylxSTyo5cNw" target="_blank" rel="noopener" style="color:#8fc0f7">Открыть на Диске</a>
     <span style="opacity:.6"> · </span>
     <a href="https://scruffy-comic.github.io/UK1/" style="color:#8fc0f7">Обновить страницу</a>
   </div>
 </div>
 <script>
-(function(){
-  var APP='https://scruffy-comic.github.io/UK1/uk_svetly_requests_clean.html';
-  var RAW='https://raw.githubusercontent.com/scruffy-comic/UK1/main/uk_svetly_requests_clean.html';
-  var st=document.getElementById('st');
-  var fb=document.getElementById('fb');
-  var dl=document.getElementById('dl');
-  var sep=document.getElementById('sep');
-  function fail(msg){
-    if(st) st.textContent=msg;
-    if(fb) fb.style.display='block';
-  }
-  fetch(RAW, {method:'HEAD'}).then(function(r){
-    if(r.ok){ location.replace(APP); return; }
-    fail('Сборка ещё не загружена в репозиторий. Скачай файлом ниже или подожди.');
-    if(dl){ dl.style.display='inline'; dl.href='https://raw.githubusercontent.com/scruffy-comic/UK1/main/uk_svetly_requests_577_clean.html'; }
-    if(sep) sep.style.display='inline';
-  }).catch(function(){
-    fail('GitHub недоступен — попробуй позже или скачай с Диска.');
-  });
-})();
+// v3: сборка всегда берётся с Диска (публичная ссылка чистой сборки, последняя версия) —
+// Pages только перенаправляет, пушить сборку в репо больше не нужно.
+setTimeout(function(){ location.replace('https://yadi.sk/d/JcmylxSTyo5cNw'); }, 400);
 </script>
 </body>
 </html>
