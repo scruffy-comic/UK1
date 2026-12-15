@@ -11842,7 +11842,7 @@ function vList(){
   }).filter(function(r){
     if(!UI.fq)return true;
     return searchMatch([r.num,r.innum||'',r.entr,r.apart,r.address,r.name,r.phone,r.desc,houseName(r.houseId),addrDash(r),workerName(r.workerId)].join(' '),UI.fq);
-  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday||UI.fstat;if(UI.fgrp)return r.grp===UI.fgrp;return qAll||!r.grp||wk||gq;}).sort(reqSort);
+  }).filter(function(r){var wk=false;try{wk=isWorkerUser();}catch(e){}var gq=UI.fq||UI.fh||UI.fs||UI.fc||UI.fw||UI.fu||UI.fsrc||UI.ft||UI.fdToday||UI.fstat;if(UI.fgrp){if(!isOpen(r))return false;return r.grp===UI.fgrp;} /*[739] фильтр блока — тоже только незакрытые*/ return qAll||!r.grp||wk||gq;}).sort(reqSort);
   var urOpen=filtered.filter(function(r){return isOpen(r)&&r.urgency==='ur';});
   var main=filtered.filter(function(r){return !(isOpen(r)&&r.urgency==='ur');});
   var lim=(UI.listLimit===undefined||UI.listLimit===null)?200:UI.listLimit;
@@ -17876,13 +17876,13 @@ function grpExpand(gid){UI.gOpen=UI.gOpen||{};UI.gOpen[gid]=!UI.gOpen[gid];rende
 function grpFilterBar(){
   var g=grpFind(UI.fgrp);
   if(!g){UI.fgrp=null;return '';}
-  return '<div class="card grpbar"><b>Блок: '+esc(g.name)+'</b><span class="muted">'+live(S.requests).filter(function(r){return r&&r.grp===g.id&&!r.deleted&&!finReqHidden(r);}).length+' заяв.</span><button class="btn s xs" onclick="UI.fgrp=null;render()">Показать все</button></div>';
+  return '<div class="card grpbar"><b>Блок: '+esc(g.name)+'</b><span class="muted">'+live(S.requests).filter(function(r){return r&&r.grp===g.id&&!r.deleted&&!finReqHidden(r)&&isOpen(r);}).length /*[739] счётчик блока — только незакрытые*/+' заяв.</span><button class="btn s xs" onclick="UI.fgrp=null;render()">Показать все</button></div>';
 }
 function groupsHtml(){
   try{if(isWorkerUser())return '';}catch(eW){}
   var gs=S.groups||[];
   var byG={};gs.forEach(function(g){byG[g.id]=[];});
-  live(S.requests).forEach(function(r){if(!r||r.parentId||!r.grp||!byG[r.grp])return;byG[r.grp].push(r);});
+  live(S.requests).forEach(function(r){if(!r||r.parentId||!r.grp||!byG[r.grp])return;if(!isOpen(r))return;byG[r.grp].push(r);}); /*[739] в блоках показываем только незакрытые — выполненные/отказы не накапливаются, смотри «Закрытые всего» и архив*/
   gs.forEach(function(g){byG[g.id].sort(function(a,b){return (a.grpAt||0)-(b.grpAt||0);});});
   var h='<div class="grail">';
   gs.forEach(function(g){
@@ -21232,7 +21232,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=738 /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=739 /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
