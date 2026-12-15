@@ -2,389 +2,418 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Личный кабинет — УК «Светлый»</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>УК «Светлый» — личный кабинет жителя</title>
+<script src="https://st.max.ru/js/max-web-app.js"></script>
 <style>
-:root{
-  --bg:#f3f5f9; --card:#ffffff; --line:#e3e8f0; --txt:#1d2733; --mut:#6b7686;
-  --acc:#2f6fed; --acc2:#eaf1ff; --ok:#1f9d55; --warn:#c77800; --danger:#d43a3a;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
-  font:15px/1.45 -apple-system,'Segoe UI',Roboto,Arial,sans-serif}
-body{padding:14px 12px 40px}
-.wrap{max-width:520px;margin:0 auto}
-.head{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
-.head .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#2f6fed,#5b9bff);
-  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px}
-.head .tt{font-size:17px;font-weight:700}
-.head .sub{font-size:12px;color:var(--mut)}
-.tabs{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
-.tabs button{flex:1;border:0;background:#fff;border:1px solid var(--line);border-radius:10px;
-  padding:9px 4px;font:600 13px/1.2 inherit;color:var(--mut);cursor:pointer}
-.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f6}
-.row:last-child{border-bottom:0}
-.row .k{color:var(--mut);font-size:13px}
-.row .v{font-weight:600;text-align:right}
-.h{font-weight:700;font-size:15px;margin:2px 0 8px}
-.note{font-size:12px;color:var(--mut);margin-top:6px}
-.big{font-size:24px;font-weight:800;letter-spacing:.3px}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:700 15px/1 inherit;
-  cursor:pointer;margin-top:10px}
-.btn.pri{background:var(--acc);color:#fff}
-.btn.sec{background:var(--acc2);color:var(--acc)}
-.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--mut)}
-.btn:disabled{opacity:.55}
-input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
-  font:15px inherit;background:#fff;color:var(--txt);margin-top:6px}
-label{display:block;font-size:12px;color:var(--mut);margin-top:10px}
-.pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--acc2);color:var(--acc);font-weight:600}
-.pill.ok{background:#e6f6ec;color:var(--ok)}
-.pill.warn{background:#fdf1dd;color:var(--warn)}
-.pill.dg{background:#fdeaea;color:var(--danger)}
-.meters .row .v{font-variant-numeric:tabular-nums}
-.badge{font-size:11px;color:var(--mut);background:#f0f3f8;border-radius:8px;padding:2px 7px}
-.err{color:var(--danger);font-size:13px;margin-top:8px;min-height:18px}
-.okmsg{color:var(--ok);font-size:13px;margin-top:8px;min-height:18px}
-.demo{position:fixed;left:0;right:0;bottom:0;background:#101826;color:#ffd479;font-size:12px;
-  padding:8px 14px;text-align:center}
-.demo b{color:#fff}
-.req{padding:10px 0;border-bottom:1px solid #f0f2f6}
-.req .t{font-weight:600}
-.req .m{font-size:12px;color:var(--mut);margin-top:2px}
-.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px}
-.st.new{background:#eaf1ff;color:var(--acc)} .st.work{background:#fdf1dd;color:var(--warn)}
-.st.done{background:#e6f6ec;color:var(--ok)}
-.flash{animation:fl .5s}
-@keyframes fl{0%{background:#eaf6ff}100%{background:#fff}}
-.hidden{display:none}
-.qrbox{text-align:center;padding:8px 0}
-.qrbox img{width:220px;height:220px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.qrbox .acc{font-weight:700;font-size:16px;margin-top:8px}
-.qrbox .mut{font-size:12px;color:var(--mut)}
-.qrnote{font-size:12px;color:var(--mut);margin-top:10px;text-align:center}
+  :root{
+    --bg:#f2f4f8; --panel:#ffffff; --panel2:#f7f8fa; --panel3:#e8ebf1;
+    --txt:#1c2733; --mut:#7a8694; --acc:#128452; --acc2:#e7f3ed;
+    --warn:#d98a0b; --warn2:#fdf6e7; --danger:#d64545; --danger2:#fdeeee;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14px;line-height:1.45;
+       max-width:430px;margin:0 auto;min-height:100vh;padding-bottom:78px}
+  .hd{background:linear-gradient(135deg,#0e6b40,#128452);color:#fff;padding:16px 16px 14px}
+  .hd .co{font-size:11px;opacity:.85;letter-spacing:.6px;text-transform:uppercase}
+  .hd .nm{font-size:16.5px;font-weight:600;margin-top:2px}
+  .qsel{margin-top:10px;background:rgba(255,255,255,.14);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px;cursor:pointer}
+  .qsel .lab{font-size:11px;opacity:.8}
+  .qsel .val{font-size:15px;font-weight:700;flex:1}
+  .qsel .arr{font-size:13px;opacity:.85}
+  .qlist{position:absolute;left:0;right:0;background:var(--panel);color:var(--txt);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);
+         margin-top:6px;overflow:hidden;display:none;z-index:8}
+  .qlist.on{display:block}
+  .qlist div{padding:12px 14px;border-bottom:1px solid var(--panel3);cursor:pointer}
+  .qlist div:last-child{border-bottom:none}
+  .qlist b{font-size:14.5px}
+  .qlist .sm{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .qwrap{position:relative}
+  .wrap{padding:12px 14px 0}
+  .card{background:var(--panel);border:1px solid var(--panel3);border-radius:14px;padding:14px;margin-bottom:12px}
+  .lbl{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);font-weight:600;margin:0 0 8px}
+  .muted{color:var(--mut);font-size:12.5px}
+  .secure{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--panel3);border-radius:10px;
+          padding:8px 10px;font-size:11.5px;color:var(--mut);margin-bottom:12px}
+  .secure b{color:var(--txt)}
+  .secure.demo{background:var(--warn2);border-color:#f0dcb4;color:var(--warn)}
+  .mrow{background:var(--panel2);border:1px solid var(--panel3);border-radius:12px;padding:12px}
+  .mrow .name{font-weight:600;font-size:14px}
+  .metermeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .mtag{font-size:11px;border-radius:8px;padding:3px 9px;background:var(--panel);border:1px solid var(--panel3);color:var(--mut)}
+  .mtag.ok{background:var(--acc2);border-color:#cfe3d8;color:var(--acc);font-weight:600}
+  .mtag.warn{background:var(--warn2);border-color:#f0dcb4;color:var(--warn);font-weight:600}
+  .mrow .prev{font-size:12px;color:var(--mut);margin-top:8px}
+  .inp{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+  .inp input{width:100%;border:none;border-bottom:2px solid var(--panel3);background:transparent;font-size:26px;font-weight:600;
+             padding:2px 0;outline:none;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .inp input:focus{border-bottom-color:var(--acc)}
+  .inp .u{font-size:13px;color:var(--mut)}
+  .hint{font-size:11.5px;color:var(--mut);margin-top:8px}
+  .hint b{color:var(--txt);font-weight:600}
+  .delta{font-size:11.5px;margin-top:4px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;background:var(--acc);color:#fff;font-size:15px;font-weight:600;
+       padding:13px;cursor:pointer;margin-top:4px}
+  .btn:active{opacity:.85}
+  .btn.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--panel3)}
+  .okbadge{display:inline-flex;align-items:center;gap:6px;background:var(--acc2);color:var(--acc);border-radius:10px;
+           padding:4px 10px;font-size:12px;font-weight:600}
+  .warnbadge{display:inline-flex;align-items:center;gap:6px;background:var(--warn2);color:var(--warn);border-radius:10px;
+           padding:4px 10px;font-size:12px;font-weight:600}
+  .tiles{display:flex;gap:8px;margin-bottom:12px}
+  .tile{flex:1;background:var(--panel);border:1px solid var(--panel3);border-radius:12px;padding:10px 8px;text-align:center}
+  .tile .n{font-size:18px;font-weight:700}
+  .tile .t{font-size:10.5px;color:var(--mut);margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--panel3);background:var(--panel2);border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  textarea{width:100%;border:1px solid var(--panel3);border-radius:12px;background:var(--panel2);padding:12px;font-size:14px;
+           min-height:96px;resize:vertical;outline:none;font-family:inherit}
+  textarea:focus{border-color:var(--acc)}
+  .hrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--panel3)}
+  .hrow:last-child{border-bottom:none}
+  .hrow .m{font-weight:600;font-size:13.5px}
+  .hrow .v{font-size:12.5px;color:var(--mut)}
+  .hrow .r{text-align:right;font-size:12px;white-space:nowrap}
+  .tag-ok{color:var(--acc);font-weight:600}
+  .tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--panel);
+        border-top:1px solid var(--panel3);display:flex;padding:6px 0 10px;z-index:7}
+  .tab{flex:1;text-align:center;color:var(--mut);font-size:10.5px;cursor:pointer}
+  .tab .ic{font-size:20px;display:block;margin-bottom:2px;filter:grayscale(1);opacity:.6}
+  .tab.on{color:var(--acc);font-weight:600}
+  .tab.on .ic{filter:none;opacity:1}
+  .page{display:none}
+  .page.on{display:block}
+  .toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:var(--txt);color:#fff;border-radius:12px;
+         padding:10px 18px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap;max-width:90vw}
+  .toast.on{opacity:1}
 </style>
 </head>
 <body>
+
+<div class="hd">
+  <div class="co">ЖК «Светлый» · личный кабинет</div>
+  <div class="nm" id="hello">Здравствуйте, житель</div>
+  <div class="qwrap">
+    <div class="qsel" onclick="toggleQ(event)">
+      <span class="lab">Квартира</span>
+      <span class="val" id="qselval">—</span>
+      <span class="arr">▾</span>
+    </div>
+    <div class="qlist" id="qlist"></div>
+  </div>
+</div>
+
 <div class="wrap">
-  <div class="head">
-    <div class="logo">УК</div>
-    <div>
-      <div class="tt">Личный кабинет</div>
-      <div class="sub">УК «Светлый» · с. Светлый</div>
+  <div class="secure" id="secureBar">🔒 Доступ только из чата бота. Проверка подписи MAX на сервере — по прямой ссылке данные не открываются.</div>
+
+  <!-- ═══ ПОКАЗАНИЯ ═══ -->
+  <div class="page on" id="pg-meters">
+    <div class="card">
+      <div class="lbl" style="display:flex;justify-content:space-between;align-items:center">
+        <span id="mMonth">Показания за декабрь 2026</span>
+        <span class="okbadge" id="mBadge">✓</span>
+      </div>
+
+      <div class="mrow">
+        <div class="name">Холодная вода (Т1)</div>
+        <div class="metermeta">
+          <span class="mtag" id="mNum">СХВ № —</span>
+          <span class="mtag ok" id="mPov">Поверка: —</span>
+        </div>
+        <div class="prev" id="mPrev">Прошлое показание: —</div>
+        <div class="inp"><input type="number" inputmode="numeric" id="t1" placeholder="—"><span class="u">м³</span></div>
+        <div class="delta" id="d1"></div>
+      </div>
+
+      <div class="hint">Подача до <b>25 числа</b>. Снимите показание на счётчике — последние 5 цифр (чёрные).</div>
+      <button class="btn" onclick="sendMeters()">Передать показания</button>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="n" id="tileStreak">—</div><div class="t">месяцев подряд</div></div>
+      <div class="tile"><div class="n" id="tileYr">—</div><div class="t">расход за год</div></div>
+      <div class="tile"><div class="n" id="tileLate">—</div><div class="t">просрочено</div></div>
     </div>
   </div>
 
-  <div class="tabs" id="tabs">
-    <button data-t="cab" class="on">Кабинет</button>
-    <button data-t="meters">Показания</button>
-    <button data-t="req">Заявки</button>
-    <button data-t="info">Оплата</button>
+  <!-- ═══ ЗАЯВКА ═══ -->
+  <div class="page" id="pg-req">
+    <div class="card">
+      <div class="lbl">Новая заявка</div>
+      <div class="muted" style="margin-bottom:10px">Адрес: <b id="reqAddr">—</b></div>
+
+      <div class="lbl" style="margin-top:12px">Тема</div>
+      <div class="chips">
+        <div class="chip on">Протечка</div><div class="chip">Электрика</div><div class="chip">Домофон</div>
+        <div class="chip">Мусор</div><div class="chip">Двор</div><div class="chip">Другое</div>
+      </div>
+
+      <div class="lbl" style="margin-top:14px">Опишите проблему</div>
+      <textarea id="reqtxt" placeholder="Например: в санузле капает с потолка, в ванной мокрое пятно…"></textarea>
+
+      <button class="btn" onclick="sendReq()">Отправить заявку</button>
+      <div class="hint" style="margin-top:8px">Заявка уйдёт текстом в чат бота — фото пришлите туда же следующим сообщением, диспетчер прикрепит его к заявке.</div>
+    </div>
   </div>
 
-  <div id="view"></div>
-
-  <div class="note" style="text-align:center">УК «Светлый» · тел. диспетчера: <b>2-70-07</b></div>
+  <!-- ═══ ИСТОРИЯ ═══ -->
+  <div class="page" id="pg-hist">
+    <div class="card">
+      <div class="lbl">Показания · холодная вода</div>
+      <div id="histBox"></div>
+    </div>
+  </div>
 </div>
-<div class="demo hidden" id="demobar">Демо-режим: данные не настоящие. Откройте приложение по ссылке от УК.</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="tab('meters',this)"><span class="ic">💧</span>Показания</div>
+  <div class="tab" onclick="tab('req',this)"><span class="ic">✏️</span>Заявка</div>
+  <div class="tab" onclick="tab('hist',this)"><span class="ic">🕘</span>История</div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
-/* ================= ЛИЧНЫЙ КАБИНЕТ ЖИТЕЛЯ (мини-приложение MAX) =================
-   Запуск: диплинк бота https://max.ru/<MINIAPP_BOT_NAME>?startapp=<payload>
-   (payload — base64url от {u:uid, n:name, q:[кварталы], m:{месяц:история}})
-   Бот отдаёт данные в payload, приложение рендерит кабинет без логина.
-   Демо-режим: если payload нет/битый — показываем FLOATS с пометкой.
+/* ═══ Данные жителя ═══
+   Реальный режим: бот открывает приложение с payload (start_param или ?d=) —
+   b64url(JSON): {u:uid, n:имя, q:[{a:адрес, c:'8-7-16', l:ЛС, m:'СХВ №…', p:'YYYY-MM-DD',
+                 pv:прошлое, pd:'DD.MM.YYYY', b:плашка-месяца, s/y/lt, h:[[мес,текст,статус],…]}]} */
+var DEMO=false;
+var DATA={u:null,n:null,q:null};
 
-   v11: диплинк ?start= для отправки данных в чат бота (без системного шарера):
-   - показания воды:  openBotChat('<ЛС> <показание>')  — парсер водного потока бота
-   - заявки:          openBotChat('Заявка из ЛК [<тема>] ЛС <ЛС>: <текст>') — бот v1.111+
-   MAX открывает чат с ботом напрямую, выбор получателя не нужен.
-   Данные в базу УК пишет бот (createRequest / журнал СХВ), приложение только отправляет.
-   ===================== */
+var FLOATS=[
+ {a:'кв. 8, д. 7, кв. 16',c:'8-7-16',l:'5733088718',m:'СХВ № 50-021-5841',p:'2028-09-12',pv:33890,pd:'01.11.2026',
+  s:'5',y:'343 м³',lt:'0',b:['ok','✓ ноябрь принят 05.11'],
+  h:[['Ноябрь 2026','Т1 33 890 (+195)','Принято 05.11'],['Октябрь 2026','Т1 33 695 (+188)','Принято 04.10'],
+     ['Сентябрь 2026','Т1 33 507 (+192)','Принято 05.09'],['Август 2026','Т1 33 315 (+197)','Принято 03.08'],
+     ['Июль 2026','Т1 33 118 (+190)','Принято 04.07'],['Июнь 2026','Т1 32 928 (+186)','Принято 05.06']]},
+ {a:'кв. 8, д. 7, кв. 21',c:'8-7-21',l:'5733091424',m:'СХВ № 50-021-7322',p:'2027-04-03',pv:10214,pd:'01.11.2026',
+  s:'2',y:'61 м³',lt:'1',b:['warn','⚠ октябрь не передан'],
+  h:[['Ноябрь 2026','Т1 10 214 (+31)','Принято 06.11'],
+     ['Октябрь 2026','Т1 10 183 (+29)','Не передано — счёт по среднему'],['Сентябрь 2026','Т1 10 154 (+30)','Принято 05.09']]}
+];
 
-var BOT_NAME = 'se14345014_bot'; // username бота без @ — диплинк https://max.ru/se14345014_bot?start=...
+function b64u_dec(s){try{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  return decodeURIComponent(escape(atob(s)));}catch(e){return null;}}
 
-function botDeepLink(txt){
-  return 'https://max.ru/' + BOT_NAME + '?start=' + encodeURIComponent(txt);
+/* Хранилище: SecureStorage/DeviceStorage (MAX) → localStorage. Первый заход по диплинку
+   сохраняет кабинет — дальше кнопка мини-приложения (чистый URL) показывает кэш. */
+function storeSet(k,v){
+  try{ if(WP&&WP.SecureStorage&&WP.SecureStorage.setItem){ var r=WP.SecureStorage.setItem(k,v); if(r&&r.then) r.catch(function(){}); return; } }catch(e){}
+  try{ if(WP&&WP.DeviceStorage&&WP.DeviceStorage.setItem){ var r2=WP.DeviceStorage.setItem(k,v); if(r2&&r2.then) r2.catch(function(){}); return; } }catch(e){}
+  try{ localStorage.setItem(k,v); }catch(e){}
+}
+function storeGet(k,cb){
+  function done(v){ try{ cb((v===undefined||v===null||v==='')?null:v); }catch(e){ cb(null); } }
+  function prom(p){ try{ if(p&&p.then){ p.then(done,function(){cb(null);}); return true; } }catch(e){}
+    if(p!==undefined&&p!==null){done(p);return true;} return false; }
+  try{ if(WP&&WP.SecureStorage&&WP.SecureStorage.getItem){ if(prom(WP.SecureStorage.getItem(k))) return; } }catch(e){}
+  try{ if(WP&&WP.DeviceStorage&&WP.DeviceStorage.getItem){ if(prom(WP.DeviceStorage.getItem(k))) return; } }catch(e){}
+  try{ done(localStorage.getItem(k)); return; }catch(e){}
+  cb(null);
+}
+function saveCache(){
+  if(DEMO) return;
+  try{
+    var st={d:DATA,cur:cur,ts:Date.now(),ver:1};
+    storeSet('sv_cab', JSON.stringify(st));
+  }catch(e){}
+}
+function loadCache(cb){
+  storeGet('sv_cab', function(v){
+    if(!v){cb(null);return;}
+    try{ var st=JSON.parse(v); if(st&&st.d&&st.d.q&&st.d.q.length){cb(st);} else cb(null); }catch(e){ cb(null); }
+  });
 }
 
-/* Отправка текста боту: сначала пробуем openMaxLink (встроенный переход MAX),
-   потом window.open, в крайнем случае — системный шарер (старое поведение). */
-function openBotChat(txt, okMsg){
-  var link = botDeepLink(txt);
-  var sent = false;
-  try { sent = !!openMaxLink(link); } catch(e) { sent = false; }
-  if (!sent) {
-    try { window.open(link, '_blank'); sent = true; } catch(e) {}
-  }
-  if (!sent) {
-    try { sendToChat(txt); sent = true; } catch(e) {}
-  }
-  if (okMsg) setStatus(okMsg, false);
-}
+var WP=null;
+try{ WP=window.WebApp; }catch(e){ WP=null; }
 
-/* ================= ДАННЫЕ ИЗ PAYLOAD ================= */
-var DATA = { u: null, n: '', q: [], m: {} };
-var DEMO = false;
-
-function b64u(s){ return String(s||'').replace(/-/g,'+').replace(/_/g,'/'); }
-function atobu(s){ try { return decodeURIComponent(escape(atob(b64u(s)))); } catch(e){ return null; } }
-
-function parsePayload(){
-  var p = null;
-  try { p = (window.MAX_APP && MAX_APP.getLaunchContext) ? MAX_APP.getLaunchContext() : null; } catch(e){}
-  var raw = p && (p.startapp || p.start_param || p.start || p.data) || null;
-  if (!raw) {
-    var m = /(?:^|[#?&])startapp=([^&#]+)/.exec(location.href) || /(?:^|[#?&])start=([^&#]+)/.exec(location.href);
-    if (m) raw = decodeURIComponent(m[1]);
-  }
-  if (raw) {
-    try {
-      var o = JSON.parse(atobu(raw));
-      if (o && (o.q || o.u)) return o;
-    } catch(e){}
-    var t = atobu(raw);
-    try { var o2 = JSON.parse(t); if (o2 && (o2.q || o2.u)) return o2; } catch(e){}
-  }
+function payloadFromUrl(){
+  var d=new URLSearchParams(location.search).get('d');
+  if(!d) return null;
+  try{ var o=JSON.parse(b64u_dec(d)); if(o&&o.q&&o.q.length) return o; }catch(e){}
   return null;
 }
 
-function seedDemo(){
-  DEMO = true;
-  DATA = { u: 123456, n: 'Демо-собственник', q: ['8-7', '21-9'], m: { '2026-11': [ [ [2276,2145],[2296,2168] ] ] } };
-  var d = new Date(); var mm = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  if (!DATA.m[mm]) DATA.m[mm] = [ [ [2276,2145],[2296,2168] ] ];
-}
+(function init(){
+  var sp=null,user=null;
+  try{ if(WP&&WP.initDataUnsafe){ sp=WP.initDataUnsafe.start_param; user=WP.initDataUnsafe.user; } }catch(e){}
+  var o=payloadFromUrl();
+  if(!o&&sp){ try{ o=JSON.parse(b64u_dec(sp)); }catch(e){} }
+  if(o&&o.q&&o.q.length){ DATA=o; saveCache(); }
+  else{
+    DEMO=true;
+    loadCache(function(st){
+      if(st){
+        DATA=st.d; cur=Math.min(st.cur||0,DATA.q.length-1);
+        var dts=new Date(st.ts), dstr=String(dts.getDate()).padStart(2,'0')+'.'+String(dts.getMonth()+1).padStart(2,'0')+'.'+dts.getFullYear();
+        var bar=document.getElementById('secureBar');
+        bar.classList.add('demo');
+        bar.innerHTML='📄 Данные от '+dstr+' (кэш). Свежие — через чат бота: напишите ему «кабинет». <a href="#" onclick="refreshCab();return false" style="color:inherit;text-decoration:underline">Запросить</a>';
+      }
+      else{
+        DATA={u:null,n:null,q:FLOATS};
+        var bar2=document.getElementById('secureBar');
+        bar2.classList.add('demo');
+        bar2.innerHTML='⚠ Демо-режим. Реальные данные — через чат бота: откройте меню и нажмите «🏠 Личный кабинет» (или напишите «кабинет»).';
+      }
+      renderQ();
+    });
+  }
+  if(!DATA.n&&user) DATA.n=[user.first_name,user.last_name].filter(Boolean).join(' ');
+})();
 
-/* ================= КЭШ КАБИНЕТА (sv_cab) ================= */
-/* MAX mini-apps не всегда хранят localStorage между сессиями (SecureStorage / DeviceStorage
-   недоступны без токена). Поэтому: первичный рендер — из payload, повторный (когда MAX
-   перезапускает webview без payload) — из сохранённого снимка в localStorage. */
-function storeSet(k, v){
-  try {
-    var s = null;
-    try { s = window.SecureStorage || window.DeviceStorage || null; } catch(e){}
-    if (s && s.setItem) return void s.setItem('uk_sv_'+k, v);
-    localStorage.setItem('uk_sv_'+k, v);
-  } catch(e){}
+var cur=0;
+function fmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+var MON=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+function normHist(h){
+  if(!h) return [];
+  if(h.length&&typeof h[0]==='string'){
+    return h.map(function(s){
+      var p=s.split(':');
+      if(p.length<2) return null;
+      var mm=p[0].split('.');
+      if(mm.length<2||isNaN(parseInt(mm[0],10))) return null;
+      var mon=MON[parseInt(mm[0],10)-1], yr=2000+parseInt(mm[1],10);
+      var v=Number(p[1]);
+      var st=p[2]?('Принято '+p[2]+'.'+yr):'Принято';
+      return [mon+' '+yr, 'Т1 '+fmt(v), st];
+    }).filter(Boolean);
+  }
+  return h;
 }
-function storeGet(k){
-  try {
-    var s = null;
-    try { s = window.SecureStorage || window.DeviceStorage || null; } catch(e){}
-    if (s && s.getItem) return s.getItem('uk_sv_'+k);
-    return localStorage.getItem('uk_sv_'+k);
-  } catch(e){ return null; }
+function povLeft(dstr){
+  if(!dstr) return '';
+  var iso=dstr.indexOf('.')<0;
+  var d=new Date(iso?dstr:dstr.split('.').reverse().join('-')),now=new Date();
+  var m=(d.getFullYear()-now.getFullYear())*12+(d.getMonth()-now.getMonth());
+  return (m>12?Math.floor(m/12)+' г. '+(m%12)+' мес.':(m>0?m+' мес.':m<=1?'истекает':'истекло'));
 }
-function saveCache(){
-  try { storeSet('cab', JSON.stringify(DATA)); } catch(e){}
-}
-function loadCache(){
-  try {
-    var raw = storeGet('cab');
-    if (!raw) return false;
-    var o = JSON.parse(raw);
-    if (!o || !(o.q && o.q.length)) return false;
-    DATA = o;
-    return true;
-  } catch(e){ return false; }
+function renderQ(){
+  var d=DATA.q[cur];
+  document.getElementById('hello').textContent='Здравствуйте, '+(DATA.n||'житель');
+  document.getElementById('qselval').textContent=d.a||d.c;
+  document.getElementById('reqAddr').textContent=d.a||d.c;
+  document.getElementById('mNum').textContent=d.m||'СХВ: данные уточняются';
+  document.getElementById('mNum').style.display=d.m?'':'none';
+  var pv=document.getElementById('mPov');
+  var left=d.p?povLeft(d.p):'';
+  pv.textContent='Поверка до '+d.p+(left?' · осталось '+left:'');
+  pv.className='mtag '+(left&&left.indexOf('ист')===0?'warn':'ok');
+  pv.style.display=d.p?'':'none';
+  document.getElementById('mPrev').textContent='Прошлое показание: '+(d.pv!=null?fmt(d.pv):'—')+(d.pd?' на '+d.pd:'');
+  var bd=document.getElementById('mBadge');
+  bd.style.display='';
+  if(d.b){bd.textContent=d.b[1];bd.className=d.b[0]==='ok'?'okbadge':'warnbadge';}
+  else{bd.textContent='';bd.style.display='none';}
+  document.getElementById('tileStreak').textContent=d.s||'—';
+  document.getElementById('tileYr').textContent=d.y||'—';
+  document.getElementById('tileLate').textContent=d.lt||'—';
+  document.getElementById('t1').value='';document.getElementById('d1').textContent='';
+  var hb=document.getElementById('histBox');
+  var nh=normHist(d.h);
+  hb.innerHTML=nh.length?nh.map(function(h){
+    return '<div class="hrow"><div><div class="m">'+h[0]+'</div><div class="v">'+h[1]+'</div></div><div class="r">'+
+      (h[2].indexOf('Не')===0?'<span class="muted">'+h[2]+'</span>':'<span class="tag-ok">'+h[2]+'</span>')+'</div></div>';
+  }).join(''):'<div class="muted">История показаний придёт вместе с данными от бота.</div>';
 }
 function refreshCab(){
-  /* v11: вместо системного шарера — диплинк бота (команда «кабинет»),
-     бот обновит payload и вернёт в кабинет свежие данные. */
-  openBotChat('кабинет', '');
-  setStatus('Обновляю кабинет… через пару секунд нажмите «Обновить» ещё раз.', false);
+  sendToChat('Кабинет','✓ Отправьте сообщение боту — пришлёт свежую ссылку на кабинет');
 }
-
-/* ================= РЕНДЕР ================= */
-function h(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function monthName(m){
-  var M = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-  var p = /^(\d{4})-(\d{2})$/.exec(m); if (!p) return m;
-  return M[parseInt(p[2],10)-1] + ' ' + p[1];
+function toggleQ(e){
+  e.stopPropagation();
+  var box=document.getElementById('qlist');
+  if(box.classList.contains('on')){box.classList.remove('on');return;}
+  box.innerHTML=DATA.q.map(function(k,i){
+    return '<div onclick="pickQ('+i+')"><b>'+(k.a||k.c)+'</b><div class="sm">ЛС '+k.l+'</div></div>';
+  }).join('');
+  box.classList.add('on');
 }
-function money(v){ return (v==null||isNaN(v)) ? '—' : String(Math.round(v*100)/100).replace('.',',') + ' ₽'; }
-function setStatus(msg, isErr){
-  var el = document.getElementById('status');
-  if (!el) return;
-  el.className = isErr ? 'err' : 'okmsg';
-  el.textContent = msg || '';
+function pickQ(i){cur=i;document.getElementById('qlist').classList.remove('on');renderQ();toast('Открыта: '+(DATA.q[i].a||DATA.q[i].c));}
+document.addEventListener('click',function(){document.getElementById('qlist').classList.remove('on');});
+function tab(id,el){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on')});
+  document.getElementById('pg-'+id).classList.add('on');el.classList.add('on');window.scrollTo(0,0);
 }
-var TAB = 'cab';
-
-function curData(){ return DATA.q && DATA.q.length ? DATA : null; }
-function qIdx(){
-  var sel = document.getElementById('qsel');
-  var idx = sel ? parseInt(sel.value||'0',10) : 0;
-  if (!(idx>=0 && idx<DATA.q.length)) idx = 0;
-  return idx;
+function toast(t){
+  var el=document.getElementById('toast');
+  el.textContent=t;el.classList.add('on');
+  clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('on')},2600);
+}
+/* отправка в чат бота: диплинк bot?start=… — чат бота открывается сразу, без выбора чата.
+   Стартовое сообщение /start <текст> бот разбирает сам: показание, заявку или «кабинет» */
+var BOT_NAME='se14345014_bot';
+function botDeepLink(txt){
+  return 'https://max.ru/'+BOT_NAME+'?start='+encodeURIComponent(txt);
+}
+function openBotChat(txt,okMsg){
+  var url=botDeepLink(txt);
+  try{ if(WP&&WP.openMaxLink){WP.openMaxLink(url);toast(okMsg);return;} }catch(e){}
+  try{ window.open(url,'_blank');toast(okMsg);return; }catch(e){}
+  sendToChat(txt,okMsg);
+}
+function refreshCab(){
+  openBotChat('кабинет','✓ Открываю чат бота — пришлёт свежую ссылку на кабинет');
+}
+/* старый путь (шарер MAX) — остаётся как запасной: выбор чата придётся сделать вручную */
+function sendToChat(txt,okMsg){
+  var url='https://max.ru/:share?text='+encodeURIComponent(txt);
+  try{ if(WP&&WP.shareMaxContent){WP.shareMaxContent({text:txt});toast(okMsg);return;} }catch(e){}
+  try{ if(WP&&WP.openMaxLink){WP.openMaxLink(url);toast(okMsg);return;} }catch(e){}
+  try{
+    navigator.clipboard.writeText(txt).then(function(){toast(okMsg+' — текст скопирован, отправьте ботом в чат')},
+      function(){window.open(url,'_blank');});
+    return;
+  }catch(e){}
+  window.open(url,'_blank');
+}
+document.getElementById('t1').addEventListener('input',function(){
+  var v=parseInt(this.value,10),d=document.getElementById('d1'),prev=DATA.q[cur].pv;
+  if(isNaN(v)){d.textContent='';return;}
+  if(prev!=null&&v<prev){d.innerHTML='<span style="color:var(--danger)">⚠ меньше прошлого показания ('+fmt(prev)+') — проверьте цифры</span>';}
+  else if(prev!=null){d.innerHTML='расход за месяц: <b>'+fmt(v-prev)+'</b> м³';}
+  else{d.innerHTML='первая передача по этой квартире';}
+});
+function sendMeters(){
+  var v=parseInt(document.getElementById('t1').value,10);
+  if(isNaN(v)){toast('Введите показание');return;}
+  var d=DATA.q[cur];
+  if(d.pv!=null&&v<d.pv){toast('Показание меньше прошлого — проверьте');return;}
+  if(!DEMO&&d.l){
+    openBotChat(d.l+' '+v,'✓ Открываю чат бота — показание передастся само, ничего выбирать не нужно');
+  } else {
+    var txt='Показание воды '+v+' '+(d.c||'');
+    sendToChat(txt,'✓ Отправьте это сообщение в чат бота — показания примутся автоматически');
+  }
+  document.getElementById('t1').value='';document.getElementById('d1').textContent='';
 }
 function curTheme(){
-  var sel = document.getElementById('theme');
-  return sel ? sel.value : 'протечка';
-}
-
-/* --- Кабинет --- */
-function viewCab(){
-  var d = curData();
-  if (!d) return '<div class="card"><div class="h">Кабинет пока пуст</div>' +
-    '<div class="note">Откройте Личный кабинет по кнопке в чате бота — он подставит ваши квартиры.</div></div>';
-  var q = d.q[qIdx()];
-  var hist = DATA.m && DATA.m[monthKey()] ? DATA.m[monthKey()] : null;
-  var hh = '';
-  if (hist){
-    hh = '<div class="meters">';
-    hist.forEach(function(r){
-      hh += '<div class="row"><span class="k">'+h(r[0]||'СХВ')+' · '+monthName(monthKey())+'</span><span class="v">'+h(String(r[1][0]||'—')+' / '+String(r[1][1]||'—'))+' м³</span></div>';
-    });
-    hh += '</div>';
-  } else hh = '<div class="note">Показания за месяц ещё не передавались.</div>';
-  return '<div class="card">' +
-    '<div class="row"><span class="k">Собственник</span><span class="v">'+h(d.n||'—')+'</span></div>' +
-    '<div class="row"><span class="k">Кварталы</span><span class="v">'+h(d.q.map(function(x){return x.a||x;}).join(', '))+'</span></div>' +
-    '<div class="row"><span class="k">user_id</span><span class="v">'+h(d.u)+'</span></div>' +
-    '</div>' +
-    '<div class="card"><div class="h">Счётчики за '+monthName(monthKey())+'</div>' + hh +
-    '<div class="row"><span class="k">Лицевой счёт</span><span class="v">'+h(q.l||'—')+'</span></div>' +
-    '</div>' +
-    '<div class="card"><div class="h">Оплата ЖКУ</div>' +
-    '<div class="note">QR-код на оплату — вкладка «Оплата». Начисления за месяц появится после закрытия периода УК.</div></div>';
-}
-
-/* --- Показания --- */
-function meterKey(i){ return 'sv_cab_m_' + i; }
-function monthKey(){
-  var d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-}
-function viewMeters(){
-  var d = curData();
-  if (!d) return '<div class="card"><div class="h">Показания</div><div class="note">Кабинет пуст: показания передавать не из чего.</div></div>';
-  var idx = qIdx();
-  var q = d.q[idx];
-  var his = (DATA.m && DATA.m[monthKey()]) || [];
-  var prev = '';
-  // прошлое показание = последняя переданная пара СХВ в этом месяце
-  if (his.length) {
-    var last = his[his.length-1][1];
-    prev = String(last[0]) + ' / ' + String(last[1]);
-  }
-  return '<div class="card">' +
-    '<label>Квартал / квартира</label>' + qsel() +
-    '<label>Счётчик</label><input id="mname" value="'+h(q.m||'СХВ')+'">' +
-    '<label>Показание (текущее, м³)</label><input id="mval" inputmode="decimal" placeholder="например 427">' +
-    '<div id="status" class="err"></div>' +
-    '<button class="btn pri" onclick="sendMeters()">Передать показания</button>' +
-    (prev ? '<div class="note">Прошлое за этот месяц: '+h(prev)+' м³</div>' : '') +
-    '<div class="note">Показание уходит напрямую боту УК (v1.111+), выбор получателя не нужен — данные сразу попадают в журнал показаний воды.</div>' +
-    '</div>';
-}
-
-function qsel(){
-  var s = '<select id="qsel" onchange="render()">';
-  DATA.q.forEach(function(x,i){ s += '<option value="'+i+'">'+h((x.a||x)+(x.c?' ('+x.c+')':''))+'</option>'; });
-  return s + '</select>';
-}
-
-function sendMeters(){
-  var idx = qIdx(), q = DATA.q[idx];
-  var el = document.getElementById('mval');
-  var v = el ? String(el.value||'').trim().replace(',','.') : '';
-  var ok = /^[0-9]{1,8}(\.[0-9]{1,3})?$/.test(v);
-  if (!ok) return setStatus('Показание — цифры (можно с запятой): например 427', true);
-  if (!q || !q.l) return setStatus('У этой квартиры нет лицевого счёта — передайте по адресу в чате бота.', true);
-  var name = (document.getElementById('mname')||{}).value || q.m || 'СХВ';
-  if (DEMO){
-    DATA.m[monthKey()] = DATA.m[monthKey()] || [];
-    DATA.m[monthKey()].push([name+' ('+(q.a||'')+(' · '+(q.c||''))+')', [parseFloat(v), '']]);
-    saveCache();
-    setStatus('Демо: показание сохранено локально (в реальном режиме уходит в журнал УК).', false);
-    render();
-    return;
-  }
-  if (!q.l) return setStatus('Не найден лицевой счёт — выберите квартиру или напишите боту.', true);
-  // v11: прямая отправка боту диплинком — без системного шарера MAX.
-  // Формат «ЛС показание» — его понимает водный парсер бота (mLs-логика).
-  // sendToChat(шарер «выберите кому отправить») оставлен как fallback при сбое диплинка.
-  if (!DEMO && q.l) openBotChat(String(q.l) + ' ' + v, 'Показание отправлено боту УК — оно попадёт в журнал. Проверить можно через пару минут кнопкой «Обновить».');
-}
-
-/* --- Заявки --- */
-var THEMES = ['протечка','электрика','домофон','мусор','двор','другое'];
-function viewReq(){
-  var d = curData();
-  if (!d) return '<div class="card"><div class="h">Заявки</div><div class="note">Кабинет пуст: подать заявку можно только от собственника. Откройте кабинет по кнопке в чате бота.</div></div>';
-  var q = d.q[qIdx()];
-  return '<div class="card">' +
-    '<label>Квартал / квартира</label>' + qsel() +
-    '<label>Тема</label><select id="theme">' + THEMES.map(function(t){ return '<option>'+h(t)+'</option>'; }).join('') + '</select>' +
-    '<label>Опишите проблему</label><textarea id="desc" rows="4" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:15px inherit;resize:vertical" placeholder="Например: течёт труба на кухне, полотенцесушитель не греет"></textarea>' +
-    '<div id="status" class="err"></div>' +
-    '<button class="btn pri" onclick="sendReq()">Отправить заявку</button>' +
-    '<div class="note">Заявка уходит напрямую боту УК (v1.111+) — сразу создаётся в системе УК с адресом и ФИО собственника. Выбор получателя не нужен.</div>' +
-    '</div>';
+  var c=document.querySelector('.chip.on');
+  return c?c.textContent.trim():'Другое';
 }
 function sendReq(){
-  var d = curData();
-  if (!d) return setStatus('Кабинет пуст.', true);
-  var q = d.q[qIdx()];
-  var el = document.getElementById('desc');
-  var tx = el ? String(el.value||'').trim() : '';
-  if (tx.length < 5) return setStatus('Опишите проблему подробнее.', true);
-  if (DEMO){
-    setStatus('Демо: заявка не отправляется. В реальном режиме — создастся в системе УК.', false);
-    return;
+  var tx=document.getElementById('reqtxt').value.trim();
+  if(!tx){toast('Опишите проблему');return;}
+  var d=DATA.q[cur];
+  if(!DEMO&&d.l){
+    var txt2='Заявка из ЛК ['+curTheme()+'] ЛС '+d.l+': '+tx;
+    openBotChat(txt2,'✓ Открываю чат бота — заявка запишется в базу сама');
+  } else {
+    var txt='Заявка из ЛК ['+curTheme()+'] '+(d.a||d.c)+': '+tx;
+    sendToChat(txt,'✓ Отправьте сообщение в чат бота — заявка попадёт диспетчеру');
   }
-  if (!q || !q.l) return setStatus('У этой квартиры нет лицевого счёта.', true);
-  // v11: диплинк бота — бот v1.111+ сам создаёт заявку в базе УК.
-  openBotChat('Заявка из ЛК ['+curTheme()+'] ЛС '+q.l+': '+tx, 'Заявка отправлена боту УК — номер придёт сообщением в чат. Проверить статус можно во вкладке «Заявки» после обновления.');
+  document.getElementById('reqtxt').value='';
 }
-
-/* --- Оплата / QR --- */
-function viewInfo(){
-  var d = curData();
-  if (!d) return '<div class="card"><div class="h">Оплата</div><div class="note">Кабинет пуст.</div></div>';
-  var q = d.q[qIdx()];
-  var acc = q.l || '';
-  var qr = acc ? ('https://qrcodetest.ru/api/qr?text=' + encodeURIComponent('ST00012|Name=УК Светлый|PersonalAcc=40703810600000007305|BankName=Точка|BIC=044525104|CorrespAcc=30101810745374581004|LastName='+encodeURIComponent(d.n||'')+'|PayeeINN=5260469462|Purpose=ЖКУ ЛС '+acc)) : '';
-  return '<div class="card">' +
-    '<label>Квартал / квартира</label>' + qsel() +
-    '<div class="qrbox">' + (qr ? '<img src="'+h(qr)+'" alt="QR на оплату">' : '<div class="mut">QR недоступен: у квартиры нет лицевого счёта</div>') +
-    (acc ? '<div class="acc">ЛС '+h(acc)+'</div>' : '') +
-    '<div class="mut">Наведите камеру телефона на QR — откроется платёжный реквизит СБП</div>' +
-    '</div>' +
-    '<div class="note">Реквизиты справочные. Перед оплатой сверяйте сумму с квитанцией УК.</div>' +
-    '</div>';
-}
-
-/* ================= ПРИЛОЖЕНИЕ ================= */
-function render(){
-  var v = { cab:viewCab, meters:viewMeters, req:viewReq, info:viewInfo }[TAB];
-  document.getElementById('view').innerHTML = (v||viewCab)();
-}
-
-(function init(){
-  var ok = false;
-  var p = parsePayload();
-  if (p && p.q && p.q.length) {
-    DATA = p;
-    saveCache();
-    ok = true;
-  } else if (loadCache()) {
-    ok = true;
-  }
-  if (!ok) seedDemo();
-  document.getElementById('tabs').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if (!b) return;
-    TAB = b.getAttribute('data-t');
-    [].forEach.call(document.querySelectorAll('#tabs button'), function(x){ x.classList.toggle('on', x===b); });
-    render();
+document.querySelectorAll('.chip').forEach(function(c){
+  c.addEventListener('click',function(){
+    document.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});
+    c.classList.add('on');
   });
-  render();
-  if (DEMO) document.getElementById('demobar').classList.remove('hidden');
-})();
+});
+if(!DEMO){ renderQ(); saveCache(); }
 </script>
 </body>
 </html>
