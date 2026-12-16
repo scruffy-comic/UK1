@@ -22654,7 +22654,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=753 /*[753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=754 /*[753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -23324,22 +23324,29 @@ function mkRedraw(){
     var box=document.getElementById('mk-objs');
     var svg=document.getElementById('mk-svg');
     if(!box)return;
-    var hh='',sv='';
+    var hh='';
+    /* [754] при фокусе на списке/стикере — только задачи из этого объекта */
+    var fo=MK_FOCUS?mkFindObj(MK_FOCUS):null;
+    var fset=null;
+    if(fo&&(fo.t==='st'||fo.t==='txt'||fo.t==='chk')){
+      var fq=mkFocusReqsOf(fo);
+      if(fq.length){fset={};fq.forEach(function(r){fset[r.id]=1;});}
+    }
     /* автокарточки заявок у развёрнутых домов; с ручной позицией — всегда */
     live(S.houses).forEach(function(h){
       if(!h.lat||!h.lng)return;
       var reqs=mkHouseReqs(h);
       reqs.slice(0,12).forEach(function(r,i){
         var mp=mkReqPosFind(r.id);
+        if(fset&&!fset[r.id])return;
         if(mkHopenEff(h.id)||mp)hh+=mkCardHtml(r,i,h);
       });
     });
     MK.objects.forEach(function(o){
       if(o.t==='st'||o.t==='txt'||o.t==='chk'||o.t==='med'){if(mkVisible(o))hh+=mkObjHtml(o);}
     });
-    if(MK_PEN)sv+=mkPenSvg(MK_PEN);
     box.innerHTML=hh;
-    if(svg)svg.innerHTML=sv;
+    if(svg)svg.innerHTML=mkSvgHtml();
     mkRenderTools();
     mkPvKick();
   }catch(e){}
@@ -23498,6 +23505,8 @@ document.addEventListener('click',function(e){
   }
   var ar=t.closest?t.closest('[data-mkid]'):null;
   if(ar&&String(ar.tagName).toLowerCase()==='line'){
+    /* [754] при активном фокусе клик по стрелке ведёт себя как клик по карте */
+    if(MK_FOCUS&&MK_TOOL!=='arr'){MK_FOCUS='';MK_ARRFROM='';mkRedraw();return;}
     mkArrowTap(ar.getAttribute('data-mkid'));
     if(MK_TOOL!=='arr'){var oo=mkFindObj(ar.getAttribute('data-mkid'));if(oo)mkEditPop(oo);}
     return;
@@ -23518,6 +23527,8 @@ document.addEventListener('click',function(e){
     if(!MK_FOCUS&&!hs.length&&!mkFocusReqsOf(o).length){MK_SEL=oid;mkEditPop(o);}
     return;
   }
+  /* [754] клик по чистой карте (canvas) — снять фокус, если ymaps click не сработал */
+  if(MK_FOCUS&&MK_TOOL!=='arr'&&t.tagName==='CANVAS'){MK_FOCUS='';mkRedraw();}
 },true);
 document.addEventListener('dblclick',function(e){
   if(UI.tab!=='map')return;
@@ -23580,6 +23591,8 @@ document.addEventListener('pointermove',function(e){
   MK_DRAG.moved=true;
   var p2=mkToPage(o.lat,o.lng);
   if(p2&&MK_DRAG.el){MK_DRAG.el.style.left=Math.round(p2[0])+'px';MK_DRAG.el.style.top=Math.round(p2[1])+'px';}
+  /* [754] стрелки тянутся вместе с объектом */
+  try{var svg=document.getElementById('mk-svg');if(svg)svg.innerHTML=mkSvgHtml();}catch(x){}
 });
 document.addEventListener('pointerup',function(e){
   if(MK_CDRAG){
@@ -23623,7 +23636,6 @@ function mkPenUp(){
   MK_PEN=null;
   mkRedraw();
 }
-
 </script>
 </body>
 </html>
