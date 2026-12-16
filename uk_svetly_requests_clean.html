@@ -16751,7 +16751,7 @@ function vMap(){
     '<button class="btn s" id="ym-apply">Подключить интерактивную карту</button>'+
     '<div id="mapnote" class="muted" style="margin:6px 0"></div>'+
     '<img id="statmap" alt="Карта ЖК" style="width:100%;height:auto;border:1px solid var(--line);border-radius:10px;cursor:pointer;display:block">'+
-    '<div id="map" style="height:380px;border-radius:10px;overflow:hidden;display:none"></div>'+
+    '<div id="map" style="height:min(74vh,700px);border-radius:10px;overflow:hidden;display:none"></div>'+
     '<div class="field" style="margin-top:14px"><label>Выберите дом</label><select id="map-house" onchange="mapPick(this.value)">'+opts+'</select></div>'+
     panel+
   '</div>';
@@ -16899,23 +16899,15 @@ function buildYmap(){
       reqs.filter(function(r){return isOpen(r);}).forEach(function(r){byCat[r.category]=(byCat[r.category]||0)+1;});
       var catLine=Object.keys(byCat).map(function(c2){return '• '+esc(c2)+': <b>'+byCat[c2]+'</b>';}).join('<br>')||'Активных заявок нет';
       var pm=new ymaps.Placemark([h.lat,h.lng],{
-        iconContent:reqs.length?String(reqs.length):'',
-        balloonContentHeader:'<b>'+(h.quarter?esc(h.quarter)+'-':'')+esc(h.name)+'</b>',
-        balloonContentBody:'Активных: <b>'+act+'</b> · закрытых: '+cls+'<div style="font-size:13px;margin-top:4px">'+catLine+'</div>'+
-        ((h.domCompany||h.domCode)?'<div style="font-size:13px;margin-top:4px">Домофон: '+esc(h.domCompany||'—')+(h.domCode?' · код <b>'+esc(h.domCode)+'</b>':'')+'</div>':'')+
-        staffBalloon(h.id),
-        balloonContentFooter:'<button class="btn s" onclick="houseCard(\''+h.id+'\')">Подробно: заявки и история</button> <button class="btn s" onclick="openHouseReq(\''+h.id+'\')">В списке</button>'
+        iconContent:reqs.length?String(reqs.length):''
       },{preset:'islands#circleIcon',iconColor:color});
       pm.events.add('click',function(){
-        if(MK_TOOL==='arr'){mkArrowTap('house:'+h.id);updateMapPanel();return;}
+        if(MK_TOOL==='arr'){mkArrowTap('house:'+h.id);return;}
         var was=MK_HOPEN[h.id];
-        MK_HOPEN[h.id]=!was;
-        try{localStorage.setItem('mk_hopen',JSON.stringify(MK_HOPEN));}catch(e){}
+        MK_HOPEN={};
+        if(!was)MK_HOPEN[h.id]=true;
+        mkHopenSave();
         try{mkRedraw();}catch(e){}
-        UI.mapSel=h.id;
-        updateMapPanel();
-        var p=document.getElementById('mappanel');
-        if(p&&p.scrollIntoView)p.scrollIntoView({behavior:'smooth',block:'nearest'});
       });
       UI.ymap.geoObjects.add(pm);
     });
@@ -22562,7 +22554,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=745 /*[745] вкладка «Карта»: слой аннотаций поверх Яндекс-карты — стикеры/текст/списки/перо/стрелки с привязкой к гео, драг объектов, редактор-попап; клик по точке дома — разворот/сворачивание: автокаскад мини-карточек открытых заявок дома + всё, что привязано стрелками; хранение disk:/УК/доски/карта_аннотации.json (merge по mu)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=746 /*[746] правки 745 по замечаниям: (1) mkToPage/mkFromPage через getBounds карты (converter.globalToPage не сработал — стикеры уезжали в угол и не двигались); (2) клик по дому — аккордеон: разворачивается только текущий дом, прежний сворачивается; (3) балун дома с инфой убран (по просьбе — вернуть можно); (4) панель сводки из клика по дому не открывается (только через селект); (5) высота карты min(74vh,700px); (6) touch-action:none на объектах — драг работает на таче*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22640,7 +22632,8 @@ var MK={objects:[]};
 var MK_TOOL='',MK_ARRFROM='',MK_SEL='',MK_ACT=0,MK_PUSH_T=null,MK_PUSHING=false,MK_PEN=null,MK_DRAG=null;
 var MK_COLORS=['#ffe066','#a8e6a3','#f9c0e8','#cfe0ff','#ffffff'];
 var MK_HOPEN={};
-try{var __mh=localStorage.getItem('mk_hopen');if(__mh)MK_HOPEN=JSON.parse(__mh)||{};}catch(e){}
+function mkHopenSave(){try{localStorage.setItem('mk_hopen',JSON.stringify(MK_HOPEN));}catch(e){}}
+function mkHopenLoad(){try{var __mh=localStorage.getItem('mk_hopen');if(__mh){var j=JSON.parse(__mh)||{};for(var k in j)MK_HOPEN[k]=j[k];}}catch(e){}}
 function mkId(){return 'mk'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function mkNow(){return Date.now();}
 function mkToast(m){try{toast(m);}catch(e){}}
@@ -22686,21 +22679,27 @@ function mkPush(force){
     .then(function(){MK_PUSHING=false;})
     .catch(function(){MK_PUSHING=false;});
 }
-/* гео ↔ страница */
+/* гео ↔ страница: через getBounds карты (не зависит от projection/converter) */
 function mkToPage(lat,lng){
   try{
-    var m=UI.ymap;if(!m||!window.ymaps)return null;
-    var g=ymaps.projection.wgs84Mercator.toGlobalPixels([lat,lng],m.getZoom());
-    var p=m.converter.globalToPage(g);
-    if(!p)return null;
-    return [p.x,p.y];
+    var m=UI.ymap;if(!m)return null;
+    var b=m.getBounds();if(!b||!b.length||b.length<2)return null;
+    var host=document.getElementById('map');if(!host)return null;
+    var W=host.clientWidth,H=host.clientHeight;
+    if(!W||!H)return null;
+    var y=(b[1][0]-lat)/(b[1][0]-b[0][0])*H;
+    var x=(lng-b[0][1])/(b[1][1]-b[0][1])*W;
+    return [x,y];
   }catch(e){return null;}
 }
 function mkFromPage(x,y){
   try{
-    var m=UI.ymap;if(!m||!window.ymaps)return null;
-    var g=m.converter.pageToGlobal([x,y]);
-    return ymaps.projection.wgs84Mercator.fromGlobalPixels(g,m.getZoom());
+    var m=UI.ymap;if(!m)return null;
+    var b=m.getBounds();if(!b||!b.length||b.length<2)return null;
+    var host=document.getElementById('map');if(!host)return null;
+    var W=host.clientWidth,H=host.clientHeight;
+    if(!W||!H)return null;
+    return [b[1][0]-(y/H)*(b[1][0]-b[0][0]), b[0][1]+(x/W)*(b[1][1]-b[0][1])];
   }catch(e){return null;}
 }
 function mkFromPageAt(e){
@@ -22726,6 +22725,7 @@ function mkInit(){
     mkOv();
     if(!UI.__mkEv){
       UI.__mkEv=true;
+      mkHopenLoad();
       UI.ymap.events.add('boundschange',function(){try{mkRedraw();}catch(e){}});
       UI.ymap.events.add('click',function(e){
         if(UI.placeId)return;
@@ -23073,6 +23073,7 @@ function mkPenUp(){
   MK_PEN=null;
   mkRedraw();
 }
+
 </script>
 </body>
 </html>
