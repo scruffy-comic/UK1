@@ -1080,6 +1080,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 /*[745] слой аннотаций на вкладке «Карта» */
 /*[745] слой аннотаций на вкладке «Карта» */
 /*[745] слой аннотаций на вкладке «Карта» */
+/*[745] слой аннотаций на вкладке «Карта» */
 #mk-ov{font-family:inherit}
 #mk-ov *{touch-action:none}
 .mk-tools{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end;max-width:min(66vw,320px);align-items:center;background:rgba(255,255,255,.96);border:1px solid #c8d2dc;border-radius:10px;padding:3px 6px;z-index:950;box-shadow:0 2px 8px rgba(20,30,40,.18)}
@@ -1106,6 +1107,27 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .mk-pal.on{box-shadow:0 0 0 2px #3b7a57}
 .mk-x{cursor:pointer;color:#a33;font-size:12px;padding:0 4px}
 .mk-ar{cursor:pointer;pointer-events:auto}
+/*[752] фокус-пунктиры от активного объекта к найденным заявкам */
+.mk-far{pointer-events:none}
+.mk-o[data-mkid].mk-focus{box-shadow:0 0 0 2px #2f9e63,0 2px 10px rgba(20,30,40,.25)}
+/*[749] цвета карточек, кнопка ✎, крупные превью, панель в два ряда */
+.mk-card{border-left:3px solid #f5c542}
+.mk-card.mk-done{border-left-color:#2f9e63;opacity:.78;background:#f3f5f7;color:#5a6572}
+.mk-card.mk-done .mk-card-h b{color:#5a6572}
+.mk-ed{position:absolute;top:1px;right:3px;font-size:11px;color:#4a6fa5;background:rgba(255,255,255,.9);border:1px solid #c8d2dc;border-radius:6px;padding:0 4px;cursor:pointer;z-index:3;line-height:15px}
+.mk-ed:hover{background:#e8f0fa}
+.mk-med{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:rgba(255,255,255,.96);border:1px solid #c8d2dc;border-radius:10px;box-shadow:0 2px 10px rgba(20,30,40,.25);min-width:66px;cursor:pointer}
+.mk-med img{width:60px;height:46px;object-fit:cover;border-radius:6px;display:block}
+.mk-med-n{font-size:10px;color:#4a5a70;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-mph,.mk-mmut,.mk-mv{font-size:30px;line-height:46px;display:inline-block}
+.mk-mv{color:#2f9e63;font-weight:700}
+.mk-mrow{position:absolute;left:206px;top:0;display:flex;gap:4px;align-items:flex-start;padding-left:10px}
+.mk-mrow::before{content:'';position:absolute;left:0;top:16px;width:8px;border-top:1px dashed #9aa4b5}
+.mk-mth{position:relative;width:48px;height:48px;border-radius:7px;overflow:hidden;background:#eef2f6;border:1px solid #c8d2dc;cursor:pointer;flex:0 0 auto}
+.mk-mth img{width:100%;height:100%;object-fit:cover;display:block}
+.mk-mth .mk-mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6)}
+.mk-cre{position:absolute;top:1px;right:3px;font-size:11px;color:#3b7a57;background:#eef2f6;border:1px solid #c8d2dc;border-radius:6px;padding:0 4px;cursor:pointer;z-index:3}
+.mk-cre:hover{background:#dff2e6}
 /*[749] цвета карточек, кнопка ✎, крупные превью, панель в два ряда */
 .mk-card{border-left:3px solid #f5c542}
 .mk-card.mk-done{border-left-color:#2f9e63;opacity:.78;background:#f3f5f7;color:#5a6572}
@@ -22610,7 +22632,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=750 /*[750] ПОЧИНЕН РЕЖИМ КАРТЫ ПОСЛЕ ПЕРЕЗАПУСКА ВКЛАДКИ: карта пересоздаётся при каждом заходе на «Карту», а события (клик по карте — стикер/текст/список/медиа; движение карты — пересчёт позиций) вешались только на самую первую карту — после перехода на другую вкладку и обратно стикеры не создавались и «не сохранялись», пунктир и карточки не следовали за картой. Теперь события вешаются на каждую новую карту. Плюс: при движении карты и перетаскивании позиции пересчитываются лёгким способом без пересборки HTML с фото — пунктир, карточки (включая автокаскад), стикеры двигаются плавно и остаются у домов; стикеры/тексты/списки/стрелки теперь всегда видимы (раньше скрывались вместе со свёрнутым домом заявки)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=752 /*[752] ФОКУС-МОДЕЛЬ АКТИВНОГО ОБЪЕКТА: клик по списку/стикеру делает его активным. Пока объект активен, от него рисуются зелёные пунктирные стрелки ко всем заявкам, найденным по пунктам: адрес (6-23-7 — квартал 6, дом 23, квартира 7; также совпадение по номеру дома) или номер заявки (№70). Дома этих заявок автоматически разворачиваются — карточки видны, стрелки рисуются к их карточкам. Клик по пустому месту карты снимает активность: пунктиры и фокус-развёрнутые дома прячутся; собственный разворот домов (клик по маркеру) не меняется. Повторный клик по объекту — выключить активность; редактор — по кнопке ✎ или двойному клику*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22688,6 +22710,7 @@ var MK={objects:[]};
 var MK_TOOL='',MK_ARRFROM='',MK_SEL='',MK_ACT=0,MK_PUSH_T=null,MK_PUSHING=false,MK_PEN=null,MK_DRAG=null,MK_CDRAG=null;
 var MK_COLORS=['#ffe066','#a8e6a3','#f9c0e8','#cfe0ff','#ffffff'];
 var MK_HOPEN={};
+var MK_FOCUS='',MK_FH={};
 function mkHopenSave(){try{localStorage.setItem('mk_hopen',JSON.stringify(MK_HOPEN));}catch(e){}}
 function mkHopenLoad(){try{var __mh=localStorage.getItem('mk_hopen');if(__mh){var j=JSON.parse(__mh)||{};for(var k in j)MK_HOPEN[k]=j[k];}}catch(e){}}
 function mkId(){return 'mk'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -22783,11 +22806,15 @@ function mkInit(){
     UI.__mkEv=false;
     if(!UI.__mkEv){
       UI.__mkEv=true;
+      MK_FOCUS='';MK_FH={};
       mkHopenLoad();
-      UI.ymap.events.add('boundschange',function(){try{mkRelayout();}catch(e){}});
+      UI.ymap.events.add('boundschange',function(){try{mkRelayout();if(window.requestAnimationFrame)requestAnimationFrame(mkRelayout);}catch(e){}});
       UI.ymap.events.add('click',function(e){
         if(UI.placeId)return;
-        if(!MK_TOOL||MK_TOOL==='pen')return;
+        if(!MK_TOOL||MK_TOOL==='pen'){
+          if(!MK_TOOL&&MK_FOCUS){MK_FOCUS='';try{mkRedraw();}catch(e2){}}
+          return;
+        }
         var c=e.get('coords');if(!c)return;
         mkAddObj(MK_TOOL,c);
       });
@@ -22972,7 +22999,7 @@ function mkObjHtml(o){
   var p=mkToPage(o.lat,o.lng);if(!p)return '';
   var w=o.w||220;
   var st='left:'+Math.round(p[0])+'px;top:'+Math.round(p[1])+'px;width:'+w+'px;';
-  var sel=(MK_SEL===o.id?' sel':'');
+  var sel=(MK_SEL===o.id?' sel':'')+(MK_FOCUS===o.id?' mk-focus':'');
   if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+'</div>';
   if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+esc(o.txt||'текст')+'</div>';
   if(o.t==='chk'){
@@ -23041,19 +23068,101 @@ function mkMedRowHtml(r){
   return '<div class="mk-mrow">'+its+'</div>';
 }
 /* привязка: скрыто ли у свёрнутого дома */
-function mkLinkedHouse(o){
+function mkLinkedHouse(o){return mkLinkedHouseOf(o);}
+/* дом эффективно развёрнут: персистентный разворот или фокус объекта */
+function mkHopenEff(hid){
+  if(MK_HOPEN[hid])return true;
+  return !!MK_FH[hid];
+}
+/* заявки, найденные по тексту объекта: пункт = адрес (квартал-дом-квартира) или №N */
+function mkFocusReqsOf(o){
+  var txt='';
+  if(o.t==='chk'){(o.items||[]).forEach(function(it){txt+='\n'+String(it.t||'');});}
+  else txt='\n'+String(o.txt||'');
+  if(!txt.trim())return [];
+  var out=[];
+  live(S.requests).forEach(function(r){
+    var h=houseById(r.houseId);
+    if(!h)return;
+    var addr=(h.quarter?h.quarter+'-':'')+h.name+(r.apart?'-'+r.apart:'');
+    var hit=false;
+    if(addr){
+      var base=h.quarter?h.quarter+'-'+h.name:String(h.name);
+      var re=new RegExp('(^|[^0-9A-Za-zА-Яа-яЁё])'+addr.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^0-9]|$)');
+      var reB=new RegExp('(^|[^0-9A-Za-zА-Яа-яЁё])'+String(base).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^0-9]|$)');
+      hit=re.test(txt)||(reB.test(txt)&&!r.apart);
+    }
+    if(!hit&&r.num)hit=new RegExp('№\\s*'+r.num+'([^0-9]|$)').test(txt);
+    if(hit)out.push(r);
+  });
+  return out;
+}
+/* дома, которые фокус-объект разворачивает: сохранённые стрелки + найденные заявки */
+function mkFocusHids(){
+  var set={};
+  var fo=MK_FOCUS?mkFindObj(MK_FOCUS):null;
+  if(fo&&(fo.t==='st'||fo.t==='txt'||fo.t==='chk')){
+    (mkLinkedHouses(fo)||[]).forEach(function(hid){if(hid)set[hid]=1;});
+    mkFocusReqsOf(fo).forEach(function(r){if(r.houseId)set[r.houseId]=1;});
+  }
+  return set;
+}
+/* связанный с объектом дом: по стрелкам house:/req: */
+function mkLinkedHouseOf(o){
   for(var i=0;i<MK.objects.length;i++){
     var a=MK.objects[i];
     if(a.t!=='arr'||a.del)continue;
-    if(a.from==='house:'&&false)continue;
-    if(a.to===o.id&&String(a.from).indexOf('house:')===0)return a.from.slice(6);
-    if(a.from===o.id&&String(a.to).indexOf('house:')===0)return a.to.slice(6);
+    var f=String(a.from||''),t2=String(a.to||'');
+    var other=(f===o.id)?t2:((t2===o.id)?f:null);
+    if(!other)continue;
+    if(other.indexOf('house:')===0)return other.slice(6);
+    if(other.indexOf('req:')===0){var rr=mkReqById(other.slice(4));if(rr)return rr.houseId;}
   }
   return null;
 }
+/* карточка заявки: видна, если дом развёрнут или позиция ручная */
+function mkReqVisible(r){
+  if(!r)return false;
+  var h=houseById(r.houseId);if(!h)return false;
+  return mkHopenEff(h.id)||!!mkReqPosFind(r.id);
+}
+/* конец стрелки: объект/дом/карточка заявки */
+function mkEndVisible(k){
+  if(!k)return true;
+  if(String(k).indexOf('house:')===0){
+    var hid=k.slice(6);
+    if(!houseById(hid))return false;
+    return mkHopenEff(hid);
+  }
+  if(String(k).indexOf('req:')===0){
+    var r=mkReqById(k.slice(4));
+    return mkReqVisible(r);
+  }
+  var ob=mkFindObj(k);
+  return ob?mkVisible(ob):false;
+}
+/* видимость: связанное со свёрнутым домом сворачивается вместе с карточками,
+   несвязанное — всегда на месте */
 function mkVisible(o){
   if(o.del)return false;
+  if(o.t==='arr')return mkEndVisible(o.from)&&mkEndVisible(o.to);
+  if(o.id===MK_FOCUS&&(o.t==='st'||o.t==='txt'||o.t==='chk'))return true;
+  var hid=mkLinkedHouseOf(o);
+  if(hid&&!mkHopenEff(hid))return false;
   return true;
+}
+/* точка привязки карточки заявки: ручная позиция, каскад у развёрнутого дома или точка дома */
+function mkReqAnchor(r){
+  if(!r)return null;
+  var h=houseById(r.houseId);
+  if(!h||!h.lat||!h.lng)return null;
+  var lp=mkCardPos(r,h);
+  if(lp)return mkToPage(lp[0],lp[1]);
+  if(mkHopenEff(h.id)){
+    var i=mkHouseReqs(h).indexOf(r);
+    if(i>=0&&i<12)return mkToPage(mkCascade(h,i)[0],mkCascade(h,i)[1]);
+  }
+  return mkToPage(h.lat,h.lng);
 }
 function mkPtOf(k){
   if(!k)return null;
@@ -23061,12 +23170,7 @@ function mkPtOf(k){
     var rid=String(k).slice(4);
     var r=null;
     live(S.requests).forEach(function(x){if(!r&&x.id===rid)r=x;});
-    if(!r)return null;
-    var h=houseById(r.houseId);
-    if(!h||!h.lat||!h.lng)return null;
-    var lp=mkCardPos(r,h);
-    var la=lp?lp[0]:h.lat,ln=lp?lp[1]:h.lng;
-    return mkToPage(la,ln);
+    return mkReqAnchor(r);
   }
   if(String(k).indexOf('house:')===0){
     var h2=houseById(k.slice(6));
@@ -23133,7 +23237,7 @@ function mkRelayout(){
       mkHouseReqs(h).slice(0,12).forEach(function(r,i){
         var el=els[r.id];
         if(!el)return;
-        if(!MK_HOPEN[h.id]&&!mkReqPosFind(r.id))return;
+        if(!mkHopenEff(h.id)&&!mkReqPosFind(r.id))return;
         var lp=mkCardPos(r,h)||mkCascade(h,i);
         if(!lp)return;
         var p=mkToPage(lp[0],lp[1]);
@@ -23144,13 +23248,29 @@ function mkRelayout(){
     if(svg)svg.innerHTML=mkSvgHtml();
   }catch(e){}
 }
-/* сбор SVG-слоя: стрелки, стяжки, перо */
+/* сбор SVG-слоя: стрелки, стяжки, перо, фокус-пунктиры */
 function mkSvgHtml(){
   var sv='';
   MK.objects.forEach(function(o){
     if(o.t==='pen'&&mkVisible(o))sv+=mkPenSvg(o);
     if(o.t==='arr'&&mkVisible(o))sv+=mkArrowSvg(o);
   });
+  /* фокус: пунктирные стрелки от активного объекта к найденным по тексту заявкам */
+  var fo=MK_FOCUS?mkFindObj(MK_FOCUS):null;
+  if(fo&&(fo.t==='st'||fo.t==='txt'||fo.t==='chk')){
+    var p1=mkToPage(fo.lat,fo.lng);
+    mkFocusReqsOf(fo).forEach(function(r){
+      var p2=mkReqAnchor(r);
+      if(!p1||!p2)return;
+      var dx=p2[0]-p1[0],dy=p2[1]-p1[1];
+      var d=Math.sqrt(dx*dx+dy*dy);
+      if(d<10)return;
+      var ux=dx/d,uy=dy/d;
+      var n=6.5;
+      sv+='<line class="mk-far" x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+(p2[0]-ux*7).toFixed(1)+'" y2="'+(p2[1]-uy*7).toFixed(1)+'" stroke="#2f9e63" stroke-width="2.5" stroke-dasharray="7 5"/>'
+        +'<polygon points="'+p2[0].toFixed(1)+','+p2[1].toFixed(1)+' '+(p2[0]-ux*n-uy*n*0.6).toFixed(1)+','+(p2[1]-uy*n+ux*n*0.6).toFixed(1)+' '+(p2[0]-ux*n+uy*n*0.6).toFixed(1)+','+(p2[1]-uy*n-ux*n*0.6).toFixed(1)+'" fill="#2f9e63"/>';
+    });
+  }
   /* пунктирные стяжки сдвинутых карточек к их домам */
   live(S.houses).forEach(function(h){
     if(!h.lat||!h.lng)return;
@@ -23168,6 +23288,7 @@ function mkSvgHtml(){
 }
 function mkRedraw(){
   try{
+    MK_FH=mkFocusHids();
     var box=document.getElementById('mk-objs');
     var svg=document.getElementById('mk-svg');
     if(!box)return;
@@ -23178,7 +23299,7 @@ function mkRedraw(){
       var reqs=mkHouseReqs(h);
       reqs.slice(0,12).forEach(function(r,i){
         var mp=mkReqPosFind(r.id);
-        if(MK_HOPEN[h.id]||mp)hh+=mkCardHtml(r,i,h);
+        if(mkHopenEff(h.id)||mp)hh+=mkCardHtml(r,i,h);
       });
     });
     MK.objects.forEach(function(o){
@@ -23244,6 +23365,7 @@ function mkArrowTap(id){
 }
 /* попап редактора */
 function mkEditPop(o){
+  try{if(MK_FOCUS!==o.id){MK_FOCUS=o.id;mkRedraw();}}catch(e0){}
   var old=document.getElementById('mk-pop');if(old)old.remove();
   var pal=MK_COLORS.map(function(c){return '<span class="mk-pal'+(o.c===c?' on':'')+'" data-mkc="'+c+'" style="background:'+c+'"></span>';}).join('');
   var its='';
@@ -23357,16 +23479,11 @@ document.addEventListener('click',function(e){
     if(mkArrowTap(oid))return;
     if(o.t==='med'){mkMedOpen(o);return;}
     var hs=mkLinkedHouses(o);
-    if(hs.length){
-      var anyClosed=hs.some(function(hid){return !MK_HOPEN[hid];});
-      if(anyClosed){hs.forEach(function(hid){MK_HOPEN[hid]=true;});}
-      else{hs.forEach(function(hid){delete MK_HOPEN[hid];});}
-      mkHopenSave();
-      mkRedraw();
-      return;
-    }
-    MK_SEL=oid;mkRedraw();
-    mkEditPop(o);
+    /* фокус-тумблер: клик по объекту — показать пунктиры к найденным по тексту заявкам и развернуть их дома; повторный клик — свернуть. Редактор — по ✎ или двойному клику */
+    if(MK_FOCUS===oid){MK_FOCUS='';}else{MK_FOCUS=oid;}
+    MK_ARRFROM='';
+    mkRedraw();
+    if(!MK_FOCUS&&!hs.length&&!mkFocusReqsOf(o).length){MK_SEL=oid;mkEditPop(o);}
     return;
   }
 },true);
