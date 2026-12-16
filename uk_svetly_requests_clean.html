@@ -193,6 +193,7 @@
   .pin{width:30px;height:30px;border-radius:50%;border:3px solid #1d2430;box-shadow:0 1px 5px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 2px;}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:middle;border:2px solid #1d2430;box-shadow:0 0 2px rgba(0,0,0,.4);}
+  .lcard.drop-hi,.listtbl tr.drop-hi{outline:2px dashed var(--acc);outline-offset:-2px;}
   .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px dashed var(--line);flex-wrap:wrap;}
   .cchip{display:inline-block;padding:3px 10px;margin:2px 3px 2px 0;border-radius:12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;box-shadow:0 1px 2px rgba(0,0,0,.25);}
   #mapnote{font-size:13px;color:var(--warn);min-height:18px;margin:6px 0;}
@@ -11392,7 +11393,7 @@ function reqFold(id,wasFolded){UI.fold=UI.fold||{};UI.fold[id]=!wasFolded;try{lo
 function fdshort(t){return String(t).length>80?String(t).slice(0,80)+'…':String(t);}
 function subParentNote(r){
   var pr=reqFind(r.parentId);
-  return '<div class="muted" style="margin:-4px 0 8px;font-size:13px">Подзадача '+(pr?('от заявки №'+pr.num+' «'+esc(snip(pr.desc||'',40))+'»'):'')+' <button class="btn s" onclick="subRowOpen(\''+r.parentId+'\')">⬆ к заявке</button></div>';
+  return '<div class="muted" style="margin:-4px 0 8px;font-size:13px">Подзадача '+(pr?('от заявки №'+pr.num+' «'+esc(snip(pr.desc||'',40))+'»'):'')+' <button class="btn s" onclick="subRowOpen(\''+r.parentId+'\')">⬆ к заявке</button> <button class="btn s" onclick="subDetach(\''+r.id+'\')">✕ открепить</button></div>';
 }
 function subListHtml(r){
   var kids=subList(r);
@@ -11436,6 +11437,51 @@ function subNew(){
   try{log(n,'Подзадача создана из заявки №'+r.num);}catch(e){}
   try{log(r,'Подзадача «'+t+'» (№'+n.num+')');}catch(e){}
   commit();render();openReq(n.id);
+}
+/* [755] перетаскивание заявки на заявку -> подзадача; dnd на главном списке */
+if(!UI.__subDnd){
+  UI.__subDnd=true;
+  var _dndId=null;
+  document.addEventListener('dragstart',function(e){
+    var el=(e.target&&e.target.closest)?e.target.closest('.lcard[data-lid],.listtbl tr[data-id]'):null;
+    if(!el)return;
+    _dndId=el.getAttribute('data-id')||el.getAttribute('data-lid');
+    try{e.dataTransfer.setData('text/plain',_dndId);}catch(x){}
+  });
+  document.addEventListener('dragover',function(e){
+    var t=(e.target&&e.target.closest)?e.target.closest('.lcard[data-lid],.listtbl tr[data-id]'):null;
+    try{var els=document.querySelectorAll('.drop-hi');for(var i=0;i<els.length;i++)els[i].classList.remove('drop-hi');}catch(x1){}
+    if(t&&_dndId&&(t.getAttribute('data-id')!==_dndId)){e.preventDefault();t.classList.add('drop-hi');}
+  });
+  document.addEventListener('drop',function(e){
+    var t=(e.target&&e.target.closest)?e.target.closest('.lcard[data-lid],.listtbl tr[data-id]'):null;
+    var id=_dndId;_dndId=null;
+    try{var els2=document.querySelectorAll('.drop-hi');for(var j=0;j<els2.length;j++)els2[j].classList.remove('drop-hi');}catch(x2){}
+    if(!id||!t)return;
+    e.preventDefault();
+    subDndApply(id,t.getAttribute('data-id')||t.getAttribute('data-lid'));
+  });
+  document.addEventListener('dragend',function(){_dndId=null;});
+}
+function subDndApply(srcId,tgtId){
+  var s=reqFind(srcId),t=reqFind(tgtId);
+  if(!s||!t||s===t)return;
+  if(s.deleted||t.deleted)return;
+  if(s.parentId===t.id)return;
+  if(t.parentId){toast('N'+t.num+' - сама подзадача, вложение только в корневые заявки');return;}
+  if(!confirm('Сделать заявку N'+s.num+' подзадачей N'+t.num+'?'))return;
+  s.parentId=t.id;
+  try{log(s,'Стала подзадачей заявки N'+t.num+' (перетаскиванием)');}catch(e1){}
+  try{log(t,'Подзадача "'+fdshort(s.desc||'')+'" (N'+s.num+') (перетаскиванием)');}catch(e2){}
+  commit();render();
+}
+function subDetach(id){
+  var r=reqFind(id);if(!r||!r.parentId)return;
+  var p=reqFind(r.parentId);
+  if(!confirm('Вернуть заявку N'+r.num+' в общий список (снять подзадачу)?'))return;
+  r.parentId=null;
+  try{log(r,'Откреплена от заявки N'+(p?p.num:'-'));}catch(e3){}
+  commit();render();
 }
 function subRowOpen(id){
   var _pid=null;try{var _r=reqFind(id);_pid=(_r&&_r.parentId)||null;}catch(e){}
@@ -13124,7 +13170,7 @@ function dispClose(){
 }
 function rowHtml(r){var muted=['done','rej'].indexOf(r.status)>=0?' rw-done':'';var ws=reqWorkers(r).map(workerName).filter(Boolean);
   var anim=(UI._animSettle===r.id?' anim-settle':'')+((UI._newReqs||[]).indexOf(r.id)>=0&&now().getTime()<(UI._newReqsT||0)?' anim-drop':'');
-  return '<tr class="click'+rowCls(r)+muted+anim+(subCount(r)?' p-subs':'')+'" data-id="'+r.id+'" data-lid="'+r.id+'">'+
+  return '<tr class="click'+rowCls(r)+muted+anim+(subCount(r)?' p-subs':'')+'" draggable="true" data-id="'+r.id+'" data-lid="'+r.id+'">'+
     '<td style="white-space:nowrap"><b>№'+r.num+'</b>'+seenBadge(r)+srcBadge(r)+ownBadge(r)+debtBadge(r)+typeBadge(r)+subBadgeHtml(r)+archBadge(r)+'</td>'+
     '<td style="white-space:nowrap">'+fmt(r.createdAt)+'</td>'+
     '<td>'+addrBold(r)+(r.address?'<div class="muted">'+esc(r.address)+'</div>':'')+'<div class="muted" style="margin-top:2px;max-width:640px">'+esc(r.desc||'')+'</div></td>'+
@@ -22654,7 +22700,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=754 /*[753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=755 /*[753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22772,7 +22818,7 @@ function mkPush(force){
   if(!S.settings.token)return;
   if(MK_PUSHING){if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},1500);return;}
   MK_PUSHING=true;
-  fRetry(API+'/resources/download?path='+encodeURIComponent(MK_PATH),{headers:authH()},2,20000)
+  fRetry(API+'/resources/download?path='+encodeURIComponent(MK_PATH),{headers:authH(),keepalive:true},2,20000)
     .then(function(r){return r.ok?r.json():null;})
     .catch(function(){return null;})
     .then(function(j){
@@ -23024,7 +23070,7 @@ function mkAddObj(t,c){
   MK.objects.push(o);mkTouchObj(o);
   MK_TOOL='';MK_ARRFROM='';
   var ov=mkOv();if(ov)ov.style.pointerEvents='none';
-  mkRedraw();
+  mkRedraw();mkPush(true);
   if(o.t==='st'||o.t==='txt'||o.t==='chk')mkEditPop(o);
 }
 function mkObjHtml(o){
