@@ -4200,6 +4200,7 @@ function norm(){
   if(typeof S.debtors==='string')S.debtors=unpackTSV(S.debtors,'UKDB1');
   S.settings=S.settings||{};
   ['orgName','identity','token','diskPath','publicLink','autoSync','debtorsPath','workerMode','pin'].forEach(function(k){if(S.settings[k]===undefined)S.settings[k]=defaults().settings[k];});
+  try{if(!S.settings.ymapsKey){var _yk=null;try{_yk=localStorage.getItem('uk_ymkey');}catch(e){}if(_yk)S.settings.ymapsKey=_yk;}}catch(e){}
   if(S.settings.debtorsPath==='disk:/УК/должники.csv')S.settings.debtorsPath='disk:/УК/должники.xls';
   S.houses=S.houses||[]; S.workers=S.workers||[]; S.requests=S.requests||[];
   S.staff=S.staff||[];
@@ -17080,7 +17081,7 @@ function initMap(){
   if(kb)kb.onclick=function(){
     var v=ki?ki.value.trim():'';
     if(!v){alert('Вставьте ключ. Бесплатно получить его можно на developer.tech.yandex.ru (Подключить API → JavaScript API и HTTP Геокодер).');return;}
-    S.settings.ymapsKey=v;save();UI.ymap=null;render();
+    S.settings.ymapsKey=v;save();try{localStorage.setItem('uk_ymkey',v);}catch(e){}S._dirty=true;try{pushCloud(true);}catch(eP){}UI.ymap=null;render();
   };
   var key=S.settings.ymapsKey||'';
   if(!key){
@@ -22208,6 +22209,7 @@ function applyRestore(d){
       if(x&&!x.deleted&&!x.parentId&&!UI._knownReqs[x.id]){UI._knownReqs[x.id]=1;UI._newReqs=(UI._newReqs||[]).concat([x.id]);UI._newReqsT=now().getTime()+1500;}
     });
   }}catch(e){}
+  try{var _dr=d&&d.settings||null;if(_dr){var _ks2=['token','ymapsKey','diskPath','identity','publicLink'];for(var _ki2=0;_ki2<_ks2.length;_ki2++){if(_dr[_ks2[_ki2]]&&!S.settings[_ks2[_ki2]])S.settings[_ks2[_ki2]]=_dr[_ks2[_ki2]];}}}catch(e){}
   dedupAll();norm();save();render();
 }
 function dedupAll(){
@@ -22472,6 +22474,7 @@ function applyMerge(d){
     if(Array.isArray(d.reqDrafts))S._diskReqDrafts=d.reqDrafts;
     delete d.owners;delete d.debtors;
   }
+  try{if(d.settings){var _ks=['token','ymapsKey','diskPath','identity','publicLink'];for(var _ki=0;_ki<_ks.length;_ki++){if(d.settings[_ks[_ki]]&&!S.settings[_ks[_ki]])S.settings[_ks[_ki]]=d.settings[_ks[_ki]];}}}catch(e){}
   S._packBad=false;
   if(typeof d.owners==='string'&&String(d.owners).indexOf('UKOW1')===0){
     var uo=null;
@@ -22702,7 +22705,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=760 /*[760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=761 /*[761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -23106,10 +23109,12 @@ function mkAddObj(t,c){
   mkRedraw();mkPush(true);
   if(o.t==='st'||o.t==='txt'||o.t==='chk')mkEditPop(o);
 }
+function mkObjScale(o){var s=o.sc||1;if(o.zfix){try{var z=UI.ymap?UI.ymap.getZoom():null;if(z!=null)s=s*Math.pow(2,z-(o.z0||z));}catch(e){}}return Math.max(0.15,Math.min(6,s));}
 function mkObjHtml(o){
   var p=mkToPage(o.lat,o.lng);if(!p)return '';
   var w=o.w||220;
   var st='left:'+Math.round(p[0])+'px;top:'+Math.round(p[1])+'px;width:'+w+'px;';
+  var _ms=mkObjScale(o);if(_ms!==1)st=st+'transform:scale('+_ms.toFixed(3)+');transform-origin:left top;';
   var sel=(MK_SEL===o.id?' sel':'')+(MK_FOCUS===o.id?' mk-focus':'');
   if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+'</div>';
   if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+esc(o.txt||'текст')+'</div>';
@@ -23340,6 +23345,7 @@ function mkRelayout(){
       var p=mkToPage(o.lat,o.lng);
       if(!p)return;
       el.style.left=Math.round(p[0])+'px';el.style.top=Math.round(p[1])+'px';
+      var _ms=mkObjScale(o);el.style.transform=_ms!==1?'scale('+_ms.toFixed(3)+')':'';el.style.transformOrigin=_ms!==1?'left top':'';
     });
     var els={};
     box.querySelectorAll('[data-mkr]').forEach(function(el){els[el.getAttribute('data-mkr')]=el;});
@@ -23494,7 +23500,7 @@ function mkEditPop(o){
     +'<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><b>'+(o.t==='chk'?'Список':(o.t==='st'?'Стикер':'Текст'))+'</b>'+(o.t==='chk'?'<span style="font-size:11px;color:#7a8593">заголовок — в поле текста ниже</span>':'')+'<span style="display:flex;gap:4px">'+pal+'</span></div>'
     +(o.items!==undefined?'<div style="margin:8px 0">'+its+'<button class="btn s" data-mka="additem">＋ пункт</button></div>':'')
     +'<textarea id="mk-txt" style="width:100%;min-height:64px;margin:8px 0">'+esc(o.txt||'')+'</textarea>'
-    +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn s p" data-mka="save">Сохранить</button><button class="btn s" data-mka="arrow">↳ Стрелка от этого</button><button class="btn s d" data-mka="del">🗑 Удалить</button></div>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap">'+(o.t!=='arr'&&o.t!=='med'?'<button class="btn s" data-mka="scdown" title="Уменьшить">−</button><button class="btn s" data-mka="scup" title="Увеличить">＋</button><button class="btn s" data-mka="zfix" title="Размер меняется вместе с масштабом карты">'+(o.zfix?'✓ ':'')+'с картой</button>':'')+'<button class="btn s p" data-mka="save">Сохранить</button><button class="btn s" data-mka="arrow">↳ Стрелка от этого</button><button class="btn s d" data-mka="del">🗑 Удалить</button></div>'
     +'</div></div>';
   document.body.insertAdjacentHTML('beforeend',h);
   var m=document.getElementById('mk-pop');
@@ -23515,6 +23521,9 @@ function mkEditPop(o){
     var a=t.closest?t.closest('[data-mka]'):null;
     if(!a)return;
     var k=a.getAttribute('data-mka');
+    if(k==='scdown'){o.sc=Math.max(0.3,(o.sc||1)/1.25);mkTouchObj(o);mkRedraw();mkEditPop(o);return;}
+    if(k==='scup'){o.sc=Math.min(4,(o.sc||1)*1.25);mkTouchObj(o);mkRedraw();mkEditPop(o);return;}
+    if(k==='zfix'){if(o.zfix){o.zfix=false;}else{o.zfix=true;o.z0=(function(){try{return UI.ymap?UI.ymap.getZoom():null;}catch(e){return null;}})();}mkTouchObj(o);mkRedraw();mkEditPop(o);return;}
     if(k==='save'){
       o.txt=document.getElementById('mk-txt').value;
       mkTouchObj(o);mkAutoLink(o);
