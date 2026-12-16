@@ -1075,6 +1075,31 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .bd-dr{overflow:visible;cursor:default}
 .bd-dr.sel{outline:1px dashed var(--acc,#2fa56d);outline-offset:3px}
 .bd-empty{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:#6b7480;font-size:14px}
+/*[745] слой аннотаций на вкладке «Карта» */
+#mk-ov{font-family:inherit}
+.mk-tools{position:absolute;top:10px;right:10px;display:flex;gap:2px;align-items:center;background:#fff;border:1px solid #c8d2dc;border-radius:10px;padding:3px 7px;z-index:950;box-shadow:0 2px 8px rgba(20,30,40,.18)}
+.mk-o{position:absolute;pointer-events:auto;cursor:grab;user-select:none;border-radius:8px}
+.mk-o.sel{box-shadow:0 0 0 2px #3b7a57}
+.mk-st{padding:8px 10px;box-shadow:0 2px 8px rgba(20,30,40,.2);font-size:13px;line-height:1.3;color:#1e2a35;white-space:pre-wrap}
+.mk-st-t{word-break:break-word}
+.mk-txt{font-size:14px;color:#123;white-space:pre-wrap;text-shadow:0 0 4px #fff,0 0 4px #fff,0 0 6px #fff,0 0 6px #fff}
+.mk-chk{background:#fff;border:1px solid #c8d2dc;padding:8px 10px;box-shadow:0 2px 8px rgba(20,30,40,.18);font-size:12.5px;color:#1e2a35}
+.mk-ck-r{display:flex;gap:6px;align-items:flex-start;margin-top:4px}
+.mk-ck{flex:0 0 auto;width:16px;height:16px;border:1.5px solid #9aa4b5;border-radius:4px;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#2f9e63;cursor:pointer}
+.mk-ck.on{background:#e6f7ec;border-color:#2f9e63}
+.mk-ck-t{word-break:break-word}
+.mk-card{position:absolute;pointer-events:auto;cursor:pointer;width:196px;background:#fff;border:1px solid #c8d2dc;border-left:3px solid #3b7a57;border-radius:8px;padding:6px 8px;box-shadow:0 2px 10px rgba(20,30,40,.22);font-size:11.5px;color:#1e2a35;z-index:5}
+.mk-card-h{font-size:11.5px;margin-bottom:2px}
+.mk-card-t{font-size:12px;color:#33414e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-card-f{font-size:10.5px;color:#7a8593;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-empty{color:#8794a0;font-size:11.5px}
+.mk-pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12000}
+.mk-pop-i{width:min(360px,92vw);background:#fff;border-radius:14px;padding:12px;box-shadow:0 10px 40px rgba(20,30,40,.35)}
+.mk-pal{width:18px;height:18px;border-radius:50%;display:inline-block;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px #c8d2dc}
+.mk-pal.on{box-shadow:0 0 0 2px #3b7a57}
+.mk-x{cursor:pointer;color:#a33;font-size:12px;padding:0 4px}
+.mk-ar{cursor:pointer;pointer-events:auto}
+
 /*[744] карта-подложка на полотне доски */
 .bd-img{position:absolute;border:1px dashed #b9c4cf;border-radius:4px;background:#fff;box-shadow:0 2px 10px rgba(20,30,40,.18)}
 .bd-iim{width:100%;height:100%;display:block;object-fit:fill}
@@ -16882,6 +16907,11 @@ function buildYmap(){
         balloonContentFooter:'<button class="btn s" onclick="houseCard(\''+h.id+'\')">Подробно: заявки и история</button> <button class="btn s" onclick="openHouseReq(\''+h.id+'\')">В списке</button>'
       },{preset:'islands#circleIcon',iconColor:color});
       pm.events.add('click',function(){
+        if(MK_TOOL==='arr'){mkArrowTap('house:'+h.id);updateMapPanel();return;}
+        var was=MK_HOPEN[h.id];
+        MK_HOPEN[h.id]=!was;
+        try{localStorage.setItem('mk_hopen',JSON.stringify(MK_HOPEN));}catch(e){}
+        try{mkRedraw();}catch(e){}
         UI.mapSel=h.id;
         updateMapPanel();
         var p=document.getElementById('mappanel');
@@ -16899,6 +16929,7 @@ function buildYmap(){
       },{preset:'islands#circleIcon',iconColor:color});
       UI.ymap.geoObjects.add(pm);
     });
+    try{mkInit();}catch(eMK){}
     var n=document.getElementById('mapnote');
     if(n)n.textContent='Интерактивная Яндекс-карта подключена. Клик по точке — сводка по дому, «Точка кликом» — задать точку.';
   });
@@ -22531,7 +22562,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=744 /*[744] доска: карта-подложка — кнопка 🗺 (генплан по умолчанию disk:/УК/доски/карта_genplan.jpg или файл с Диска/локально), объект-картинка: тянуть, ＋/− масштаб, ⇄ подогнать в экран, ✕ убрать; подложка под всеми объектами; фикс bdEnsureDir2: создание папки через PUT с path в query (причина 409 при дропе файлов)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=745 /*[745] вкладка «Карта»: слой аннотаций поверх Яндекс-карты — стикеры/текст/списки/перо/стрелки с привязкой к гео, драг объектов, редактор-попап; клик по точке дома — разворот/сворачивание: автокаскад мини-карточек открытых заявок дома + всё, что привязано стрелками; хранение disk:/УК/доски/карта_аннотации.json (merge по mu)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22603,6 +22634,445 @@ function eeShow(on){
   }else if(ov){ov.classList.remove("on");}
 }
 function vEe(){eeShow(true);return '<div class="empty" style="margin-top:60px;text-align:center">Показания открыты — если окно не видно, обновите страницу.</div>';}
+/* ==== [745] Аннотации на вкладке «Карта»: слой поверх Яндекс-карты ==== */
+var MK_PATH='disk:/УК/доски/карта_аннотации.json';
+var MK={objects:[]};
+var MK_TOOL='',MK_ARRFROM='',MK_SEL='',MK_ACT=0,MK_PUSH_T=null,MK_PUSHING=false,MK_PEN=null,MK_DRAG=null;
+var MK_COLORS=['#ffe066','#a8e6a3','#f9c0e8','#cfe0ff','#ffffff'];
+var MK_HOPEN={};
+try{var __mh=localStorage.getItem('mk_hopen');if(__mh)MK_HOPEN=JSON.parse(__mh)||{};}catch(e){}
+function mkId(){return 'mk'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function mkNow(){return Date.now();}
+function mkToast(m){try{toast(m);}catch(e){}}
+function mkFindObj(id){for(var i=0;i<MK.objects.length;i++){var o=MK.objects[i];if(o.id===id&&!o.del)return o;}return null;}
+function mkTouchObj(o){o.mu=mkNow();mkTouch();}
+function mkTouch(){MK_ACT=mkNow();if(!S.settings.token)return;if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},1400);}
+function mkMergeRemote(j){
+  try{
+    var ro=(j&&j.objects)||[];
+    ro.forEach(function(r){
+      if(!r||!r.id)return;
+      var lo=null;
+      for(var i=0;i<MK.objects.length;i++)if(MK.objects[i].id===r.id){lo=MK.objects[i];break;}
+      if(!lo){MK.objects.push(r);return;}
+      if((r.mu||0)>(lo.mu||0)){for(var k in r)lo[k]=r[k];}
+    });
+  }catch(e){}
+}
+function mkPull(cb){
+  if(!S.settings.token){cb&&cb();return;}
+  fRetry(API+'/resources/download?path='+encodeURIComponent(MK_PATH),{headers:authH()},2,20000)
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(j){mkMergeRemote(j);cb&&cb();})
+    .catch(function(){cb&&cb();});
+}
+function mkPush(force){
+  if(!S.settings.token)return;
+  if(MK_PUSHING){if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},1500);return;}
+  MK_PUSHING=true;
+  fRetry(API+'/resources/download?path='+encodeURIComponent(MK_PATH),{headers:authH()},2,20000)
+    .then(function(r){return r.ok?r.json():null;})
+    .catch(function(){return null;})
+    .then(function(j){
+      mkMergeRemote(j);
+      var obj={v:1,upd:mkNow(),objects:MK.objects};
+      return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(MK_PATH),{headers:authH()},2,20000).then(function(r){
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        return r.json();
+      }).then(function(up){
+        return fetchTO(up.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)},20000);
+      });
+    })
+    .then(function(){MK_PUSHING=false;})
+    .catch(function(){MK_PUSHING=false;});
+}
+/* гео ↔ страница */
+function mkToPage(lat,lng){
+  try{
+    var m=UI.ymap;if(!m||!window.ymaps)return null;
+    var g=ymaps.projection.wgs84Mercator.toGlobalPixels([lat,lng],m.getZoom());
+    var p=m.converter.globalToPage(g);
+    if(!p)return null;
+    return [p.x,p.y];
+  }catch(e){return null;}
+}
+function mkFromPage(x,y){
+  try{
+    var m=UI.ymap;if(!m||!window.ymaps)return null;
+    var g=m.converter.pageToGlobal([x,y]);
+    return ymaps.projection.wgs84Mercator.fromGlobalPixels(g,m.getZoom());
+  }catch(e){return null;}
+}
+function mkFromPageAt(e){
+  var ov=document.getElementById('mk-ov');if(!ov)return null;
+  var r=ov.getBoundingClientRect();
+  return mkFromPage(e.clientX-r.left,e.clientY-r.top);
+}
+/* оверлей */
+function mkOv(){
+  var host=document.getElementById('map');if(!host)return null;
+  var ov=document.getElementById('mk-ov');
+  if(!ov){
+    try{if(getComputedStyle(host).position==='static')host.style.position='relative';}catch(e){}
+    ov=document.createElement('div');ov.id='mk-ov';
+    ov.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;z-index:900;pointer-events:none;');
+    host.appendChild(ov);
+  }
+  return ov;
+}
+function mkInit(){
+  try{
+    if(!UI.ymap||!window.ymaps)return;
+    mkOv();
+    if(!UI.__mkEv){
+      UI.__mkEv=true;
+      UI.ymap.events.add('boundschange',function(){try{mkRedraw();}catch(e){}});
+      UI.ymap.events.add('click',function(e){
+        if(UI.placeId)return;
+        if(!MK_TOOL||MK_TOOL==='pen')return;
+        var c=e.get('coords');if(!c)return;
+        mkAddObj(MK_TOOL,c);
+      });
+    }
+    var ov=mkOv();
+    if(ov){
+      ov.addEventListener('mousedown',function(e){mkPenDown(e);});
+      ov.addEventListener('mousemove',function(e){mkPenMove(e);});
+      ov.addEventListener('mouseup',function(e){mkPenUp(e);});
+    }
+    mkPull(function(){mkBuild();});
+    if(!MK.objects.length)mkBuild();
+  }catch(e){}
+}
+function mkBuild(){
+  var ov=mkOv();if(!ov)return;
+  ov.innerHTML='<svg id="mk-svg" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible"></svg>'
+    +'<div id="mk-objs" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none"></div>'
+    +'<div id="mk-tools" class="mk-tools" style="pointer-events:auto">'+mkToolHtml()+'</div>';
+  var p=document.getElementById('mk-tools');
+  if(p)p.addEventListener('click',mkToolClick);
+  mkRedraw();
+}
+/* панель инструментов */
+function mkToolHtml(){
+  var b=function(k,ic,tt){return '<span class="bd-tb'+(MK_TOOL===k?' on':'')+'" data-mkt="'+k+'" title="'+tt+'">'+ic+'</span>';};
+  return b('pen','✏️','Рисовать: зажмите мышь и ведите')
+    +b('st','📝','Стикер: клик по карте')
+    +b('txt','T','Текст: клик по карте')
+    +b('chk','📋','Список: клик по карте')
+    +b('arr','↳','Стрелка: кликните объект, затем дом или объект')
+    +b('sel','✋','Вернуться к карте')
+    +b('wipe','🧽','Стереть последнее');
+}
+function mkRenderTools(){
+  var p=document.getElementById('mk-tools');if(!p)return;
+  p.innerHTML=mkToolHtml();
+}
+function mkToolClick(e){
+  var t=e.target;
+  var el=t.closest?t.closest('[data-mkt]'):null;
+  if(!el)return;
+  var k=el.getAttribute('data-mkt');
+  if(k==='wipe'){mkWipe();return;}
+  MK_TOOL=(MK_TOOL===k?'':k);MK_ARRFROM='';
+  var ov=mkOv();
+  if(ov)ov.style.pointerEvents=(MK_TOOL==='pen')?'auto':'none';
+  mkRedraw();
+}
+function mkWipe(){
+  var last=null;
+  for(var i=MK.objects.length-1;i>=0;i--){var o=MK.objects[i];if(!o.del){last=o;break;}}
+  if(!last){mkToast('убирать нечего');return;}
+  last.del=true;last.mu=mkNow();mkTouch();
+  mkRedraw();
+  mkToast('убрано: '+(last.t==='st'?'стикер':(last.t==='txt'?'текст':(last.t==='chk'?'список':(last.t==='arr'?'стрелка':'линия')))));
+}
+/* объекты */
+function mkAddObj(t,c){
+  var o={id:mkId(),t:t,lat:c[0],lng:c[1],mu:mkNow(),c:MK_COLORS[0]};
+  if(t==='st'){o.w=220;o.txt='';}
+  else if(t==='txt'){o.w=260;o.txt='';}
+  else if(t==='chk'){o.w=250;o.txt='';o.items=[{d:false,t:''}];}
+  MK.objects.push(o);mkTouchObj(o);
+  MK_TOOL='';MK_ARRFROM='';
+  var ov=mkOv();if(ov)ov.style.pointerEvents='none';
+  mkRedraw();
+  if(o.t==='st'||o.t==='txt'||o.t==='chk')mkEditPop(o);
+}
+function mkObjHtml(o){
+  var p=mkToPage(o.lat,o.lng);if(!p)return '';
+  var w=o.w||220;
+  var st='left:'+Math.round(p[0])+'px;top:'+Math.round(p[1])+'px;width:'+w+'px;';
+  var sel=(MK_SEL===o.id?' sel':'');
+  if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'">'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+'</div>';
+  if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'">'+esc(o.txt||'текст')+'</div>';
+  if(o.t==='chk'){
+    var its='';
+    (o.items||[]).forEach(function(it,i){
+      its+='<div class="mk-ck-r"><span class="mk-ck'+(it.d?' on':'')+'" data-mkc="'+o.id+'|'+i+'">'+(it.d?'✓':'')+'</span><span class="mk-ck-t">'+esc(it.t||'')+'</span></div>';
+    });
+    return '<div class="mk-o mk-chk'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><b style="font-size:12px">'+esc(o.txt||'Список')+'</b>'+(its||'<div class="mk-empty">нажмите, чтобы заполнить</div>')+'</div>';
+  }
+  return '';
+}
+/* мини-карточка заявки (авто у дома) */
+function mkCardHtml(r,i,h){
+  var p=mkToPage(h.lat+i*28/111000,h.lng+(i%2?10:-6)*0.000001);
+  if(!p)return '';
+  var st=stName(r.status);
+  var wr=workerName(r.worker);
+  var addr=(h.quarter?h.quarter+'-':'')+h.name+(r.apart?'-'+r.apart:'');
+  return '<div class="mk-card" data-mkr="'+r.id+'" style="left:'+Math.round(p[0])+'px;top:'+Math.round(p[1])+'px">'
+    +'<div class="mk-card-h"><b>№'+r.num+'</b> '+(r.category?esc(r.category):'')+'</div>'
+    +'<div class="mk-card-t">'+esc(String(r.desc||'').slice(0,64))+'</div>'
+    +'<div class="mk-card-f">'+esc(st)+(wr?' · '+esc(wr):'')+' · '+esc(addr)+'</div></div>';
+}
+/* привязка: скрыто ли у свёрнутого дома */
+function mkLinkedHouse(o){
+  for(var i=0;i<MK.objects.length;i++){
+    var a=MK.objects[i];
+    if(a.t!=='arr'||a.del)continue;
+    if(a.from==='house:'&&false)continue;
+    if(a.to===o.id&&String(a.from).indexOf('house:')===0)return a.from.slice(6);
+    if(a.from===o.id&&String(a.to).indexOf('house:')===0)return a.to.slice(6);
+  }
+  return null;
+}
+function mkVisible(o){
+  if(o.del)return false;
+  if(o.t==='arr'){
+    var hf=String(o.from||'').indexOf('house:')===0?o.from.slice(6):null;
+    var ht=String(o.to||'').indexOf('house:')===0?o.to.slice(6):null;
+    if((hf&&!MK_HOPEN[hf])||(ht&&!MK_HOPEN[ht]))return false;
+    return true;
+  }
+  var hid=mkLinkedHouse(o);
+  if(hid&&!MK_HOPEN[hid])return false;
+  return true;
+}
+function mkPtOf(k){
+  if(!k)return null;
+  if(String(k).indexOf('house:')===0){
+    var h=houseById(k.slice(6));
+    if(!h||!h.lat||!h.lng)return null;
+    return mkToPage(h.lat,h.lng);
+  }
+  var o=mkFindObj(k);
+  if(!o)return null;
+  return mkToPage(o.lat,o.lng);
+}
+function mkArrowSvg(o){
+  var p1=mkPtOf(o.from),p2=mkPtOf(o.to);
+  if(!p1||!p2)return '';
+  var dx=p2[0]-p1[0],dy=p2[1]-p1[1];
+  var d=Math.sqrt(dx*dx+dy*dy);
+  if(d<8)return '';
+  var ux=dx/d,uy=dy/d;
+  var ex=p2[0]-ux*6,ey=p2[1]-uy*6;
+  var n=5.5;
+  return '<line class="mk-ar" x1="'+p1[0].toFixed(1)+'" y1="'+p1[1].toFixed(1)+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="#3b7a57" stroke-width="2.5" marker-end="url(#mkah)" data-mkid="'+o.id+'"/>'
+    +'<polygon points="'+p2[0].toFixed(1)+','+p2[1].toFixed(1)+' '+(p2[0]-ux*n-uy*n*0.6).toFixed(1)+','+(p2[1]-uy*n+ux*n*0.6).toFixed(1)+' '+(p2[0]-ux*n+uy*n*0.6).toFixed(1)+','+(p2[1]-uy*n-ux*n*0.6).toFixed(1)+'" fill="#3b7a57"/>';
+}
+function mkPenSvg(o){
+  if(!o.pts||o.pts.length<2)return '';
+  var pts=[];
+  for(var i=0;i<o.pts.length;i++){
+    var p=mkToPage(o.pts[i][0],o.pts[i][1]);
+    if(p)pts.push(p[0].toFixed(1)+','+p[1].toFixed(1));
+  }
+  if(pts.length<2)return '';
+  return '<polyline class="mk-ar" points="'+pts.join(' ')+'" fill="none" stroke="'+(o.c||'#e0533d')+'" stroke-width="'+(o.w||3)+'" stroke-linecap="round" stroke-linejoin="round" data-mkid="'+o.id+'"/>';
+}
+/* главный рендер */
+function mkRedraw(){
+  try{
+    var box=document.getElementById('mk-objs');
+    var svg=document.getElementById('mk-svg');
+    if(!box)return;
+    var hh='',sv='';
+    /* автокарточки заявок у развёрнутых домов */
+    live(S.houses).forEach(function(h){
+      if(!MK_HOPEN[h.id]||!h.lat||!h.lng)return;
+      var reqs=S.requests.filter(function(r){return r.houseId===h.id&&!r.deleted&&!finReqHidden(r)&&isOpen(r);});
+      reqs.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
+      reqs.slice(0,10).forEach(function(r,i){hh+=mkCardHtml(r,i,h);});
+    });
+    MK.objects.forEach(function(o){
+      if(o.t==='st'||o.t==='txt'||o.t==='chk'){if(mkVisible(o))hh+=mkObjHtml(o);}
+    });
+    MK.objects.forEach(function(o){
+      if(o.t==='pen'&&mkVisible(o))sv+=mkPenSvg(o);
+      if(o.t==='arr'&&mkVisible(o))sv+=mkArrowSvg(o);
+    });
+    if(MK_PEN)sv+=mkPenSvg(MK_PEN);
+    box.innerHTML=hh;
+    if(svg)svg.innerHTML=sv;
+    mkRenderTools();
+  }catch(e){}
+}
+/* стрелка: клик источник → цель */
+function mkArrowTap(id){
+  if(MK_TOOL!=='arr')return false;
+  if(!MK_ARRFROM){
+    MK_ARRFROM=id;
+    mkToast('начало стрелки выбрано — теперь кликните цель (дом или объект)');
+    return true;
+  }
+  if(MK_ARRFROM===id){MK_ARRFROM='';mkToast('сброшено — выберите источник заново');return true;}
+  var o={id:mkId(),t:'arr',from:MK_ARRFROM,to:id,mu:mkNow()};
+  MK.objects.push(o);mkTouchObj(o);
+  MK_ARRFROM='';MK_TOOL='';
+  var ov=mkOv();if(ov)ov.style.pointerEvents='none';
+  mkRedraw();
+  return true;
+}
+/* попап редактора */
+function mkEditPop(o){
+  var old=document.getElementById('mk-pop');if(old)old.remove();
+  var pal=MK_COLORS.map(function(c){return '<span class="mk-pal'+(o.c===c?' on':'')+'" data-mkc="'+c+'" style="background:'+c+'"></span>';}).join('');
+  var its='';
+  (o.items||[]).forEach(function(it,i){
+    its+='<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span class="mk-ck'+(it.d?' on':'')+'" data-mki="'+i+'">'+(it.d?'✓':'')+'</span><span contenteditable="true" data-mkt="'+i+'" style="flex:1;border-bottom:1px dashed #b9c4cf;outline:none">'+esc(it.t||'')+'</span><span class="mk-x" data-mkd="'+i+'">✕</span></div>';
+  });
+  var h='<div id="mk-pop" class="mk-pop"><div class="mk-pop-i">'
+    +'<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><b>'+(o.t==='chk'?'Список':(o.t==='st'?'Стикер':'Текст'))+'</b><span style="display:flex;gap:4px">'+pal+'</span></div>'
+    +(o.items!==undefined?'<div style="margin:8px 0">'+its+'<button class="btn s" data-mka="additem">＋ пункт</button></div>':'')
+    +'<textarea id="mk-txt" style="width:100%;min-height:64px;margin:8px 0">'+esc(o.txt||'')+'</textarea>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn s p" data-mka="save">Сохранить</button><button class="btn s" data-mka="arrow">↳ Стрелка от этого</button><button class="btn s d" data-mka="del">🗑 Удалить</button></div>'
+    +'</div></div>';
+  document.body.insertAdjacentHTML('beforeend',h);
+  var m=document.getElementById('mk-pop');
+  m.addEventListener('click',function(e){
+    var t=e.target;
+    var pal=t.closest?t.closest('[data-mkc]'):null;
+    if(pal){o.c=pal.getAttribute('data-mkc');mkTouchObj(o);mkRedraw();mkEditPop(o);return;}
+    if(t.getAttribute&&t.getAttribute('data-mki')!==null){
+      var i=parseInt(t.getAttribute('data-mki'),10);
+      if(o.items[i]){o.items[i].d=!o.items[i].d;mkTouchObj(o);mkRedraw();mkEditPop(o);}
+      return;
+    }
+    if(t.getAttribute&&t.getAttribute('data-mkd')!==null){
+      var i2=parseInt(t.getAttribute('data-mkd'),10);
+      if(o.items[i2]!==undefined){o.items.splice(i2,1);mkTouchObj(o);mkEditPop(o);}
+      return;
+    }
+    var a=t.closest?t.closest('[data-mka]'):null;
+    if(!a)return;
+    var k=a.getAttribute('data-mka');
+    if(k==='save'){
+      o.txt=document.getElementById('mk-txt').value;
+      mkTouchObj(o);
+      m.remove();mkRedraw();
+      return;
+    }
+    if(k==='arrow'){
+      o.txt=document.getElementById('mk-txt').value;
+      mkTouchObj(o);m.remove();mkRedraw();
+      MK_TOOL='arr';MK_ARRFROM=o.id;
+      var ov=mkOv();if(ov)ov.style.pointerEvents='none';
+      mkToast('стрелка: кликните дом или другой объект');
+      return;
+    }
+    if(k==='del'){
+      o.del=true;o.mu=mkNow();mkTouch();
+      m.remove();mkRedraw();
+      return;
+    }
+    if(k==='additem'){o.items.push({d:false,t:''});mkTouchObj(o);mkEditPop(o);return;}
+  });
+  m.addEventListener('input',function(e){
+    var t=e.target;
+    if(t.getAttribute&&t.getAttribute('data-mkt')!==null){
+      var i=parseInt(t.getAttribute('data-mkt'),10);
+      if(o.items[i]){o.items[i].t=t.textContent;mkTouchObj(o);}
+    }
+  });
+}
+/* клик по объекту DOM / карточке */
+document.addEventListener('click',function(e){
+  if(UI.tab!=='map')return;
+  var t=e.target;
+  var ck=t.closest?t.closest('[data-mkc]'):null;
+  if(ck){
+    var pr=String(ck.getAttribute('data-mkc')||'').split('|');
+    var o=mkFindObj(pr[0]);
+    if(o&&o.items[parseInt(pr[1],10)]){o.items[parseInt(pr[1],10)].d=!o.items[parseInt(pr[1],10)].d;mkTouchObj(o);mkRedraw();}
+    return;
+  }
+  var card=t.closest?t.closest('[data-mkr]'):null;
+  if(card){openReq(card.getAttribute('data-mkr'));return;}
+  var ar=t.closest?t.closest('[data-mkid]'):null;
+  if(ar&&String(ar.tagName).toLowerCase()==='line'){
+    mkArrowTap(ar.getAttribute('data-mkid'));
+    if(MK_TOOL!=='arr'){var oo=mkFindObj(ar.getAttribute('data-mkid'));if(oo)mkEditPop(oo);}
+    return;
+  }
+  var el=t.closest?t.closest('[data-mkid]'):null;
+  if(el){
+    var oid=el.getAttribute('data-mkid');
+    var o=mkFindObj(oid);
+    if(!o)return;
+    if(mkArrowTap(oid))return;
+    MK_SEL=oid;mkRedraw();
+    mkEditPop(o);
+    return;
+  }
+},true);
+/* драг объектов */
+document.addEventListener('pointerdown',function(e){
+  if(UI.tab!=='map')return;
+  if(MK_TOOL&&MK_TOOL!=='sel')return;
+  var el=e.target.closest?e.target.closest('[data-mkid]'):null;
+  if(!el||String(el.tagName).toLowerCase()==='line')return;
+  var o=mkFindObj(el.getAttribute('data-mkid'));
+  if(!o)return;
+  var p=mkToPage(o.lat,o.lng);
+  if(!p)return;
+  MK_DRAG={id:o.id,px:e.clientX,py:e.clientY,p0:[p[0],p[1]],lat:o.lat,lng:o.lng,el:el,moved:false};
+  e.preventDefault();
+  try{el.setPointerCapture(e.pointerId);}catch(x){}
+});
+document.addEventListener('pointermove',function(e){
+  if(!MK_DRAG)return;
+  var o=mkFindObj(MK_DRAG.id);if(!o)return;
+  var x=MK_DRAG.p0[0]+(e.clientX-MK_DRAG.px),y=MK_DRAG.p0[1]+(e.clientY-MK_DRAG.py);
+  var c=mkFromPage(x,y);
+  if(!c)return;
+  o.lat=c[0];o.lng=c[1];
+  MK_DRAG.moved=true;
+  mkRedraw();
+});
+document.addEventListener('pointerup',function(e){
+  if(!MK_DRAG)return;
+  var o=mkFindObj(MK_DRAG.id);
+  var moved=MK_DRAG.moved;
+  MK_DRAG=null;
+  if(o&&moved){o.mu=mkNow();mkTouch();}
+  mkRedraw();
+});
+/* перо */
+function mkPenDown(e){
+  if(MK_TOOL!=='pen')return;
+  var c=mkFromPageAt(e);if(!c)return;
+  MK_PEN={id:mkId(),t:'pen',lat:c[0],lng:c[1],pts:[[c[0],c[1]]],c:'#e0533d',w:3,mu:mkNow()};
+  e.preventDefault();
+}
+function mkPenMove(e){
+  if(!MK_PEN)return;
+  var c=mkFromPageAt(e);if(!c)return;
+  var pts=MK_PEN.pts;
+  var last=pts[pts.length-1];
+  if(Math.abs(c[0]-last[0])>1.5e-6||Math.abs(c[1]-last[1])>1.5e-6){
+    pts.push([c[0],c[1]]);
+    try{mkRedraw();}catch(x){}
+  }
+}
+function mkPenUp(){
+  if(!MK_PEN)return;
+  if(MK_PEN.pts.length>1){MK.objects.push(MK_PEN);mkTouchObj(MK_PEN);}
+  MK_PEN=null;
+  mkRedraw();
+}
 </script>
 </body>
 </html>
