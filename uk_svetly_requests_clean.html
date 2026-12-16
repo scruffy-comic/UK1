@@ -1032,8 +1032,7 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
   #calllive-card.dark .btn.p{background:#1d7a4d;color:#fff;border-color:#1d7a4d}
 /* ---------- Доска (740) ---------- */
 /* ---------- Доска (740) ---------- */
-#bd-wrap{position:relative;height:calc(100vh - 120px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f4f6f8}
-body:not(.th-light) #bd-wrap{background:#171d26}
+#bd-wrap{position:relative;height:calc(100vh - 120px);min-height:420px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 #bd-top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;pointer-events:none}
 #bd-strip{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px;background:var(--card);border:1px solid var(--line);border-radius:10px;pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .bd-tab{padding:4px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--mut);user-select:none;white-space:nowrap}
@@ -1075,7 +1074,7 @@ body:not(.th-light) #bd-wrap{background:#171d26}
 .bd-ck-add{color:var(--acc,#2fa56d);font-size:12px;cursor:pointer;padding:5px 4px 2px;user-select:none}
 .bd-dr{overflow:visible;cursor:default}
 .bd-dr.sel{outline:1px dashed var(--acc,#2fa56d);outline-offset:3px}
-.bd-empty{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:var(--mut);font-size:14px}
+.bd-empty{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);color:#6b7480;font-size:14px}
 #bd-foot{position:absolute;bottom:0;left:0;right:0;z-index:5;display:flex;gap:14px;align-items:center;padding:4px 12px;background:var(--card);border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)}
 #bd-saved{white-space:nowrap}
 body:not(.th-light) #bd-st textarea{color:#111}
@@ -4577,7 +4576,7 @@ function bdEnsureDir(cb){
 function bdGetRemote(cb){
   try{
     if(!S.settings.token){cb(null);return;}
-    fRetry(API+'/resources?path='+encodeURIComponent(BD_PATH),{headers:authH()},2,15000).then(function(r){
+    fRetry(API+'/disk/resources?path='+encodeURIComponent(BD_PATH),{headers:authH()},2,15000).then(function(r){
       if(r.status===404){cb(null);return null;}
       if(!r.ok){cb(null);return null;}
       return r.json();
@@ -4614,16 +4613,33 @@ function bdPushSoon(force){
     var obj=j?bdMerge(BD,j):bdCopy(BD);
     obj.upd=bdNow();
     var sendIt=function(){
-      fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(BD_PATH),{headers:authH()},2,20000).then(function(r){
-        if(!r.ok)throw new Error('HTTP '+r.status);
-        return r.json();
-      }).then(function(up){
-        return fetchTO(up.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)},20000);
-      }).then(function(r){
-        BD_PUSHING=false;
-        if(r&&r.ok){if(force)bdToast('✓ сохранена на Диск');}
-        else{bdToast('⚠ не записана ('+((r&&r.status)||'сеть')+') — правки только на этом устройстве');}
-      }).catch(function(e){BD_PUSHING=false;bdToast('⚠ не записана: '+String(e.message||e).slice(0,90));});
+      var attempt=0;
+      var go=function(){
+        attempt++;
+        fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(BD_PATH),{headers:authH()},2,20000).then(function(r){
+          if(!r.ok){var e=new Error('HTTP '+r.status);e.st=r.status;e.ph='link';throw e;}
+          return r.json();
+        }).then(function(up){
+          return fetchTO(up.href,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)},20000).then(function(r){
+            if(!r.ok){var e=new Error('HTTP '+r.status);e.st=r.status;e.ph='put';throw e;}
+            return r;
+          });
+        }).then(function(){
+          BD_PUSHING=false;
+          if(force)bdToast('✓ сохранена на Диск');
+        }).catch(function(e){
+          /*[742] повторная попытка целиком (новая ссылка) при 4xx/5xx — один ретрай */
+          if(attempt<2&&(e.st===401||e.st===403||e.st===404||e.st===409||e.st===500||e.st===502||e.st===503)){setTimeout(go,1200);return;}
+          BD_PUSHING=false;
+          var st=e.st||0,ph=e.ph||'';
+          var m;
+          if(st===401||st===403)m='Диск не принял токен ('+st+(ph?' · ссылка':' · запись')+') — впишите свежий токен в настройках';
+          else if(st===404)m='Диск не отдаёт путь ('+(ph==='put'?'запись 404':'404')+') — похоже на сбой Диска, повторите позже';
+          else m='не записана ('+((st&&('HTTP '+st))||'сеть')+(ph?' · '+ph:'')+') — правки только на этом устройстве';
+          bdToast('⚠ '+m);
+        });
+      };
+      go();
     };
     if(j){BD=obj;if(bdNow()-BD_ACT>5000)try{bdRender();}catch(eR){}sendIt();}else{sendIt();}
   });
@@ -4911,10 +4927,13 @@ function bdBindEvents(){
   /* --- полотно: pointerdown --- */
   vp.addEventListener('pointerdown',function(e){
     if(bdEditing())return;
-    if(e.target.closest&&e.target.closest('textarea,input,[contenteditable="true"]'))return; /* поля — фокус, не драг */
+    /*[742] драг за всё тело карточки: textarea больше не блокирует перетаскивание;
+      правка текста — по клику без движения (focus в pointerup);
+      пункты чек-листа (contenteditable), чекбокс и «убрать пункт» — не драгаем */
+    if(e.target.closest&&e.target.closest('[contenteditable="true"]'))return; /* пункты чек-листа — правка */
+    if(e.target.closest&&e.target.closest('.bd-ck-b,.bd-ck-del'))return; /* чекбокс/убрать пункт — клик ниже */
     vp.setPointerCapture&&vp.setPointerCapture(e.pointerId);
     var oEl=e.target.closest?e.target.closest('.bd-o'):null;
-    if(e.target.closest&&e.target.closest('.bd-ck-b'))return; /* чекбокс — click ниже */
     if(oEl){
       var oid=oEl.getAttribute('data-oid');
       var o=bdFindObj(oid);
@@ -5294,7 +5313,7 @@ async function transSync(thenPush){
   transBusy=true;
   try{
     var arr=null;
-    var r=await fRetry(API+'/resources/download?path='+encodeURIComponent(TRANS_DISK),{headers:authH()});
+    var r=await fRetry(API+'/disk/resources/download?path='+encodeURIComponent(TRANS_DISK),{headers:authH()});
     if(r.status!==404&&r.ok){
       var j=await r.json();
       if(j&&j.href){var f=await fRetry(j.href);if(f.ok)arr=JSON.parse(await f.text());}
@@ -5313,7 +5332,7 @@ async function transSync(thenPush){
     }
     if(changed)save();
     if(thenPush){
-      var up=await fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(TRANS_DISK),{headers:authH()});
+      var up=await fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(TRANS_DISK),{headers:authH()});
       if(!up.ok)throw new Error('HTTP '+up.status);
       var j2=await up.json();
       var p=await fRetry(j2.href,{method:'PUT',body:JSON.stringify(S.transfers)});
@@ -6378,7 +6397,7 @@ function dedupActs(arr){
   out.sort(function(a,b){return (a.t||0)-(b.t||0);});
   arr.length=0;out.forEach(function(x){arr.push(x);delete x._o;});
 }
-function apsEnsureDir(p){return fetch(API+'/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).catch(function(){});}
+function apsEnsureDir(p){return fetch(API+'/disk/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).catch(function(){});}
 function vdpoRec(kind,q,house){var arr=kind==='vdpo'?S.vdpo:S.seals;return vsFind(arr,q,house);}
 function apsBindAct(kind,q,house){
   var inp=(APS_M||document).querySelector('#aps-actfile');if(!inp)return;
@@ -6398,7 +6417,7 @@ function apsBindAct(kind,q,house){
         syncPill('busy','⏳ отправка акта…');
         var nm=(kind==='vdpo'?'ВДПО':'Пломбировка')+'_'+q+'_'+house+'_'+(Date.now())+'_'+f.name;
         apsEnsureDir(apsDir(kind)).then(function(){
-          return fetch(API+'/resources/upload?path='+encodeURIComponent(apsDir(kind)+'/'+nm),{headers:authH()}).then(function(r){
+          return fetch(API+'/disk/resources/upload?path='+encodeURIComponent(apsDir(kind)+'/'+nm),{headers:authH()}).then(function(r){
             if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':''));
             return r.json();
           }).then(function(j){
@@ -6463,7 +6482,7 @@ function apsOpenAct(kind,q,house,i){
   }
   function got(url){view(url,a.name);}
   if(a.data){fetch(a.data).then(function(f){return f.blob();}).then(function(b){got(URL.createObjectURL(b));}).catch(function(){got(a.data);});return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
     if(!j||!j.href)throw new Error('нет ссылки');
     return fetch(j.href).then(function(f){if(!f.ok)throw new Error('файл: HTTP '+f.status);return f.blob();}).then(function(b){got(URL.createObjectURL(b));}).catch(function(){got(j.href);});
   }).catch(function(e){alert('Не удалось открыть файл: '+e.message);});
@@ -6472,7 +6491,7 @@ function apsDownloadAct(kind,q,house,i){
   var rec=vdpoRec(kind,q,house);if(!rec)return;
   var a=(rec.acts||[])[i];if(!a)return;
   if(a.data){openDataUrl(a.data,a.name);return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
     if(!j||!j.href)throw new Error('нет ссылки');
     fetch(j.href).then(function(f){return f.blob();}).then(function(b){
       var u=URL.createObjectURL(b);
@@ -6561,7 +6580,7 @@ function apsApplyAps(d){
 var APS_LAST_TRY=0;
 function apsSyncUp(silent){
   if(!S.settings.token)return;
-  fetch(API+'/resources/download?path='+encodeURIComponent(APS_PATH),{headers:authH()}).then(function(r){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(APS_PATH),{headers:authH()}).then(function(r){
     return r.status===404?null:(r.ok?r.json():null);
   }).then(function(j){
     if(j&&!j.href)throw new Error('нет ссылки');
@@ -6579,7 +6598,7 @@ function apsSyncUp(silent){
     if(ch){syncPctAll();saveAps();save();}
     if(!A.length){if(!silent)syncMsg('Локальный список квартир пуст — выгружать нечего');return;}
     var body=JSON.stringify({v:1,aps:A});
-    return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()}).then(function(r){
+    return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()}).then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(u){return fRetry(u.href,{method:'PUT',body:body,headers:{'Content-Type':'application/json'}}).then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);});});
@@ -6590,7 +6609,7 @@ function pushAps(){
   if(!A.length)return;
   pullAps(true).catch(function(e){console.warn('квартиры пулл: '+e.message);}).then(function(){
     try{vdpoTotalFix();}catch(e){}
-    return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()})
+    return fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(APS_PATH),{headers:authH()})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(j){return fetch(j.href,{method:'PUT',body:JSON.stringify({v:1,aps:A})}).then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);});});
   }).then(function(){if(UI.tab==='vdpo'||UI.tab==='seals')syncMsg('Квартиры отправлены на Диск');})
@@ -6598,7 +6617,7 @@ function pushAps(){
 }
 function pullAps(silent){
   if(!S.settings.token)return Promise.reject(new Error('нет токена'));
-  return fetch(API+'/resources/download?path='+encodeURIComponent(APS_PATH),{headers:authH()})
+  return fetch(API+'/disk/resources/download?path='+encodeURIComponent(APS_PATH),{headers:authH()})
     .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(j){return fetch(j.href).then(function(f){if(!f.ok)throw new Error('файл: HTTP '+f.status);return f.json();});})
     .then(function(d){
@@ -6734,7 +6753,7 @@ function docWaitOp(op){
   });
 }
 function docMkDir(dir,noRetry){
-  return fetch(API+'/resources?path='+encodeURIComponent(dir),{method:'PUT',headers:authH()}).then(function(r){
+  return fetch(API+'/disk/resources?path='+encodeURIComponent(dir),{method:'PUT',headers:authH()}).then(function(r){
     if(r.ok)return r.json().then(function(j){return docWaitOp(j&&j.operation);}).catch(function(){});
     if(r.status===409)return r.json().catch(function(){return {};}).then(function(j){
       if(j&&j.error==='DiskPathDoesntExistsError'&&!noRetry)return new Promise(function(res){setTimeout(res,1200);}).then(function(){return docMkDir(dir,true);});
@@ -6776,7 +6795,7 @@ function docSendFile(id,f,ty,inp,label,stage){
     }
     if(S.settings.token){
       function getUp(){
-        return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(pth),{headers:authH()}).then(function(r){
+        return fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(pth),{headers:authH()}).then(function(r){
           if(!r.ok)throw new Error('HTTP '+r.status);
           return r.json();
         });
@@ -6993,7 +7012,7 @@ function docPushLocal(id,di){
   var pth=docDir(j.q,j.house)+'/'+nm;
   syncMsg('Отправляю на Диск…');
   function getUp(){
-    return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(pth),{headers:authH()}).then(function(r){
+    return fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(pth),{headers:authH()}).then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     });
@@ -7273,7 +7292,7 @@ function docOpenFile(id,di,pr){
   }
   if(d.data){fetch(d.data).then(function(f){return f.blob();}).then(function(b){view(URL.createObjectURL(b),d.name,pr);}).catch(function(){view(d.data,d.name,pr);});return;}
   if(!d.path){alert('Файл сохранён только локально на устройстве, где его прикладывали.');return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){
     if(!u||!u.href)throw new Error('нет ссылки');
     return fetch(u.href).then(function(f){if(!f.ok)throw new Error('файл: HTTP '+f.status);return f.blob();}).then(function(b){view(URL.createObjectURL(b),d.name,pr);});
   }).catch(function(e){alert('Не удалось открыть файл: '+e.message);});
@@ -7284,7 +7303,7 @@ function docDownload(id,di){
   docSeenMark(j,d);
   if(d.data){openDataUrl(d.data,d.name);return;}
   if(!d.path){alert('Файл сохранён только локально.');return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){
     if(!u||!u.href)throw new Error('нет ссылки');
     fetch(u.href).then(function(f){return f.blob();}).then(function(b){
       var ur=URL.createObjectURL(b);
@@ -7536,7 +7555,7 @@ var DOCPV={};
 var DOCPVX={};
 function docPreviewHref(path,cb){
   if(DOCPV[path]!==undefined){cb(DOCPV[path]);return;}
-  fetch(API+'/resources?path='+encodeURIComponent(path)+'&preview_size=M',{headers:authH()}).then(function(r){return r.json();}).then(function(j){
+  fetch(API+'/disk/resources?path='+encodeURIComponent(path)+'&preview_size=M',{headers:authH()}).then(function(r){return r.json();}).then(function(j){
     var pv=j.preview||'';
     if(!pv){DOCPV[path]='';cb('');return;}
     return fetch(pv,{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.blob();}).then(function(b){
@@ -7547,7 +7566,7 @@ function docPreviewHref(path,cb){
 }
 function docPreviewHrefBig(path,cb){
   if(DOCPVX[path]!==undefined){cb(DOCPVX[path]);return;}
-  fetch(API+'/resources?path='+encodeURIComponent(path)+'&preview_size=XL',{headers:authH()}).then(function(r){return r.json();}).then(function(j){
+  fetch(API+'/disk/resources?path='+encodeURIComponent(path)+'&preview_size=XL',{headers:authH()}).then(function(r){return r.json();}).then(function(j){
     var pv=j.preview||'';
     if(!pv){DOCPVX[path]='';cb('');return;}
     return fetch(pv,{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.blob();}).then(function(b){
@@ -7671,7 +7690,7 @@ function docLoadPreviews(){
       img.setAttribute('data-done','1');
       docPreviewHref(p,function(u){
         if(u){img.src=u;return;}
-        fetch(API+'/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
+        fetch(API+'/disk/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){
           if(!j||!j.href)throw new Error('нет ссылки');
           return fetch(j.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status);return f.blob();}).then(function(b){img.src=URL.createObjectURL(b);});
         }).catch(function(){});
@@ -7914,7 +7933,7 @@ function docDocView(id,di){docTileBigHide();var j=docFind(id);if(!j)return;var d
  bg.onclick=function(e){if(e.target===bg)docViewClose();};
  bg.innerHTML='<div class="dview"><div class="dview-h"><b>'+esc(d.name||'Документ')+'</b><button class="btn s" style="margin-left:auto" onclick="docViewClose()">Закрыть</button></div><div class="dview-load">Загрузка оригинала…</div></div>';
  document.body.appendChild(bg);
- fetch(API+'/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u2){if(!u2||!u2.href)throw new Error('нет ссылки');return fetch(u2.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status);return f.blob();}).then(function(b){var u=URL.createObjectURL(b);DOC_BIG[pkey]=u;docViewShow(id,di,u,d.name);});}).catch(function(e){docViewClose();docOpenFile(id,di,false);});}
+ fetch(API+'/disk/resources/download?path='+encodeURIComponent(d.path),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u2){if(!u2||!u2.href)throw new Error('нет ссылки');return fetch(u2.href).then(function(f){if(!f.ok)throw new Error('HTTP '+f.status);return f.blob();}).then(function(b){var u=URL.createObjectURL(b);DOC_BIG[pkey]=u;docViewShow(id,di,u,d.name);});}).catch(function(e){docViewClose();docOpenFile(id,di,false);});}
 function docViewSet(v){S.settings=S.settings||{};S.settings.docView=v;UI.docMap=false;save();render();}
 function docViewBar(){var cur=S.settings.docView||'kb';
  return '<div class="docview">'+
@@ -8215,7 +8234,7 @@ function actMonthOf(e){
 var ACTU={};
 function actImg(rel){
   if(ACTU[rel])return Promise.resolve(ACTU[rel]);
-  return fetch(API+'/resources/download?path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
+  return fetch(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
     .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(j){if(!j||!j.href)throw new Error('нет ссылки');return fetch(j.href);})
     .then(function(r2){if(!r2.ok)throw new Error('HTTP '+r2.status);return r2.blob();})
@@ -8223,7 +8242,7 @@ function actImg(rel){
 }
 var ACT_INBOX='disk:/УК/Сканы актов выполненных работ';
 function actLs(dir){
-  return fetch(API+'/resources?path='+encodeURIComponent(dir)+'&limit=200&sort=name',{headers:authH()})
+  return fetch(API+'/disk/resources?path='+encodeURIComponent(dir)+'&limit=200&sort=name',{headers:authH()})
     .then(function(r){if(!r.ok)return [];return r.json();})
     .then(function(j){var it=(j&&j._embedded&&j._embedded.items)||[];
       return it.filter(function(x){return x&&x.type==='file';}).map(function(x){
@@ -8245,7 +8264,7 @@ function actPendCard(f,tag,rel){
 }
 function actInboxDel(rel){
   if(!confirm('Удалить файл с Диска?\n'+rel+'\n\nФайл уйдёт в корзину Диска — его можно будет восстановить из корзины.'))return;
-  fRetry(API+'/resources?path='+encodeURIComponent('disk:/УК/'+rel),{method:'DELETE',headers:authH()})
+  fRetry(API+'/disk/resources?path='+encodeURIComponent('disk:/УК/'+rel),{method:'DELETE',headers:authH()})
   .then(function(r){if(r&&r.ok){UI.inboxC=null;render();}else alert('Не удалось удалить (HTTP '+(r?r.status:'?')+'). Попробуйте ещё раз.');})
   .catch(function(e){alert('Не получилось: '+(e&&e.message||e));});
 }
@@ -8321,7 +8340,7 @@ function actInboxPv(full,pv){
         cv.getContext('2d').drawImage(img,0,0,tw,th);
         cv.toBlob(function(b){
           if(!b){rej(new Error('не удалось сжать'));return;}
-          fetch(API+'/resources/upload?path='+encodeURIComponent('disk:/УК/'+pv)+'&overwrite=true',{headers:authH()})
+          fetch(API+'/disk/resources/upload?path='+encodeURIComponent('disk:/УК/'+pv)+'&overwrite=true',{headers:authH()})
           .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
           .then(function(j){if(!j||!j.href)throw new Error('нет ссылки');return fetch(j.href,{method:'PUT',body:b});})
           .then(function(){res(true);}).catch(rej);
@@ -8393,11 +8412,11 @@ function actMkdirRel(rel){
   parts.forEach(function(seg,i){
     p=p.then(function(){
       var path='disk:/УК/'+parts.slice(0,i+1).join('/');
-      return fRetry(API+'/resources?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
+      return fRetry(API+'/disk/resources?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
         if(r&&r.status===200)return null;
-        return fRetry(API+'/resources?path='+encodeURIComponent(path),{method:'PUT',headers:authH()}).catch(function(){return null;});
+        return fRetry(API+'/disk/resources?path='+encodeURIComponent(path),{method:'PUT',headers:authH()}).catch(function(){return null;});
       }).catch(function(){
-        return fRetry(API+'/resources?path='+encodeURIComponent(path),{method:'PUT',headers:authH()}).catch(function(){return null;});
+        return fRetry(API+'/disk/resources?path='+encodeURIComponent(path),{method:'PUT',headers:authH()}).catch(function(){return null;});
       });
     });
   });
@@ -8405,7 +8424,7 @@ function actMkdirRel(rel){
 }
 function actDiskMove(fromRel,toRel){
   var go=function(){
-    return fRetry(API+'/resources/move?from='+encodeURIComponent('disk:/УК/'+fromRel)+'&path='+encodeURIComponent('disk:/УК/'+toRel)+'&overwrite=true',{method:'POST',headers:authH()})
+    return fRetry(API+'/disk/resources/move?from='+encodeURIComponent('disk:/УК/'+fromRel)+'&path='+encodeURIComponent('disk:/УК/'+toRel)+'&overwrite=true',{method:'POST',headers:authH()})
       .then(function(r){if(r&&r.ok)return null;throw new Error('HTTP '+(r?r.status:'?'));});
   };
   return go().catch(function(){return new Promise(function(res){setTimeout(res,1200);}).then(go);});
@@ -9454,7 +9473,7 @@ function wBindAct(r,inp){
       var dataUrl=fr.result;r.acts=r.acts||[];
       if(S.settings.token){
         var nm='Вода_'+r.q+'_'+r.house+'_'+(Date.now())+'_'+f.name;
-        apsEnsureDir(ACTS_DIR).then(function(){return fetch(API+'/resources/upload?path='+encodeURIComponent(ACTS_DIR+'/'+nm),{headers:authH()}).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();})
+        apsEnsureDir(ACTS_DIR).then(function(){return fetch(API+'/disk/resources/upload?path='+encodeURIComponent(ACTS_DIR+'/'+nm),{headers:authH()}).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();})
         .then(function(j){return fetch(j.href,{method:'PUT',body:d2b(dataUrl),headers:{'Content-Type':f.type||'application/octet-stream'}}).then(function(p2){if(!p2.ok)throw new Error('загрузка: HTTP '+p2.status);});})
         .then(function(){r.acts.push({name:f.name,path:ACTS_DIR+'/'+nm,t:now().getTime(),who:whoAm()});r.updatedAt=now().getTime();save();commit();render();syncMsg('Акт отправлен на Диск');});})
         .catch(function(e){alert('Не удалось отправить на Диск: '+e.message+'. Файл сохранён локально — уйдёт на Диск автоматически.');r.acts=r.acts.filter(function(x){return actOrigName(x)!==f.name;});r.acts.push({name:f.name,data:dataUrl,t:now().getTime(),who:whoAm()});r.updatedAt=now().getTime();save();commit();deferredUpload();render();});
@@ -9467,13 +9486,13 @@ function wBindAct(r,inp){
 }
 function wOpenAct(i){var r=wState();if(!r)return;var a=(r.acts||[])[i];if(!a)return;
   if(a.data){openDataUrl(a.data,a.name);return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();}).then(function(j){if(!j||!j.href)throw new Error('нет ссылки');window.open(j.href,'_blank');}).catch(function(e){alert('Не удалось открыть файл: '+e.message);});
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(a.path),{headers:authH()}).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();}).then(function(j){if(!j||!j.href)throw new Error('нет ссылки');window.open(j.href,'_blank');}).catch(function(e){alert('Не удалось открыть файл: '+e.message);});
 }
 function wDelAct(i){var r=wState();if(!r)return;var arr=r.acts||[];if(i<0||i>=arr.length)return;
   if(!confirm('Удалить акт «'+(arr[i].name||'')+'» из списка?'+(arr[i].path?'\nФайл будет удалён и с Диска.':'')))return;
   var pth=arr[i].path||'';
   arr.splice(i,1);r.updatedAt=now().getTime();save();commit();render();
-  if(pth&&S.settings.token){fetch(API+'/resources?path='+encodeURIComponent(pth),{method:'DELETE',headers:authH()}).catch(function(){});}
+  if(pth&&S.settings.token){fetch(API+'/disk/resources?path='+encodeURIComponent(pth),{method:'DELETE',headers:authH()}).catch(function(){});}
 }
 function buildWaterAct(q,house){
   var r=wRec(q,house);if(!r)return;
@@ -9956,7 +9975,7 @@ function wToast(txt, bad){
 function wBotPull(silent){
   if(!S.settings.token){if(!silent){wToast('Нужен токен в Настройках — синхронизация не настроена', true);alert('Вода · «С бота»: в Настройках не заполнен токен Диска — приложение не может читать журнал бота.');}return 0;}
   var m=UI.wiM||ym();
-  return fRetry(API+'/resources/download?path='+encodeURIComponent(wBotPath(m)),{headers:authH()}).then(function(r){
+  return fRetry(API+'/disk/resources/download?path='+encodeURIComponent(wBotPath(m)),{headers:authH()}).then(function(r){
     if(r.status===404){if(!silent)wToast('Журнал бота за '+m+' пуст (нет передач) · HTTP 404 · путь: '+wBotPath(m));return 0;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
@@ -10061,7 +10080,7 @@ function wIndImport(inp){
     S.wind.refV=(S.wind.refV||0)+1;
     save();commit();
     apsEnsureDir('disk:/УК/показания_воды/бланки').then(function(){
-      return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/показания_воды/бланки/'+p.q+'_'+p.mon+'.xls'),{headers:authH()});
+      return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/показания_воды/бланки/'+p.q+'_'+p.mon+'.xls'),{headers:authH()});
     }).then(function(x){if(!x.ok)throw new Error('HTTP '+x.status);return x.json();})
     .then(function(j){return fRetry(j.href,{method:'PUT',body:u8,headers:{'Content-Type':'application/octet-stream'}}).then(function(p2){if(!p2.ok)throw new Error('загрузка: HTTP '+p2.status);});})
     .catch(function(e){syncMsg('⚠ бланк на Диск: '+String(e.message||e).slice(0,50));});
@@ -10105,7 +10124,7 @@ function wIndFill(){
   };
   if(tpl&&tpl.data){prep(u8FromDataUrl(tpl.data));return;}
   var path='disk:/УК/показания_воды/бланки/'+q+'_'+m+'.xls';
-  fRetry(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
+  fRetry(API+'/disk/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
     if(r.status===404){alert('Шаблон бланка за '+m+' не найден. Нажмите «Импорт бланка» и загрузите файл из Кварплаты за этот месяц.');return null;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
@@ -11823,7 +11842,7 @@ function cleanFetchJournal(force){
   if(!S.settings.token)return Promise.resolve(window.__cleanJr||{list:[],ts:0});
   var now2=Date.now();
   if(!force&&window.__cleanJr&&now2-(window.__cleanJr.ts||0)<300000)return Promise.resolve(window.__cleanJr);
-  return fRetry(API+'/resources/download?path='+encodeURIComponent('disk:/УК/уборка_журнал.jsonl'),{headers:authH()}).then(function(r){
+  return fRetry(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/уборка_журнал.jsonl'),{headers:authH()}).then(function(r){
     if(r.status===404||!r.ok)return null;
     return r.json();
   }).then(function(j){
@@ -11906,7 +11925,7 @@ function cleanHouseModalHtml(h,list){
     +'<div class="muted" style="margin-top:8px;font-size:11px">Обновляется после приёма фото ботом.</div>';
 }
 function cleanPhotoHref(path){
-  return fRetry(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
+  return fRetry(API+'/disk/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
     if(!r.ok)return '';
     return r.json();
   }).then(function(j){return (j&&j.href)||'';}).catch(function(){return '';});
@@ -12927,7 +12946,7 @@ function ownerImportDisk(){
   S.settings.ownersPath=p;save();
   var msg=app.querySelector('#ores');
   if(msg)msg.innerHTML='<div class="muted">Загружаем файл с Диска…</div>';
-  fetch(API+'/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':r.status===404?' — файл не найден по пути':''));
     return r.json();
   }).then(function(j){
@@ -13459,7 +13478,7 @@ function debtAutoImport(){
   if(!S.settings.token||!S.settings.debtorsPath)return;
   if(window.__debtAutoBusy)return;
   window.__debtAutoBusy=true;
-  fetch(API+'/resources/download?path='+encodeURIComponent(S.settings.debtorsPath),{headers:authH()}).then(function(r){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(S.settings.debtorsPath),{headers:authH()}).then(function(r){
     if(!r.ok)throw 0;
     return r.json();
   }).then(function(j){
@@ -13477,7 +13496,7 @@ function debtImportDisk(){
   var p=app.querySelector('#d-dpath')?app.querySelector('#d-dpath').value.trim():'';
   if(!p)return;
   S.settings.debtorsPath=p;save();
-  fetch(API+'/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':r.status===404?' — файл не найден по пути':''));
     return r.json();
   }).then(function(j){
@@ -13597,7 +13616,7 @@ function callMatchInfo(num){
   return {name:name,count:reqs.length,addr:ow?ownerAddrPlain(ow):(ct?contactAddr(ct):''),hi:(ow&&ow.houseId)||(ct&&ct.houseId)||'',lastId:(reqs.length?reqs[0].id:''),ct:ct,ow:ow||null};
 }
 function callLogDirPage(off,acc,done){
-  fRetry(API+'/resources?path='+encodeURIComponent(CALLS_DIR)+'&limit=200&offset='+off+'',{headers:authH()},3,30000).then(function(r){
+  fRetry(API+'/disk/resources?path='+encodeURIComponent(CALLS_DIR)+'&limit=200&offset='+off+'',{headers:authH()},3,30000).then(function(r){
     if(r.status===404){done(null,acc);return;}
     if(!r.ok){done(new Error('HTTP '+r.status),acc);return;}
     r.json().then(function(j){
@@ -13620,7 +13639,7 @@ function callLogEnsure(force,cb){
     callLogRender();if(cb)cb(null);
     if(Date.now()-(CALLS_FILE_TS||0)<600000)return;
     CALLS_FILE_TS=Date.now();
-    fRetry(API+'/resources/download?path='+encodeURIComponent(CALLS_FILE),{headers:authH()},3,30000).then(function(r2){
+    fRetry(API+'/disk/resources/download?path='+encodeURIComponent(CALLS_FILE),{headers:authH()},3,30000).then(function(r2){
       if(!r2.ok)return;
       r2.arrayBuffer().then(function(u8){
         try{var j2=JSON.parse(new TextDecoder('utf-8').decode(u8));callMerge(j2.calls||[]);callLogRender();}catch(e){}
@@ -13716,7 +13735,7 @@ function callCsvSave(arr,fn){
   callLogRender();
   var body=new TextEncoder().encode(JSON.stringify({calls:(CALLS_STATE.calls||[]),upd:Date.now()}));
   syncMsg('Журнал звонков: выгрузка «'+fn+'»…');
-  fRetry(API+'/resources/upload?path='+encodeURIComponent(CALLS_FILE)+'&overwrite=true',{headers:authH()}).then(function(r){
+  fRetry(API+'/disk/resources/upload?path='+encodeURIComponent(CALLS_FILE)+'&overwrite=true',{headers:authH()}).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){
@@ -13794,7 +13813,7 @@ function recParseName(fn){
   return {y:y,mo:mo,d:d,h:h,mi:mi,s:sec,n:n};
 }
 function recDirPage(off,acc,done){
-  fRetry(API+'/resources?path='+encodeURIComponent(RECS_DIR)+'&limit=1000&offset='+off+'',{headers:authH()},3,30000).then(function(r){
+  fRetry(API+'/disk/resources?path='+encodeURIComponent(RECS_DIR)+'&limit=1000&offset='+off+'',{headers:authH()},3,30000).then(function(r){
     if(r.status===404){done(null,acc);return;}
     if(!r.ok){done(new Error('HTTP '+r.status),acc);return;}
     r.json().then(function(j){
@@ -13832,7 +13851,7 @@ function recCleanAuto(){
     var olds=(CALLS_STATE.callRecs||[]).filter(function(r){return r&&r.p&&r.p.y&&r.ts&&r.ts<lim;});
     if(!olds.length)return;
     olds.slice(0,40).forEach(function(r){
-      fRetry(API+'/resources?path='+encodeURIComponent(RECS_DIR+'/'+r.name),{method:'DELETE',headers:authH()},3,30000).catch(function(){});
+      fRetry(API+'/disk/resources?path='+encodeURIComponent(RECS_DIR+'/'+r.name),{method:'DELETE',headers:authH()},3,30000).catch(function(){});
     });
   }catch(e){}
 }
@@ -13881,7 +13900,7 @@ function callPlayRec(idx){
   var r=CALLS_STATE.callRecs[idx];if(!r)return;
   if(r.href){recOpenModal(r.href,r.name);return;}
   syncMsg('Запись: получение ссылки…');
-  fRetry(API+'/resources/download?path='+encodeURIComponent(RECS_DIR+'/'+r.name),{headers:authH()}).then(function(j){
+  fRetry(API+'/disk/resources/download?path='+encodeURIComponent(RECS_DIR+'/'+r.name),{headers:authH()}).then(function(j){
     if(!j.ok)throw new Error('HTTP '+j.status);
     return j.json();
   }).then(function(jj){
@@ -13974,7 +13993,7 @@ function callVcfExport(){
   downloadBlob(new TextEncoder().encode(vcf),'contacts_svetly.vcf','text/vcard');
   syncMsg('Контакты: сформировано '+keys.length+' карточек — файл скачан');
   var body2=new TextEncoder().encode(vcf);
-  fRetry(API+'/resources/upload?path='+encodeURIComponent('disk:/УК/черновики/контакты_диспетчера.vcf')+'&overwrite=true',{headers:authH()}).then(function(resp){
+  fRetry(API+'/disk/resources/upload?path='+encodeURIComponent('disk:/УК/черновики/контакты_диспетчера.vcf')+'&overwrite=true',{headers:authH()}).then(function(resp){
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     return resp.json();
   }).then(function(jj){
@@ -13993,7 +14012,7 @@ var CALLS_POPUP_TS=0,CALLS_LIVE_STARTED=0;
 function callLivePoll(){
   if(!callsPopOn())return;
   if(!S.settings.token)return;
-  fRetry(API+'/resources?path='+encodeURIComponent(CALLS_LIVE_PATH),{headers:authH()},3,30000).then(function(r){
+  fRetry(API+'/disk/resources?path='+encodeURIComponent(CALLS_LIVE_PATH),{headers:authH()},3,30000).then(function(r){
     if(r.status===404)return;
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json().then(function(j){
@@ -14002,7 +14021,7 @@ function callLivePoll(){
       if(!mt||Date.now()-mt>150000)return;
       if(mt===CALLS_POPUP_TS)return;
       CALLS_POPUP_TS=mt;
-      return fRetry(API+'/resources/download?path='+encodeURIComponent(CALLS_LIVE_PATH),{headers:authH()},3,30000).then(function(r2){
+      return fRetry(API+'/disk/resources/download?path='+encodeURIComponent(CALLS_LIVE_PATH),{headers:authH()},3,30000).then(function(r2){
         if(!r2.ok)return;
         return r2.json().then(function(j3){
           var href=j3&&j3.href;if(!href)return;
@@ -14854,7 +14873,7 @@ function netTest(){
   var res=[];
   function netFileTest(label,path){
     return new Promise(function(res2){
-      fetch(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
+      fetch(API+'/disk/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(r){
         if(!r.ok){res2(label+': HTTP '+r.status);return null;}
         return r.json();
       }).then(function(j){
@@ -15943,7 +15962,7 @@ function wSmsJournalLoad(){
   var b=document.getElementById('w-smslog-body');
   if(!b)return;
   b.textContent='Загружаю…';
-  fRetry(API+'/resources/download?path='+encodeURIComponent(W_SMSLOG_PATH),{headers:authH()}).then(function(r){
+  fRetry(API+'/disk/resources/download?path='+encodeURIComponent(W_SMSLOG_PATH),{headers:authH()}).then(function(r){
     if(r.status===404){b.textContent='Журнал пока пуст — первая запись появится после приёма СМС ботом (v1.91+).';return null;}
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
@@ -17188,7 +17207,7 @@ function hdEntSave(){
     if(!S.settings.token)return;
     S.hEntr=S.hEntr||{};
     var obj=JSON.stringify({v:1,upd:now().getTime(),m:S.hEntr});
-    fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,20000).then(function(r){
+    fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,20000).then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(j){
@@ -17206,7 +17225,7 @@ function hdEntPullMaybe(cb){
     var tnow=now().getTime();
     if(HD_ENT_PULLED&&tnow-HD_ENT_PULLED<60000){fn(0);return;}
     HD_ENT_PULLED=tnow;
-    fRetry(API+'/resources?path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,15000).then(function(r){
+    fRetry(API+'/disk/resources?path='+encodeURIComponent(HD_ENT_PATH),{headers:authH()},2,15000).then(function(r){
       if(r.status===404){fn(0);return null;}
       if(!r.ok){fn(0);return null;}
       return r.json();
@@ -17380,7 +17399,7 @@ function hdPanelHtml(q,h,apts){
 }
 function hdShowFile(cloud){
   if(!S.settings.token){toastW('Файл открыт из сборки с токеном — в текущей он недоступен.');return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent('disk:/УК/'+String(cloud||'')),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){if(j&&j.href)window.open(j.href);else throw new Error('нет ссылки');}).catch(function(e){toastW('Не удалось открыть файл: '+(e&&e.message||'ошибка'));});
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/'+String(cloud||'')),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(j){if(j&&j.href)window.open(j.href);else throw new Error('нет ссылки');}).catch(function(e){toastW('Не удалось открыть файл: '+(e&&e.message||'ошибка'));});
 }
 function hdActsMonthHtml(reqs){
   var byM={},acts=[];
@@ -17435,7 +17454,7 @@ function hdHousePanelHtml(q,h,apts){
 function canEditHD(){return !isWorkerOnly()&&!directorMode();}
 /* --- Рекурсивное создание папки на Диске (700): PUT без рекурсии, при 409 DiskPathDoesntExistsError — создаём родителя --- */
 function hdEnsureDir(p){
-  return fetch(API+'/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).then(function(r){
+  return fetch(API+'/disk/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).then(function(r){
     if(r.status===200||r.status===201)return null;
     return r.text().then(function(t){
       if(r.status!==409)throw new Error('создание папки: HTTP '+r.status+': '+String(t).slice(0,120));
@@ -17703,7 +17722,7 @@ function hdTpLoad(q,h){
       var dataUrl=fr.result;
       toastW('Отправляю техпаспорт на Диск…');
       hdEnsureDir(HD_TP_DIR).then(function(){
-        return fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(HD_TP_DIR+'/'+nm),{headers:authH()});
+        return fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(HD_TP_DIR+'/'+nm),{headers:authH()});
       }).then(function(r){
         if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+': '+String(t).slice(0,160));});
         return r.json();
@@ -17733,7 +17752,7 @@ function hdEePull(q,force){
   if(UI.hdEeBusy)return;
   /* [701] авто-обновление ЭЭ: листинг всегда; если загруженный бланк за тот же месяц и файл не менялся — не качаем (см. ниже) */
   UI.hdEeBusy=1;
-  var lstUrl=S.settings.token?API+'/resources/files?path='+encodeURIComponent(HD_EE_DIR)+'&limit=200':API+'/public/resources?public_key='+encodeURIComponent(HD_EE_PUB)+'&limit=200';
+  var lstUrl=S.settings.token?API+'/disk/resources/files?path='+encodeURIComponent(HD_EE_DIR)+'&limit=200':API+'/public/resources?public_key='+encodeURIComponent(HD_EE_PUB)+'&limit=200';
   fetchTO(lstUrl,{headers:S.settings.token?authH():{}},20000).then(function(r){return r.ok?r.json():null;}).then(function(j){
     var files=(j&&j._embedded&&j._embedded.items)||[];
     var best=null;
@@ -17748,7 +17767,7 @@ function hdEePull(q,force){
     });
     if(!best){UI.hdEeBusy=0;if(force)toastW('Бланк ЭЭ квартала '+q+' на Диске не найден.');return Promise.reject(best?best:0);}
     if(!force&&S.hdEe&&S.hdEe[q]&&S.hdEe[q].monD===best.md&&S.hdEe[q].fm&&S.hdEe[q].fm===best.fm){UI.hdEeBusy=0;return null;}
-    var dl=S.settings.token?API+'/resources/download?path='+encodeURIComponent(HD_EE_DIR+best.path):API+'/public/resources/download?public_key='+encodeURIComponent(HD_EE_PUB)+'&path='+encodeURIComponent(best.path);
+    var dl=S.settings.token?API+'/disk/resources/download?path='+encodeURIComponent(HD_EE_DIR+best.path):API+'/public/resources/download?public_key='+encodeURIComponent(HD_EE_PUB)+'&path='+encodeURIComponent(best.path);
     return fetchTO(dl,{headers:S.settings.token?authH():{}},30000).then(function(r){if(!r.ok)throw new Error('Диск: HTTP '+r.status);return r.json();}).then(function(j2){
       if(!j2||!j2.href)throw new Error('Ссылка на бланк не получена');
       return fetchTO(j2.href,{},30000).then(function(r2){if(!r2.ok)throw new Error('Диск: HTTP '+r2.status);return r2.arrayBuffer();});
@@ -18429,7 +18448,7 @@ function memCloud(){
     var out=document.getElementById('memout');
     if(out)out.textContent='Выгружаю на Диск: '+(done+failed)+' из '+total;
     var rel=phCloudPath(x.r,x.section,x.i,x.p);
-    fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
+    fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
       .then(function(r2){if(!r2.ok)throw new Error('HTTP '+r2.status);return r2.json();})
       .then(function(j){return fetch(j.href,{method:'PUT',body:d2b(x.p.data)});})
       .then(function(p2){
@@ -18457,7 +18476,7 @@ function phFetch(rel,rId,section,i){
     if(e2)e2.innerHTML='<div class="muted" style="padding:8px">📷 фото на Диске (нужен токен)</div>';
     return;
   }
-  fetch(API+'/resources/download?path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/'+rel),{headers:authH()})
     .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(j){if(!j||!j.href)throw new Error('нет ссылки');return fetch(j.href);})
     .then(function(f){if(!f.ok)throw new Error('файл: HTTP '+f.status);return f.blob();})
@@ -19083,7 +19102,7 @@ function chatRes(r){
 var _VH={};
 function vidHref(path,cb){
   if(_VH[path]){cb(_VH[path]);return;}
-  fRetry(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()})
+  fRetry(API+'/disk/resources/download?path='+encodeURIComponent(path),{headers:authH()})
     .then(function(r){return r.json();})
     .then(function(j){_VH[path]=j.href;cb(j.href);})
     .catch(function(){cb('');});
@@ -19304,7 +19323,7 @@ function docUpload(file,r,m){
   var ext=(String(file.name||'').split('.').pop()||'dat').toLowerCase().replace(/[^a-z0-9]/g,'')||'dat';
   var full=docDiskPath()+'/d'+(r.num||'')+'_'+now().getTime()+'_'+Math.floor(Math.random()*1000)+'.'+ext;
   vidEnsureDir(docDiskPath()).then(function(){
-    return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()})
+    return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()})
       .then(function(res){if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?' — неверный токен':''));return res.json();})
       .then(function(j){
         if(!j.href)throw new Error('Диск не дал ссылку для загрузки'+(j.message?': '+j.message:''));
@@ -19338,7 +19357,7 @@ function vidDiskPath(){
   var dir=base.replace(/\/[^\/]+$/,'');
   return dir+'/Видео';
 }
-function vidEnsureDir(p){return fetch(API+'/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).catch(function(){});}
+function vidEnsureDir(p){return fetch(API+'/disk/resources?path='+encodeURIComponent(p),{method:'PUT',headers:authH()}).catch(function(){});}
 function vidPutTry(href,file,ctype){
   var opts={method:'PUT',body:file};
   if(ctype)opts.headers={'Content-Type':ctype};
@@ -19390,7 +19409,7 @@ function vidUpload(file,r,m,poster){
   var ext=(String(file.name||'').split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp4';
   var full=vidDiskPath()+'/z'+(r.num||'')+'_'+now().getTime()+'_'+Math.floor(Math.random()*1000)+'.'+ext;
   vidEnsureDir(vidDiskPath()).then(function(){
-  return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()})
+  return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()})
     .then(function(res){
       if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?' — неверный токен':''));
       return res.json();
@@ -20003,7 +20022,7 @@ function qRun(job){
   var full=dir+'/'+pre+(job.reqNum||'')+'_'+now().getTime()+'_'+Math.floor(Math.random()*1000)+'.'+ext;
   qBadge();
   return vidEnsureDir(dir).then(function(){
-    return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()}).then(function(res){
+    return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(full),{headers:authH()}).then(function(res){
       if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?' — неверный токен':''));
       return res.json();
     }).then(function(j2){
@@ -20161,7 +20180,7 @@ function openBotLink(id,i){
   var u=r2.links[i];
   var path=botLinkPath(u);
   if(!path){if(u&&u.url)window.open(u.url,'_blank');return;}
-  fetch(API+'/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(x){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent(path),{headers:authH()}).then(function(x){
     if(!x.ok)throw new Error('HTTP '+x.status);
     return x.json();
   }).then(function(j){
@@ -20202,7 +20221,7 @@ function hydrateBotPhotos(root){
       var p=img.getAttribute('data-up')||'';
       if(!p||img.getAttribute('data-hy'))return;
       img.setAttribute('data-hy','1');
-      fetch(API+'/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
+      fetch(API+'/disk/resources/download?path='+encodeURIComponent(p),{headers:authH()}).then(function(r){
         if(!r.ok)throw 0;
         return r.json();
       }).then(function(j){
@@ -20827,7 +20846,7 @@ function fetchTO(url,opts,ms){
   return fetch(url,Object.assign({},opts||{},{signal:ctl.signal})).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
 }
 function botFetchFile(path){
-  var u0=S.settings.token?BOT_API+'/resources/download?path='+encodeURIComponent(path):BOT_API+'/public/resources/download?public_key='+encodeURIComponent(BOT_PUB);
+  var u0=S.settings.token?BOT_API+'/disk/resources/download?path='+encodeURIComponent(path):BOT_API+'/public/resources/download?public_key='+encodeURIComponent(BOT_PUB);
   return fetchTO(u0,{headers:S.settings.token?authH():{}},20000).then(function(r){
     if(r.status===404)return '';
     if(!r.ok)throw new Error('Диск: HTTP '+r.status);
@@ -21102,11 +21121,11 @@ function fRetry(url, opts, tries) {
 
 function logPushSync(){
   try{
-    fRetry(API+'/resources/download?path='+encodeURIComponent('disk:/УК/лог_синка.json'),{headers:authH()}).then(function(r){return r.status===404?null:(r.ok?r.json():null);}).then(function(j){return (j&&j.href)?fRetry(j.href).then(function(f){return f.ok?f.json():null;}):null;}).then(function(log){
+    fRetry(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/лог_синка.json'),{headers:authH()}).then(function(r){return r.status===404?null:(r.ok?r.json():null);}).then(function(j){return (j&&j.href)?fRetry(j.href).then(function(f){return f.ok?f.json():null;}):null;}).then(function(log){
       if(!Array.isArray(log))log=[];
       log.push({t:now().getTime(),build:APP_BUILD,dev:devKey(),who:S.settings.identity||''});
       if(log.length>50)log=log.slice(-50);
-      return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/лог_синка.json'),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){return fRetry(u.href,{method:'PUT',body:JSON.stringify(log),headers:{'Content-Type':'application/json'}});});
+      return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/лог_синка.json'),{headers:authH()}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(u){return fRetry(u.href,{method:'PUT',body:JSON.stringify(log),headers:{'Content-Type':'application/json'}});});
     }).catch(function(){});
   }catch(e){}
 }
@@ -21122,12 +21141,12 @@ function pushCloud(silent){
   if(mv&&live(S.vdpo).length<mv-2){S._pushBusy=false;S._dirty=true;syncPill('err','⚠ урезанная база');showShrinkBar('⚠ База усечена: живых ВДПО у вас '+live(S.vdpo).length+', должно быть не меньше '+mv+'. Отправка заблокирована — нажмите «Восстановить из резерва» или обновите страницу.');return;}
   if(ms2&&live(S.seals).length<ms2-2){S._pushBusy=false;S._dirty=true;syncPill('err','⚠ урезанная база');showShrinkBar('⚠ База усечена: живых Пломбировок у вас '+live(S.seals).length+', должно быть не меньше '+ms2+'. Отправка заблокирована — нажмите «Восстановить из резерва» или обновите страницу.');return;}
   if(mh2&&live(S.houses).length<mh2-2){S._pushBusy=false;S._dirty=true;syncPill('err','⚠ урезанная база');showShrinkBar('⚠ База усечена: живых домов у вас '+live(S.houses).length+', должно быть не меньше '+mh2+'. Отправка заблокирована — нажмите «Восстановить из резерва» или обновите страницу.');return;}
-  fRetry(API+'/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()})
+  fRetry(API+'/disk/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()})
     .then(function(r){return r.status===404?null:(r.ok?r.json():null);})
     .then(function(meta){
       var mt=(meta&&meta.modified)||'';
       if(mt&&S._lastMtime===mt)return null;
-      var href=(meta&&meta.file)||API+'/resources/download?path='+encodeURIComponent(S.settings.diskPath);
+      var href=(meta&&meta.file)||API+'/disk/resources/download?path='+encodeURIComponent(S.settings.diskPath);
       return fRetry(href,{headers:authH()}).then(function(f){return (f&&f.ok)?f.json():null;}).then(function(cloud){
         if(cloud&&cloud.build&&cloud.build>APP_BUILD){
           S._pushBusy=false;S._dirty=true;syncPill('err','⚠ устаревшая сборка');
@@ -21157,7 +21176,7 @@ function pushCloud(silent){
       });
     })
     .then(function(){
-      return fRetry(API+'/resources/download?path='+encodeURIComponent('disk:/УК/версия_сборки.json'),{headers:authH()}).then(function(r){
+      return fRetry(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/версия_сборки.json'),{headers:authH()}).then(function(r){
         if(r.status===404)return null;
         if(!r.ok)throw new Error('HTTP '+r.status);
         return r.json();
@@ -21177,12 +21196,12 @@ function pushCloud(silent){
       }
     })
 .then(function(){
-      return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(S.settings.diskPath),{headers:authH()})
+      return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(S.settings.diskPath),{headers:authH()})
         .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':''));return r.json();})
         .then(function(j){return fRetry(j.href,{method:'PUT',body:cloudSerialize()}).then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);});});
     })
     .then(function(){S._pushBusy=false;S._dirty=false;syncMsg('База отправлена на Диск');syncPill('ok','✓ база на Диске '+syncNowTime());bakBase();logPushSync();
-      return fRetry(API+'/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()}).then(function(r){return r.ok?r.json():null;});})
+      return fRetry(API+'/disk/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()}).then(function(r){return r.ok?r.json():null;});})
     .then(function(meta){if(meta&&meta.modified){S._lastMtime=meta.modified;save();}})
     .catch(function(e){
       if(e&&e.stop)return;
@@ -21196,8 +21215,8 @@ function bakBase(){
   var d=new Date();
   var k=d.getFullYear()+'-'+xpad(d.getMonth()+1)+'-'+xpad(d.getDate());
   if(S._bakDate===k)return;
-  fRetry(API+'/resources?path='+encodeURIComponent('disk:/УК/резерв'),{method:'PUT',headers:authH()}).catch(function(){});
-  fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/резерв/заявки_база_'+k+'.json'),{headers:authH()})
+  fRetry(API+'/disk/resources?path='+encodeURIComponent('disk:/УК/резерв'),{method:'PUT',headers:authH()}).catch(function(){});
+  fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/резерв/заявки_база_'+k+'.json'),{headers:authH()})
     .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(j){return fRetry(j.href,{method:'PUT',body:cloudSerialize()}).then(function(p){if(!p.ok)throw new Error('резерв: HTTP '+p.status);});})
     .then(function(){S._bakDate=k;console.log('резерв базы создан: '+k);})
@@ -21210,7 +21229,7 @@ function devKey(){
 }
 function pullDev(silent){
   if(!S.settings.token)return Promise.resolve();
-  return fRetry(API+'/resources/download?path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
+  return fRetry(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
     if(r.status===404)return null;
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
@@ -21279,14 +21298,14 @@ function devicesCardHtml(){
 function pushDev(){
   if(!S.settings.token)return;
   var k=devKey(),t=now().getTime();
-  fRetry(API+'/resources/download?path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
+  fRetry(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
     if(r.status===404)return {};
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
   }).then(function(j){return (j&&j.href)?fRetry(j.href).then(function(f){return f.ok?f.json():{};}):{};}).catch(function(){return {};}).then(function(j){
     j=(j&&j.href)?{}:(j||{});
     j[k]={identity:S.settings.identity||'',workerMode:!!S.settings.workerMode,build:APP_BUILD,label:(S.settings.devLabel||''),updatedAt:t};
-    return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
+    return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/устройства.json'),{headers:authH()}).then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.json();
     }).then(function(u){return fRetry(u.href,{method:'PUT',body:JSON.stringify(j)});});
@@ -21343,16 +21362,16 @@ function bakCloudNow(cloudStr){
     S._bakTs=t;
     var d=new Date();
     var nm='авто/заявки_база_'+xpad(d.getDate())+'.'+xpad(d.getMonth()+1)+'_'+xpad(d.getHours())+'-'+xpad(d.getMinutes())+'.json';
-    fRetry(API+'/resources?path='+encodeURIComponent('disk:/УК/резерв/авто'),{method:'PUT',headers:authH()}).catch(function(){})
+    fRetry(API+'/disk/resources?path='+encodeURIComponent('disk:/УК/резерв/авто'),{method:'PUT',headers:authH()}).catch(function(){})
       .then(function(){
-        return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/резерв/'+nm),{headers:authH()})
+        return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent('disk:/УК/резерв/'+nm),{headers:authH()})
           .then(function(r){return r.ok?r.json():null;})
           .then(function(u){if(!u)return null;return fRetry(u.href,{method:'PUT',body:cloudStr}).then(function(){return rotBak();});});
       }).catch(function(){});
   }catch(e){}
 }
 function rotBak(){
-  return fRetry(API+'/resources?path='+encodeURIComponent('disk:/УК/резерв/авто')+'&limit=100',{headers:authH()}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+  return fRetry(API+'/disk/resources?path='+encodeURIComponent('disk:/УК/резерв/авто')+'&limit=100',{headers:authH()}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     var items=(j&&j._embedded&&j._embedded.items)||[];
     items.sort(function(a,b){return String(a.modified||'').localeCompare(String(b.modified||''));});
     if(items.length>12){
@@ -21360,7 +21379,7 @@ function rotBak(){
       function delOne(){
         if(p>=olds.length)return null;
         var it=olds[p++];
-        return fRetry(API+'/resources?path='+encodeURIComponent(it.path),{method:'DELETE',headers:authH()}).catch(function(){}).then(delOne);
+        return fRetry(API+'/disk/resources?path='+encodeURIComponent(it.path),{method:'DELETE',headers:authH()}).catch(function(){}).then(delOne);
       }
       return delOne();
     }
@@ -21371,7 +21390,7 @@ function restoreFromReserve(){
   if(!S.settings.token){alert('Нужен токен Диска');return;}
   if(!confirm('Восстановить данные из последнего дневного резерва (disk:/УК/резерв/заявки_база_*.json)?\nДанные из резерва заменят текущие.'))return;
   syncPill('busy','⏳ восстановление…');
-  fRetry(API+'/resources?path='+encodeURIComponent('disk:/УК/резерв')+'&limit=100',{headers:authH()})
+  fRetry(API+'/disk/resources?path='+encodeURIComponent('disk:/УК/резерв')+'&limit=100',{headers:authH()})
     .then(function(r){return r.ok?r.json():null;})
     .then(function(j){
       var items=(j&&j._embedded&&j._embedded.items)||[];
@@ -21572,7 +21591,7 @@ function showForceBar(msg){
 function pullCloud(silent,allowAutoPush){
   idxMark();
   if(!S.settings.token)return Promise.reject(new Error('нужен токен'));
-  return fRetry(API+'/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()}).then(function(r){
+  return fRetry(API+'/disk/resources?path='+encodeURIComponent(S.settings.diskPath),{headers:authH()}).then(function(r){
     if(r.status===404){
       if(S.settings.autoSync&&allowAutoPush!==false){pushCloud(true);return null;}
       if(!silent)syncMsg('Файла базы на Диске ещё нет — нажмите «Отправить базу на Диск»');
@@ -21634,14 +21653,14 @@ function diskErrLog(rec){
   if(!S.settings.token)return;
   var p='disk:/УК/лог_загрузок.json';
   try{
-    fRetry(API+'/resources?path='+encodeURIComponent(p),{headers:authH()})
+    fRetry(API+'/disk/resources?path='+encodeURIComponent(p),{headers:authH()})
       .then(function(r){return r.status===404?null:(r.ok?r.json():null);})
       .then(function(j){return (j&&j.file)?fRetry(j.file).then(function(f){return f.ok?f.json():null;}):null;})
       .then(function(list){
         list=Array.isArray(list)?list:[];
         list.push(rec);
         while(list.length>30)list.shift();
-        return fRetry(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(p),{headers:authH()})
+        return fRetry(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(p),{headers:authH()})
           .then(function(u){if(!u.ok)return null;return u.json();})
           .then(function(u){return fRetry(u.href,{method:'PUT',body:JSON.stringify(list),headers:{'Content-Type':'application/json'}});});
       }).catch(function(){});
@@ -21816,7 +21835,7 @@ setInterval(function(){
   pushCloud(true);
 },60000);
 function upOneDisk(body,path,cb){
-  fetch(API+'/resources/upload?overwrite=true&path='+encodeURIComponent(path),{headers:authH()})
+  fetch(API+'/disk/resources/upload?overwrite=true&path='+encodeURIComponent(path),{headers:authH()})
     .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status+(r.status===401?' — неверный токен':''));return r.json();})
     .then(function(j){if(!j.href)throw new Error('Диск не дал ссылку');return fetch(j.href,{method:'PUT',body:body});})
     .then(function(p){if(!p.ok)throw new Error('загрузка: HTTP '+p.status);cb(null);})
@@ -21912,11 +21931,11 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=741 /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=742 /*[742] КРИТИЧНО: Яндекс закрыл маршрут /v1/resources (404 на все пути) — все обращения переведены на официальный /v1/disk/resources (90 вызовов); доска: белый фон; перетаскивание стикера за всё тело (textarea не блокирует драг, правка — по клику); сохранение — ретрай и внятная диагностика ошибок 401/403/404*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
-  fetch(API+'/resources/download?path='+encodeURIComponent('disk:/УК/версия_сборки.json'),{headers:authH()}).then(function(r){
+  fetch(API+'/disk/resources/download?path='+encodeURIComponent('disk:/УК/версия_сборки.json'),{headers:authH()}).then(function(r){
     if(r.status===404)return null;
     if(!r.ok)throw new Error('HTTP '+r.status);
     return r.json();
