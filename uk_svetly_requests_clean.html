@@ -22610,7 +22610,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=749 /*[749] (1) ПРИЧИНА ЛАГОВ: при каждом сдвиге карты пересобирался весь DOM слоя (с base64-превью) — теперь при движении карты только лёгкий пересчёт позиций (mkRelayout): объекты, карточки, пунктир и стрелки двигаются вместе с картой без подвисания; полный рендер — только при изменениях; (2) кнопка ↩ и ✎ не запускают перетаскивание (pointerdown их пропускает); (3) у стикера/текста/списка кнопка ✎ — редактирование в один клик (клик по объекту со стрелками разворачивает дома; редактор — по ✎ или двойному клику); (4) медиа-плитка на карте крупнее (60×46), клик — предпросмотр: фото на весь экран с печатью, PDF и видео в модалке с кнопкой Печать; (5) при клике на дом показываются и ЗАКРЫТЫЕ заявки: открытые сверху (жёлтый бок), закрытые снизу (зелёный бок, затенённые)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=750 /*[750] ПОЧИНЕН РЕЖИМ КАРТЫ ПОСЛЕ ПЕРЕЗАПУСКА ВКЛАДКИ: карта пересоздаётся при каждом заходе на «Карту», а события (клик по карте — стикер/текст/список/медиа; движение карты — пересчёт позиций) вешались только на самую первую карту — после перехода на другую вкладку и обратно стикеры не создавались и «не сохранялись», пунктир и карточки не следовали за картой. Теперь события вешаются на каждую новую карту. Плюс: при движении карты и перетаскивании позиции пересчитываются лёгким способом без пересборки HTML с фото — пунктир, карточки (включая автокаскад), стикеры двигаются плавно и остаются у домов; стикеры/тексты/списки/стрелки теперь всегда видимы (раньше скрывались вместе со свёрнутым домом заявки)*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22779,6 +22779,8 @@ function mkInit(){
   try{
     if(!UI.ymap||!window.ymaps)return;
     mkOv();
+    /* карта пересоздаётся при каждом заходе на вкладку — события вешаем заново */
+    UI.__mkEv=false;
     if(!UI.__mkEv){
       UI.__mkEv=true;
       mkHopenLoad();
@@ -23051,14 +23053,6 @@ function mkLinkedHouse(o){
 }
 function mkVisible(o){
   if(o.del)return false;
-  if(o.t==='arr'){
-    var hf=String(o.from||'').indexOf('house:')===0?o.from.slice(6):null;
-    var ht=String(o.to||'').indexOf('house:')===0?o.to.slice(6):null;
-    if((hf&&!MK_HOPEN[hf])||(ht&&!MK_HOPEN[ht]))return false;
-    return true;
-  }
-  var hid=mkLinkedHouse(o);
-  if(hid&&!MK_HOPEN[hid])return false;
   return true;
 }
 function mkPtOf(k){
@@ -23106,6 +23100,18 @@ function mkPenSvg(o){
   return '<polyline class="mk-ar" points="'+pts.join(' ')+'" fill="none" stroke="'+(o.c||'#e0533d')+'" stroke-width="'+(o.w||3)+'" stroke-linecap="round" stroke-linejoin="round" data-mkid="'+o.id+'"/>';
 }
 /* главный рендер */
+/* каскадная позиция автокарточек */
+function mkCascade(h,i){return [h.lat+i*28/111000,h.lng+(i%2?10:-6)*0.000001];}
+/* заявки дома: открытые сверху, затем закрытые, свежие раньше */
+function mkHouseReqs(h){
+  var reqs=S.requests.filter(function(r){return r.houseId===h.id&&!r.deleted&&!finReqHidden(r);});
+  reqs.sort(function(a,b){
+    var ao=isOpen(a)?0:1,bo=isOpen(b)?0:1;
+    if(ao!==bo)return ao-bo;
+    return (b.createdAt||0)-(a.createdAt||0);
+  });
+  return reqs;
+}
 /* лёгкий пересчёт позиций при движении карты (без пересборки DOM) */
 function mkRelayout(){
   try{
@@ -23120,16 +23126,20 @@ function mkRelayout(){
       if(!p)return;
       el.style.left=Math.round(p[0])+'px';el.style.top=Math.round(p[1])+'px';
     });
-    box.querySelectorAll('[data-mkr]').forEach(function(el){
-      var r=mkReqById(el.getAttribute('data-mkr'));
-      if(!r)return;
-      var h=houseById(r.houseId);
-      if(!h||!h.lat||!h.lng)return;
-      var cp=mkCardPos(r,h);
-      if(!cp)return;
-      var p=mkToPage(cp[0],cp[1]);
-      if(!p)return;
-      el.style.left=Math.round(p[0])+'px';el.style.top=Math.round(p[1])+'px';
+    var els={};
+    box.querySelectorAll('[data-mkr]').forEach(function(el){els[el.getAttribute('data-mkr')]=el;});
+    live(S.houses).forEach(function(h){
+      if(!h.lat||!h.lng)return;
+      mkHouseReqs(h).slice(0,12).forEach(function(r,i){
+        var el=els[r.id];
+        if(!el)return;
+        if(!MK_HOPEN[h.id]&&!mkReqPosFind(r.id))return;
+        var lp=mkCardPos(r,h)||mkCascade(h,i);
+        if(!lp)return;
+        var p=mkToPage(lp[0],lp[1]);
+        if(!p)return;
+        el.style.left=Math.round(p[0])+'px';el.style.top=Math.round(p[1])+'px';
+      });
     });
     if(svg)svg.innerHTML=mkSvgHtml();
   }catch(e){}
@@ -23165,12 +23175,7 @@ function mkRedraw(){
     /* автокарточки заявок у развёрнутых домов; с ручной позицией — всегда */
     live(S.houses).forEach(function(h){
       if(!h.lat||!h.lng)return;
-      var reqs=S.requests.filter(function(r){return r.houseId===h.id&&!r.deleted&&!finReqHidden(r);});
-      reqs.sort(function(a,b){
-        var ao=isOpen(a)?0:1,bo=isOpen(b)?0:1;
-        if(ao!==bo)return ao-bo;
-        return (b.createdAt||0)-(a.createdAt||0);
-      });
+      var reqs=mkHouseReqs(h);
       reqs.slice(0,12).forEach(function(r,i){
         var mp=mkReqPosFind(r.id);
         if(MK_HOPEN[h.id]||mp)hh+=mkCardHtml(r,i,h);
@@ -23411,17 +23416,21 @@ document.addEventListener('pointermove',function(e){
     var c=mkFromPage(e.clientX-rr.left-MK_CDRAG.offX,e.clientY-rr.top-MK_CDRAG.offY);
     if(!c)return;
     MK_CDRAG.lat=c[0];MK_CDRAG.lng=c[1];MK_CDRAG.moved=true;
-    mkRedraw();
+    /* лёгкое обновление: только тянущаяся карточка + пунктир/стрелки */
+    var p=mkToPage(c[0],c[1]);
+    if(p&&MK_CDRAG.el){MK_CDRAG.el.style.left=Math.round(p[0])+'px';MK_CDRAG.el.style.top=Math.round(p[1])+'px';}
+    var svg=document.getElementById('mk-svg');if(svg)svg.innerHTML=mkSvgHtml();
     return;
   }
   if(!MK_DRAG)return;
   var o=mkFindObj(MK_DRAG.id);if(!o)return;
   var x=MK_DRAG.p0[0]+(e.clientX-MK_DRAG.px),y=MK_DRAG.p0[1]+(e.clientY-MK_DRAG.py);
-  var c=mkFromPage(x,y);
-  if(!c)return;
-  o.lat=c[0];o.lng=c[1];
+  var c2=mkFromPage(x,y);
+  if(!c2)return;
+  o.lat=c2[0];o.lng=c2[1];
   MK_DRAG.moved=true;
-  mkRedraw();
+  var p2=mkToPage(o.lat,o.lng);
+  if(p2&&MK_DRAG.el){MK_DRAG.el.style.left=Math.round(p2[0])+'px';MK_DRAG.el.style.top=Math.round(p2[1])+'px';}
 });
 document.addEventListener('pointerup',function(e){
   if(MK_CDRAG){
@@ -23456,7 +23465,7 @@ function mkPenMove(e){
   var last=pts[pts.length-1];
   if(Math.abs(c[0]-last[0])>1.5e-6||Math.abs(c[1]-last[1])>1.5e-6){
     pts.push([c[0],c[1]]);
-    try{mkRedraw();}catch(x){}
+    try{var svg=document.getElementById('mk-svg');if(svg)svg.innerHTML=mkSvgHtml();}catch(x){}
   }
 }
 function mkPenUp(){
