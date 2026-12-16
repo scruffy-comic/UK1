@@ -1099,6 +1099,8 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .mk-ck-t{word-break:break-word}
 .mk-card{position:absolute;pointer-events:auto;cursor:grab;width:196px;background:#fff;border:1px solid #c8d2dc;border-left:3px solid #3b7a57;border-radius:8px;padding:6px 8px;box-shadow:0 2px 10px rgba(20,30,40,.22);font-size:11.5px;color:#1e2a35;z-index:5;touch-action:none;user-select:none}
 .mk-card:active{cursor:grabbing}
+/* [760] открытая модалка поверх слоя карты */
+body.mk-modal-open #mk-ov{display:none!important}
 .mk-card-h{font-size:11.5px;margin-bottom:2px}
 .mk-card-t{font-size:12px;color:#33414e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mk-card-f{font-size:10.5px;color:#7a8593;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -22700,7 +22702,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=759 /*[759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=760 /*[760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22886,6 +22888,8 @@ function mkInit(){
       mkHopenLoad();
       mkFlush();
     }
+    /* [760] открытая модалка перекрывает слой карты (z-index mk-ov выше modal-bg): скрываем слой, пока есть .modal-bg */
+    if(!UI.__mkModObs){UI.__mkModObs=true;try{var _upM=function(){var _has=!!document.querySelector('.modal-bg');document.body.classList.toggle('mk-modal-open',_has);};new MutationObserver(_upM).observe(document.body,{childList:true,subtree:true});_upM();}catch(eMO){}}
     /* [756] клик по карте (вне объектов слоя) всегда снимает фокус: placemark/дом, zoom-кнопки и div-слой карты — куда угодно */
     if(!UI.__mkMapCl){
       UI.__mkMapCl=true;
@@ -23114,7 +23118,7 @@ function mkObjHtml(o){
     (o.items||[]).forEach(function(it,i){
       its+='<div class="mk-ck-r"><span class="mk-ck'+(it.d?' on':'')+'" data-mkc="'+o.id+'|'+i+'">'+(it.d?'✓':'')+'</span><span class="mk-ck-t">'+esc(it.t||'')+'</span></div>';
     });
-    return '<div class="mk-o mk-chk'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span><b style="font-size:12px">'+esc(o.txt||'Список')+'</b>'+(its||'<div class="mk-empty">нажмите, чтобы заполнить</div>')+'</div>';
+    return '<div class="mk-o mk-chk'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать (заголовок и пункты)">✎</span><b data-mkh="'+o.id+'" style="font-size:12px;cursor:pointer">'+esc(o.txt||'Список')+'</b>'+(its||'<div class="mk-empty">нажмите, чтобы заполнить</div>')+'</div>';
   }
   if(o.t==='med'){
     var kind=o.kind||mkMedKind(o);
@@ -23487,7 +23491,7 @@ function mkEditPop(o){
     its+='<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span class="mk-ck'+(it.d?' on':'')+'" data-mki="'+i+'">'+(it.d?'✓':'')+'</span><span contenteditable="true" data-mkt="'+i+'" style="flex:1;border-bottom:1px dashed #b9c4cf;outline:none">'+esc(it.t||'')+'</span><span class="mk-x" data-mkd="'+i+'">✕</span></div>';
   });
   var h='<div id="mk-pop" class="mk-pop"><div class="mk-pop-i">'
-    +'<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><b>'+(o.t==='chk'?'Список':(o.t==='st'?'Стикер':'Текст'))+'</b><span style="display:flex;gap:4px">'+pal+'</span></div>'
+    +'<div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><b>'+(o.t==='chk'?'Список':(o.t==='st'?'Стикер':'Текст'))+'</b>'+(o.t==='chk'?'<span style="font-size:11px;color:#7a8593">заголовок — в поле текста ниже</span>':'')+'<span style="display:flex;gap:4px">'+pal+'</span></div>'
     +(o.items!==undefined?'<div style="margin:8px 0">'+its+'<button class="btn s" data-mka="additem">＋ пункт</button></div>':'')
     +'<textarea id="mk-txt" style="width:100%;min-height:64px;margin:8px 0">'+esc(o.txt||'')+'</textarea>'
     +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn s p" data-mka="save">Сохранить</button><button class="btn s" data-mka="arrow">↳ Стрелка от этого</button><button class="btn s d" data-mka="del">🗑 Удалить</button></div>'
@@ -23571,6 +23575,8 @@ document.addEventListener('click',function(e){
   if(ac){try{actShow(ac.getAttribute('data-mkact'));}catch(e2){}return;}
   var vd=t.closest?t.closest('[data-mkvid]'):null;
   if(vd){var vp2=String(vd.getAttribute('data-mkvid')||'').split('|');try{vidOpen(vp2[0],parseInt(vp2[1],10));}catch(e3){}return;}
+  var mh=t.closest?t.closest('[data-mkh]'):null;
+  if(mh){var mo=mkFindObj(mh.getAttribute('data-mkh'));if(mo){mkEditPop(mo);return;}}
   var card=t.closest?t.closest('[data-mkr]'):null;
   if(card){
     if(MK_TOOL==='arr'){mkArrowTap('req:'+card.getAttribute('data-mkr'));return;}
