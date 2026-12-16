@@ -22700,7 +22700,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=758 /*[758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=759 /*[759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -22786,7 +22786,7 @@ function mkNow(){return Date.now();}
 function mkToast(m){try{toast(m);}catch(e){}}
 function mkFindObj(id){for(var i=0;i<MK.objects.length;i++){var o=MK.objects[i];if(o.id===id&&!o.del)return o;}return null;}
 function mkTouchObj(o){o.mu=mkNow();mkTouch();}
-function mkTouch(){MK_ACT=mkNow();if(!S.settings.token)return;if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},800);}
+function mkTouch(){MK_ACT=mkNow();try{localStorage.setItem('uk_mk_objs',JSON.stringify(MK.objects||[]));}catch(eMKLS){}if(!S.settings.token)return;if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},800);}
 /* немедленное сохранение при уходе со страницы/вкладки, чтобы ничего не терялось */
 function mkFlush(){try{if(MK_ACT)mkPush(true);}catch(e){}}
 if(!UI.__mkFlH){
@@ -22819,8 +22819,7 @@ function mkPush(force){
   if(MK_PUSHING){if(MK_PUSH_T)clearTimeout(MK_PUSH_T);MK_PUSH_T=setTimeout(function(){mkPush(true);},1500);return;}
   MK_PUSHING=true;
   fRetry(API+'/resources/download?path='+encodeURIComponent(MK_PATH),{headers:authH(),keepalive:true},2,20000)
-    .then(function(r){return r.ok?r.json():null;})
-    .catch(function(){return null;})
+    .then(function(r){if(r.status===404)return {objects:[]};if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
     .then(function(j){
       mkMergeRemote(j);
       var obj={v:1,upd:mkNow(),objects:MK.objects};
@@ -22916,6 +22915,7 @@ function mkInit(){
       ov.addEventListener('mousemove',function(e){mkPenMove(e);});
       ov.addEventListener('mouseup',function(e){mkPenUp(e);});
     }
+    try{var _mkl=JSON.parse(localStorage.getItem('uk_mk_objs')||'null');if(_mkl&&_mkl.length){for(var _i=0;_i<_mkl.length;_i++)mkMergeRemote({objects:[_mkl[_i]]});}if(MK.objects.length)mkBuild();}catch(eMLS){}
     mkPull(function(){mkBuild();});
     if(!MK.objects.length)mkBuild();
   }catch(e){}
