@@ -6041,11 +6041,19 @@ async function transSync(thenPush){
   if(transBusy){if(thenPush)transPending=true;return;}
   transBusy=true;
   try{
-    var arr=null;
+    var arr=null; var pendingMt='';
+    if(!thenPush){ /*[770] фоновый mtime-чек передач: без скачивания при без изменений*/
+      var rm=await fRetry(API+'/resources?path='+encodeURIComponent(TRANS_DISK)+'&fields=modified',{headers:authH()}).catch(function(){return null;});
+      if(rm&&rm.ok){
+        var jm=null;try{jm=await rm.json();}catch(e7){}
+        pendingMt=(jm&&jm.modified)||'';
+        if(pendingMt&&S._lastTransMt===pendingMt){transBusy=false;return;}
+      }
+    }
     var r=await fRetry(API+'/resources/download?path='+encodeURIComponent(TRANS_DISK),{headers:authH()});
     if(r.status!==404&&r.ok){
       var j=await r.json();
-      if(j&&j.href){var f=await fRetry(j.href);if(f.ok)arr=JSON.parse(await f.text());}
+      if(j&&j.href){var f=await fRetry(j.href);if(f.ok){arr=JSON.parse(await f.text());if(pendingMt)S._lastTransMt=pendingMt;}}
     }
     var changed=false;
     if(Array.isArray(arr)){
@@ -22423,9 +22431,8 @@ function pullCloud(silent,allowAutoPush){
   }).then(function(meta){
     if(!meta)return;
     var mt=meta.modified||'';
-    if(!silent&&mt&&S._lastMtime===mt){
-      if(!silent)syncMsg('База уже актуальна — без загрузки');
-      syncPill('ok','✓ актуально '+syncNowTime());
+    if(mt&&S._lastMtime===mt){ /*[770] mtime-чек и при автосинке: без перераздачи базы каждые 20 с*/
+      if(!silent){syncMsg('База уже актуальна — без загрузки');syncPill('ok','✓ актуально '+syncNowTime());}
       return null;
     }
     if(!meta.file)throw new Error('Диск не дал ссылку на файл');
@@ -22435,8 +22442,9 @@ function pullCloud(silent,allowAutoPush){
       return f.json();
     }).then(function(d){
       if(!d)return;
-      applyMerge(d);
-      S._lastMtime=mt;save();
+      var ch770=applyMerge(d)===true; /*[770] save только при изменениях*/
+      S._lastMtime=mt;
+      if(ch770)save();
       var cc=convertOldSubs();
       if(cc>0){save();syncPill('ok','перенесено подзадач: '+cc);if(!silent)syncMsg('Старые подзадачи перенесены в заявки: '+cc);}
       syncPill('ok','✓ Диск '+syncNowTime());
@@ -22491,19 +22499,33 @@ function pullPublic(silent){
   return fRetry(API+'/public/resources/download?public_key='+encodeURIComponent(S.settings.publicLink)).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status+' — проверьте ссылку');
     return r.json();
-  }).then(function(j){
-    return fRetry(j.href).then(function(f){
-      if(!f.ok)throw new Error('файл: HTTP '+f.status);
-      return f.json();
-    }).then(function(d){
-      applyMerge(d);
-      syncPill('ok','✓ Диск '+syncNowTime());
-      if(!silent)syncMsg('Загружено по публичной ссылке');
-    }).catch(function(e){
-      syncPill('err','⚠ синк: '+String(e.message||e).slice(0,60));
-      if(!silent)syncMsg('Не удалось загрузить: '+e.message);
-      throw e;
-    });
+  }).then(function(j){ /*[770] HEAD по mtime: без перераздачи базы каждые 20 с*/
+    if(!j||!j.href)return null;
+    function go770(){
+      return fRetry(j.href).then(function(f){
+        if(!f.ok)throw new Error('файл: HTTP '+f.status);
+        return f.json();
+      }).then(function(d){
+        if(!d)return null;
+        var ch770=applyMerge(d)===true;
+        if(ch770)save();
+        syncPill('ok','✓ Диск '+syncNowTime());
+        if(!silent)syncMsg('Загружено по публичной ссылке');
+      }).catch(function(e){
+        syncPill('err','⚠ синк: '+String(e.message||e).slice(0,60));
+        if(!silent)syncMsg('Не удалось загрузить: '+e.message);
+        throw e;
+      });
+    }
+    return fRetry(j.href,{method:'HEAD'}).then(function(h){
+      var lm=h&&h.headers?h.headers.get('last-modified'):null;
+      if(lm&&S._lastPubMt===lm){
+        if(!silent)syncMsg('База уже актуальна — без загрузки');
+        syncPill('ok','✓ актуально '+syncNowTime());
+        return null;
+      }
+      return go770().then(function(){if(lm)S._lastPubMt=lm;});
+    }).catch(function(){return go770();}); /*HEAD не поддержан — качаем как раньше*/
   });
 }
 function keepActsMerge(l,o){
@@ -22645,6 +22667,7 @@ function applyMerge(d){
     norm();save();
     if(UI.tab!=='new'&&!UI.qw&&!UI.openId)render();
   }
+  return changed; /*[770] pullCloud/save по результату слияния*/
 }
 setInterval(function(){
   if(!S.settings.autoSync)return;
