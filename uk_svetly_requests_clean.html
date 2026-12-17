@@ -1159,7 +1159,13 @@ body.mk-modal-open #mk-ov{display:none!important}
 .mk-mth img{width:100%;height:100%;object-fit:cover;display:block}
 .mk-mth .mk-mv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.6)}
 .mk-cre{position:absolute;top:1px;right:3px;font-size:11px;color:#3b7a57;background:#eef2f6;border:1px solid #c8d2dc;border-radius:6px;padding:0 4px;cursor:pointer;z-index:3}
-.mk-cre:hover{background:#dff2e6}
+.mk-cre:hover{background:#dff2e6}/*[787] мини-кнопки на объекте вместо попапа */
+.mk-kb{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 3px;margin-right:2px;font-size:11px;line-height:15px;color:#4a5a70;background:rgba(255,255,255,.92);border:1px solid #c8d2dc;border-radius:5px;cursor:pointer;opacity:.55;user-select:none}
+.mk-kb:hover{opacity:1;background:#e8f0fa}
+.mk-kbrow{display:flex;flex-wrap:wrap;gap:2px;align-items:center;margin-top:4px}
+.mk-txt-t{word-break:break-word}
+[data-mkid] [contenteditable="true"]{outline:1.5px dashed #4a6fa5;min-height:1em;border-radius:3px}
+
 /*[752] фокус-пунктиры от активного объекта к найденным заявкам */
 .mk-far{pointer-events:none}
 .mk-o[data-mkid].mk-focus{box-shadow:0 0 0 2px #2f9e63,0 2px 10px rgba(20,30,40,.25)}
@@ -22984,7 +22990,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=786 /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=787 /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -23198,6 +23204,8 @@ function mkInit(){
       },true);
     }
       UI.ymap.events.add('boundschange',function(){try{mkRelayout();if(window.requestAnimationFrame)requestAnimationFrame(mkRelayout);}catch(e){}});
+      UI.ymap.events.add('actiontick',function(){try{mkRelayout();}catch(e){}}); /*[787] пан карты: объекты прибиты к своим точкам в каждом тике*/
+      UI.ymap.events.add('actionend',function(){try{mkRelayout();if(window.requestAnimationFrame)requestAnimationFrame(mkRelayout);}catch(e){}});
       UI.ymap.events.add('click',function(e){
         if(UI.placeId)return;
         /* [775] режим привязки заявления: клик по карте */
@@ -23695,7 +23703,7 @@ function mkAddObj(t,c){
   MK_TOOL='';MK_ARRFROM='';
   var ov=mkOv();if(ov)ov.style.pointerEvents='none';
   mkRedraw();mkPush(true);
-  if(o.t==='st'||o.t==='txt'||o.t==='chk')mkEditPop(o);
+  if(o.t==='st'||o.t==='txt')mkInlineEdit(o,'body');else if(o.t==='chk')mkInlineEdit(o,'title'); /*[787]*/
 }
 function mkZoomNow(){try{return UI.ymap?UI.ymap.getZoom():null;}catch(e){return null;}}
 function mkObjScale(o){
@@ -23710,6 +23718,54 @@ function mkRsHtml(o,_gs){
   var s=(_gs&&_gs!==1)?Math.max(0.4,Math.min(2.5,1/_gs)):1; /*[785] компенсируем итоговый масштаб*/
   return '<span class="mk-rs" data-mkrs="'+o.id+'" title="Потяните угол — размер"'+(s!==1?' style="transform:scale('+s.toFixed(2)+');transform-origin:right bottom;"':'')+'></span>';
 }
+/*[787] мини-кнопки объекта: цвет, шрифт, стрелка, +пункт, фокус, удалить — вместо попапа*/
+function mkKbHtml(o){
+  var s='<span class="mk-kb" data-mkk="c" title="Цвет">🎨</span>'
+    +'<span class="mk-kb" data-mkk="f-" title="Меньше шрифт">A−</span>'
+    +'<span class="mk-kb" data-mkk="f+" title="Больше шрифт">A+</span>'
+    +'<span class="mk-kb" data-mkk="arr" title="Стрелка от объекта">↗</span>'
+    +(o.t==='chk'?'<span class="mk-kb" data-mkk="add" title="Добавить пункт">＋</span>':'')
+    +'<span class="mk-kb" data-mkk="foc" title="Стрелки к домам и заявкам (фокус)">⤴</span>'
+    +'<span class="mk-kb" data-mkk="del" title="Удалить объект">✕</span>';
+  return '<div class="mk-kbrow">'+s+'</div>';
+}
+/*[787] inline-редактирование стикера/текста/списка прямо на карте, без попапа*/
+function mkInlineEdit(o,kind,i){
+  if(!o)return;
+  var root=document.querySelector('[data-mkid="'+o.id+'"]');
+  if(!root)return;
+  var el=null;
+  if(kind==='item'){var rr=root.querySelectorAll('.mk-ck-t');if(i>=0&&i<rr.length)el=rr[i];}
+  else if(kind==='title'){el=root.querySelector('[data-mkh]');}
+  else{el=root.querySelector('.mk-st-t,.mk-txt-t');}
+  if(!el)return;
+  try{el.setAttribute('contenteditable','true');el.style.outline='1.5px dashed #4a6fa5';el.style.minHeight='1em';}catch(x){}
+  try{el.focus();}catch(x){}
+  try{var r=document.createRange();r.selectNodeContents(el);var s2=window.getSelection();s2.removeAllRanges();s2.addRange(r);}catch(x){}
+  var onIn=function(){
+    try{
+      var v=el.innerText.replace(/\u00a0/g,' ').trim();
+      if(kind==='item'){if(o.items[i])o.items[i].t=v;}
+      else o.txt=v;
+      mkTouchObj(o);
+    }catch(e1){}
+  };
+  var onOut=function(){
+    try{el.removeEventListener('input',onIn);}catch(x){}
+    try{el.removeEventListener('blur',onOut);}catch(x){}
+    try{el.removeEventListener('keydown',onKey);}catch(x){}
+    onIn();
+    try{el.removeAttribute('contenteditable');el.style.outline='';}catch(x){}
+    mkTouchObj(o);mkRedraw();mkPush(true);
+  };
+  var onKey=function(e2){
+    if(e2.key==='Enter'&&!e2.shiftKey){e2.preventDefault();try{el.blur();}catch(x){}}
+    else if(e2.key==='Escape'){e2.preventDefault();try{el.blur();}catch(x){}}
+  };
+  el.addEventListener('input',onIn);
+  el.addEventListener('blur',onOut);
+  el.addEventListener('keydown',onKey);
+}
 function mkObjHtml(o){
   var p=mkToPage(o.lat,o.lng);if(!p)return '';
   var w=o.w||220;
@@ -23720,14 +23776,14 @@ function mkObjHtml(o){
   var _gs=_ms*(o.s||1); /*[785] итоговый: гео-масштаб × масштаб ручкой*/
   if(_gs!==1)st=st+'transform:scale('+_gs.toFixed(3)+');transform-origin:left top;'; /*[780][785] стикеры/списки/текст*/
   var sel=(MK_SEL===o.id?' sel':'')+(MK_FOCUS===o.id?' mk-focus':'');
-  if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+mkRsHtml(o,_gs)+'</div>'; /*[782][785] ручка размера*/
-  if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+esc(o.txt||'текст')+mkRsHtml(o,_gs)+'</div>'; /*[782][785] ручка размера*/
+  if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+';font-size:'+(13*(o.fs||1)).toFixed(1)+'px">'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-st-t mk-empty">нажмите, чтобы написать</div>')+mkKbHtml(o)+mkRsHtml(o,_gs)+'</div>'; /*[782][785][787] кнопки вместо попапа*/
+  if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'font-size:'+(14*(o.fs||1)).toFixed(1)+'px"><div class="mk-txt-t">'+esc(o.txt||'текст')+'</div>'+mkKbHtml(o)+mkRsHtml(o,_gs)+'</div>'; /*[782][785][787]*/
   if(o.t==='chk'){
     var its='';
     (o.items||[]).forEach(function(it,i){
-      its+='<div class="mk-ck-r"><span class="mk-ck'+(it.d?' on':'')+'" data-mkc="'+o.id+'|'+i+'">'+(it.d?'✓':'')+'</span><span class="mk-ck-t">'+esc(it.t||'')+'</span></div>';
+      its+='<div class="mk-ck-r"><span class="mk-ck'+(it.d?' on':'')+'" data-mkc="'+o.id+'|'+i+'">'+(it.d?'✓':'')+'</span><span class="mk-ck-t" data-mki2="'+i+'">'+esc(it.t||'')+'</span><span class="mk-kb" data-mkk="di" data-mkd2="'+i+'" title="Удалить пункт">✕</span></div>';
     });
-    return '<div class="mk-o mk-chk'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать (заголовок и пункты)">✎</span><b data-mkh="'+o.id+'" style="font-size:12px;cursor:pointer">'+esc(o.txt||'Список')+'</b>'+(its||'<div class="mk-empty">нажмите, чтобы заполнить</div>')+'</div>';
+    return '<div class="mk-o mk-chk'+sel+'" data-mkid="'+o.id+'" style="'+st+'font-size:'+(12.5*(o.fs||1)).toFixed(1)+'px"><b data-mkh="'+o.id+'" style="font-size:1em;cursor:pointer">'+esc(o.txt||'Список')+'</b>'+(its||'<div class="mk-empty">нажмите, чтобы заполнить</div>')+mkKbHtml(o)+mkRsHtml(o,_gs)+'</div>';
   }
   /*[776] заявления и медиа-картинки — полноразмерные, перетаскивание и ручка размера */
   if(o.t==='scan'||o.t==='med'){
@@ -24023,10 +24079,14 @@ function mkFarSvg(p1,p2){
 }
 /*[783][785] дома, чьи адреса совпали с пунктами списка (стрелки фокуса) */
 function mkFocusHousesOf(o){
-  if(o.t!=='chk')return [];
   var out=[],seen={};
-  (o.items||[]).forEach(function(it){
-    var tt=String(it.t||'').trim();
+  /*[787] стрелки к домам и для стикера/текста — по адресу в тексте*/
+  var its2=[];
+  if(o.t==='chk')(o.items||[]).forEach(function(it){its2.push(String(it.t||''));});
+  else if(o.t==='st'||o.t==='txt')its2.push(String(o.txt||''));
+  else return [];
+  its2.forEach(function(_tt0){
+    var tt=String(_tt0).trim();
     if(!tt)return;
     /* точный адрес «квартал-дом» в тексте пункта */
     var hitOne=false;
@@ -24293,7 +24353,6 @@ document.addEventListener('click',function(e){
     /* [754] при активном фокусе клик по стрелке ведёт себя как клик по карте */
     if(MK_FOCUS&&MK_TOOL!=='arr'){MK_FOCUS='';MK_ARRFROM='';mkRedraw();return;}
     mkArrowTap(ar.getAttribute('data-mkid'));
-    if(MK_TOOL!=='arr'){var oo=mkFindObj(ar.getAttribute('data-mkid'));if(oo)mkEditPop(oo);}
     return;
   }
   if(t.closest&&t.closest('[data-mkrs]'))return; /*[776] клик по ручке размера не открывает файл*/
@@ -24310,12 +24369,22 @@ document.addEventListener('click',function(e){
     if(mkArrowTap(oid))return;
     if(o.t==='scan'){MK_SEL=oid;mkRedraw();return;} /*[777] просмотр снят: потяните уголок — размер и чёткость растут*/
     if(o.t==='med'){var _kd=o.kind||mkMedKind(o);if(_kd==='img'){MK_SEL=oid;mkRedraw();return;}mkMedOpen(o);return;} /*[777] картинки — только выделение; pdf/видео/файлы открываются*/
-    var hs=mkLinkedHouses(o);
-    /* фокус-тумблер: клик по объекту — показать пунктиры к найденным по тексту заявкам и развернуть их дома; повторный клик — свернуть. Редактор — по ✎ или двойному клику */
-    if(MK_FOCUS===oid){MK_FOCUS='';}else{MK_FOCUS=oid;}
-    MK_ARRFROM='';
-    mkRedraw();
-    if(!MK_FOCUS&&!hs.length&&!mkFocusReqsOf(o).length){MK_SEL=oid;mkEditPop(o);}
+    var kb=t.closest?t.closest('.mk-kb'):null;
+    if(kb){ /*[787] кнопка уже обработана в pointerdown (blur не съедает клик)*/ return; }
+    if(o.t==='chk'){
+      var ckb=t.closest?t.closest('.mk-ck'):null;
+      if(ckb){ /*[787] чек переключается кликом по карте-объекту*/
+        var ii5=parseInt((ckb.getAttribute('data-mkc')||'').split('|')[1],10);
+        if(o.items[ii5]){o.items[ii5].d=!o.items[ii5].d;mkTouchObj(o);mkRedraw();}
+        return;
+      }
+      if(t.closest&&t.closest('[data-mkh]')){mkInlineEdit(o,'title');return;}
+      var ckt=t.closest?t.closest('.mk-ck-t'):null;
+      if(ckt){var ii6=parseInt(ckt.getAttribute('data-mki2')||'0',10);if(!isNaN(ii6)){mkInlineEdit(o,'item',ii6);return;}return;}
+      return;
+    }
+    /*[787] клик по стикеру/тексту — сразу редактирование, без попапа; фокус — кнопкой ⤴*/
+    mkInlineEdit(o,'body');
     return;
   }
   var ckel=t.closest?t.closest('.bd-ck[data-oid]'):null; /*[783][784] список на карте: клик = фокус*/
@@ -24337,18 +24406,10 @@ document.addEventListener('click',function(e){
     mkRedraw();
     return;
   }
-  /* [754] клик по чистой карте (canvas) — снять фокус, если ymaps click не сработал */
-  if(MK_FOCUS&&MK_TOOL!=='arr'&&t.tagName==='CANVAS'){MK_FOCUS='';mkRedraw();}
+  /* [754][787] клик по карте (canvas, placemark и др.) — снять фокус */
+  if(MK_FOCUS&&MK_TOOL!=='arr'&&t.closest&&t.closest('#map')&&!t.closest('#mk-ov')){MK_FOCUS='';MK_ARRFROM='';mkRedraw();}
 },true);
-document.addEventListener('dblclick',function(e){
-  if(UI.tab!=='map')return;
-  var el=e.target.closest?e.target.closest('[data-mkid]'):null;
-  if(!el||String(el.tagName).toLowerCase()==='line')return;
-  var o=mkFindObj(el.getAttribute('data-mkid'));
-  if(!o)return;
-  e.preventDefault();
-  mkEditPop(o);
-});
+/*[787] dblclick-попап убран: редактирование по одинарному клику на теле объекта*/
 /* драг объектов и карточек */
 document.addEventListener('pointerdown',function(e){
   if(UI.tab!=='map')return;
@@ -24383,8 +24444,15 @@ document.addEventListener('pointerdown',function(e){
   if(!el||String(el.tagName).toLowerCase()==='line')return;
   var o=mkFindObj(el.getAttribute('data-mkid'));
   if(!o)return;
-  /*[786] стикеры/текст/списки/сканы/фото стоят на месте: пан карты их не тащит*/
-  if(o.t==='st'||o.t==='txt'||o.t==='chk'||o.t==='med'||o.t==='scan')return;
+  /*[787] мини-кнопки, чекбокс пункта и ручка — не драг: обработка сразу*/
+  var _tkb=e.target.closest?e.target.closest('.mk-kb,.mk-ck,.mk-rs'):null;
+  if(_tkb){
+    if(_tkb.classList&&_tkb.classList.contains('mk-ck')){
+      var _ci3=parseInt((_tkb.getAttribute('data-mkc')||'').split('|')[1],10);
+      if(o.items[_ci3]){o.items[_ci3].d=!o.items[_ci3].d;mkTouchObj(o);mkRedraw();}
+    }
+    return;
+  }
   var p=mkToPage(o.lat,o.lng);
   if(!p)return;
   MK_DRAG={id:o.id,px:e.clientX,py:e.clientY,p0:[p[0],p[1]],lat:o.lat,lng:o.lng,el:el,moved:false};
