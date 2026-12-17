@@ -321,10 +321,7 @@
   .apt-cell .rowline input[type=month]{flex:1; min-width:0; width:auto; font-size:12px; padding:3px 4px; box-sizing:border-box;}
   .thumb{position:relative;display:inline-block;width:74px;height:74px;margin:4px 6px 4px 0;border-radius:8px;overflow:hidden;vertical-align:top;}
   .thumb img{width:100%;height:100%;object-fit:cover;cursor:pointer;}
-  .tmark{position:absolute;top:3px;left:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:11px;cursor:pointer;opacity:.6;}
-.tmark.on{background:#2196f3;opacity:1;box-shadow:0 0 0 2px rgba(33,150,243,.4);}
-.tmark2{display:inline-block;background:#eef3f8;color:#54657a;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-size:13px;cursor:pointer;flex:0 0 24px;}
-.tmark2.on{background:#2196f3;color:#fff;}.tclose{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;cursor:pointer;}
+  .tclose{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;cursor:pointer;}
   .dotbadge{position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:50%;background:#e03131;box-shadow:0 0 0 2px rgba(224,49,49,.25);}
   .botcols{display:flex;gap:0;align-items:stretch;}
   .botcol-main{flex:1 1 0;min-width:0;padding-right:14px;display:flex;flex-direction:column;}
@@ -4944,6 +4941,7 @@ function bdObjHtml(o){
         +'</div>';
     }
     h2+='<div class="bd-ck-add" data-bdt="'+o.id+'" title="Добавить пункт">＋ пункт</div>';
+    h2+='<span class="mk-rs" data-mkrs="'+o.id+'" title="Потяните угол — размер"></span>'; /*[782] ручка размера*/
     h2+='</div></div>';
     return h2;
   }
@@ -19470,7 +19468,7 @@ function memCloud(){
   })();
 }
 function phThumbHtml(src,rId,section,i){
-  return '<div class="thumb"><img src="'+src+'" alt="фото" onclick="showPhoto(this.src)"><div class="tmark'+(ownMarkOn(rId,section,i)?' on':'')+'" onclick="ownPhoto(\''+rId+'\',\''+section+'\','+i+')">📨</div><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
+  return '<div class="thumb"><img src="'+src+'" alt="фото" onclick="showPhoto(this.src)"><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
 }
 function phFetch(rel,rId,section,i){
   if(PH_CACHE[rel]){
@@ -20184,7 +20182,6 @@ function docCardHtml(r,x,idx){
     '<div class="dcthumb" id="dct-'+esc(key)+'" style="flex:0 0 46px;width:46px;height:60px;border-radius:6px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden">'+'<span>'+docIcon(x.name)+'</span>'+'</div>'+
     '<div style="min-width:0;flex:1"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px">'+esc(x.name||'файл')+'</div>'+
     '<div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.who||'')+' · '+fmt(x.t)+' · '+(Math.round((x.size||0)/1024/1024*10)/10)+' МБ · <b style="color:#1a5c9e">'+label+'</b></div></div>'+
-    '<div class="tmark2'+(x.own?' on':'')+'" onclick="event.stopPropagation();ownDoc(\''+r.id+'\','+idx+')">📨</div>'+
     '<div class="tclose" style="position:static;display:inline-block" onclick="event.stopPropagation();docDel(\''+r.id+'\','+idx+')">✕</div>'+
   '</div>';
 }
@@ -20516,14 +20513,14 @@ function phBotUrl(p){
 }
 function cfPhotoThumb(p,rId,section,i){
   var bu=phBotUrl(p);
-  if(bu)return '<div class="thumb"><img class="bpimg" data-u="'+esc(bu)+'" alt="фото" loading="lazy" style="width:100%;height:100%;object-fit:cover"><div class="tmark'+(p.own?' on':'')+'" onclick="ownPhoto(\''+rId+'\',\''+section+'\','+i+')">📨</div></div>';
+  if(bu)return '<div class="thumb"><img class="bpimg" data-u="'+esc(bu)+'" alt="фото" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>';
   if(typeof p==='string')return '<div class="thumb" style="display:flex;align-items:center;justify-content:center;background:var(--panel2)"><span style="font-size:18px">🖼</span></div>';
   if(p.cloud&&!p.data){
     if(PH_CACHE[p.cloud])return phThumbHtml(PH_CACHE[p.cloud],rId,section,i);
     if(S.settings.token)setTimeout(function(){phFetch(p.cloud,rId,section,i);},60*i+20);
     return '<div class="thumb" id="phimg-'+rId+'-'+section+'-'+i+'" style="min-height:56px;display:flex;align-items:center;justify-content:center"><span class="muted">⏳</span></div>';
   }
-  return '<div class="thumb"><img src="'+p.data+'" alt="фото" onclick="showPhoto(this.src)"><div class="tmark'+(p.own?' on':'')+'" onclick="ownPhoto(\''+rId+'\',\''+section+'\','+i+')">📨</div><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
+  return '<div class="thumb"><img src="'+p.data+'" alt="фото" onclick="showPhoto(this.src)"><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
 }
 function cfMsgHtml(r,it){
   var c=it.c;
@@ -21192,22 +21189,17 @@ function notesHtml(r){
 
   return chatHtml(r);
 }
-function reqByRid(rId){var r=null;for(var k=0;k<S.requests.length;k++)if(S.requests[k].id===rId)r=S.requests[k];return r;}
-function ownArr(rId,section){var r=reqByRid(rId);if(!r)return null;return section==='resultPhotos'?r.resultPhotos:r.photos;}
-function ownMarkOn(rId,section,i){var a=ownArr(rId,section);if(!a||!a[i]||typeof a[i]==='string')return false;return !!a[i].own;}
-function ownPhoto(rId,section,i){var r=reqByRid(rId),a=ownArr(rId,section);if(!r||!a||!a[i]||typeof a[i]==='string')return;var p=a[i];p.own=!p.own;log(r,p.own?'Ответ собственнику: вложение':'Отправка вложения собственнику снята');r.updatedAt=now().getTime();save();commit();refreshModalPhotos();chatRefresh(rId);}
-function ownDoc(rId,idx){var r=reqByRid(rId);if(!r||!r.docs||!r.docs[idx])return;var d=r.docs[idx];d.own=!d.own;log(r,d.own?'Ответ собственнику: файл '+String(d.name||''):'Отправка файла собственнику снята');r.updatedAt=now().getTime();save();commit();chatRefresh(rId);}
 function phGrid(arr,section,rId){
   return (arr||[]).map(function(p,i){
     var bu2=phBotUrl(p);
-    if(bu2)return '<div class="thumb"><img class="bpimg" data-u="'+esc(bu2)+'" alt="фото" loading="lazy" style="width:100%;height:100%;object-fit:cover"><div class="tmark'+(p.own?' on':'')+'" onclick="ownPhoto(\''+rId+'\',\''+section+'\','+i+')">📨</div></div>';
+    if(bu2)return '<div class="thumb"><img class="bpimg" data-u="'+esc(bu2)+'" alt="фото" loading="lazy" style="width:100%;height:100%;object-fit:cover"></div>';
     if(typeof p==='string')return '<div class="thumb" style="display:flex;align-items:center;justify-content:center;background:var(--panel2)"><span style="font-size:18px">🖼</span></div>';
     if(p.cloud&&!p.data){
       if(PH_CACHE[p.cloud])return phThumbHtml(PH_CACHE[p.cloud],rId,section,i);
       if(S.settings.token)setTimeout(function(){phFetch(p.cloud,rId,section,i);},60*i+20);
       return '<div class="thumb" id="phimg-'+rId+'-'+section+'-'+i+'" style="min-height:56px;display:flex;align-items:center;justify-content:center"><span class="muted">⏳ фото с Диска…</span></div>';
     }
-    return '<div class="thumb"><img src="'+p.data+'" alt="фото" onclick="showPhoto(this.src)"><div class="tmark'+(p.own?' on':'')+'" onclick="ownPhoto(\''+rId+'\',\''+section+'\','+i+')">📨</div><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
+    return '<div class="thumb"><img src="'+p.data+'" alt="фото" onclick="showPhoto(this.src)"><div class="tclose" onclick="delPhoto(\''+rId+'\',\''+section+'\','+i+')">✕</div></div>';
   }).join('')||'<div class="muted">Пока нет фото.</div>';
 }
 function botLinkPath(u){
@@ -23720,8 +23712,8 @@ function mkObjHtml(o){
   var _ms=mkObjScale(o); /*[780] гео-размер*/
   if(_ms!==1)st=st+'transform:scale('+_ms.toFixed(3)+');transform-origin:left top;'; /*[780] стикеры/списки/текст — гео-масштаб*/
   var sel=(MK_SEL===o.id?' sel':'')+(MK_FOCUS===o.id?' mk-focus':'');
-  if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+'</div>';
-  if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+esc(o.txt||'текст')+'</div>';
+  if(o.t==='st')return '<div class="mk-o mk-st'+sel+'" data-mkid="'+o.id+'" style="'+st+'background:'+(o.c||'#ffe066')+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+(o.txt?'<div class="mk-st-t">'+esc(o.txt)+'</div>':'<div class="mk-empty">нажмите, чтобы написать</div>')+'<span class="mk-rs" data-mkrs="'+o.id+'" title="Потяните угол — размер"></span></div>'; /*[782] ручка размера*/
+  if(o.t==='txt')return '<div class="mk-o mk-txt'+sel+'" data-mkid="'+o.id+'" style="'+st+'"><span class="mk-ed" data-mke="'+o.id+'" title="Редактировать">✎</span>'+esc(o.txt||'текст')+'<span class="mk-rs" data-mkrs="'+o.id+'" title="Потяните угол — размер"></span></div>'; /*[782] ручка размера*/
   if(o.t==='chk'){
     var its='';
     (o.items||[]).forEach(function(it,i){
@@ -23979,6 +23971,16 @@ function mkRelayout(){
       }else{
         el.style.transform=_ms!==1?'scale('+_ms.toFixed(3)+')':'';el.style.transformOrigin=_ms!==1?'left top':'';
       }
+    });
+    box.querySelectorAll('div.bd-o[data-oid]').forEach(function(el){ /*[782] списки на карте: позиция и гео-масштаб при зуме*/
+      if(!el.classList||!el.classList.contains('bd-ck'))return;
+      var o2=mkFindObj(el.getAttribute('data-oid'));
+      if(!o2)return;
+      var p2=mkToPage(o2.lat,o2.lng);
+      if(!p2)return;
+      el.style.left=Math.round(p2[0])+'px';el.style.top=Math.round(p2[1])+'px';
+      var _m2=mkObjScale(o2);
+      el.style.transform=_m2!==1?'scale('+_m2.toFixed(3)+')':'';el.style.transformOrigin=_m2!==1?'left top':'';
     });
     var els={};
     box.querySelectorAll('[data-mkr]').forEach(function(el){els[el.getAttribute('data-mkr')]=el;});
