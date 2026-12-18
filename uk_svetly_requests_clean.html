@@ -22990,7 +22990,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=802 /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=803 /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -23139,7 +23139,7 @@ function mkPush(force){
 /* гео ↔ страница: через getBounds карты (не зависит от projection/converter) */
 /*[789] компенсация CSS-сдвига панели тайлов: Яндекса двигает слой transform'ом, конвертер может отставать на кадр;
 панельная матрица даёт точный текущий сдвиг/масштаб, прибавка к базовой проекции даёт прибивку в каждом кадре*/
-var MK_PMX=null,MK_PMX_T=0,MK_PB={e:null,f:null},MK_PBC={e:null,f:null},MK_SRC='ground',MK_ACT_T=0; /*[794][800][802] MK_ACT_T — тишина карты*/
+var MK_PMX=null,MK_PMX_T=0,MK_PB={e:null,f:null},MK_PBC={e:null,f:null},MK_SRC='ground',MK_ACT_T=0,MK_STOK=null,MK_SWAP=false; /*[794][800][802][803] MK_STOK — синхронный state карты*/
 function mkPaneBase(){
   try{
     var mp=null;
@@ -23202,7 +23202,40 @@ function mkPaneMatrix(fresh){
     MK_PMX=res;MK_SRC=res?(res.src||'ground'):'ground';return res;
   }catch(e){return null;}
 }
+/*[803] синхронный пересчёт по фактическому состоянию карты (map.action.getCurrentState) */
+function mkToPageState(lat,lng){
+  try{
+    var m=UI.ymap;if(!m)return null;
+    var st=m.action&&m.action.getCurrentState?m.action.getCurrentState():null;
+    if(!st||!st.globalPixelCenter||st.zoom==null)return null;
+    var proj=m.options&&m.options.get?m.options.get('projection'):null;
+    if(!proj||!proj.toGlobalPixels)return null;
+    var gp=proj.toGlobalPixels(MK_SWAP?[lng,lat]:[lat,lng],st.zoom);
+    if(!gp||!isFinite(gp[0])||!isFinite(gp[1]))return null;
+    var host=document.getElementById('map');if(!host)return null;
+    var W=host.clientWidth,H=host.clientHeight;if(!W||!H)return null;
+    return [gp[0]-(st.globalPixelCenter[0]-W/2),gp[1]-(st.globalPixelCenter[1]-H/2)];
+  }catch(e){return null;}
+}
+function mkFromPageState(x,y){
+  try{
+    var m=UI.ymap;if(!m)return null;
+    var st=m.action&&m.action.getCurrentState?m.action.getCurrentState():null;
+    if(!st||!st.globalPixelCenter||st.zoom==null)return null;
+    var proj=m.options&&m.options.get?m.options.get('projection'):null;
+    if(!proj||!proj.fromGlobalPixels)return null;
+    var host=document.getElementById('map');if(!host)return null;
+    var W=host.clientWidth,H=host.clientHeight;if(!W||!H)return null;
+    var c=proj.fromGlobalPixels([st.globalPixelCenter[0]-W/2+x,st.globalPixelCenter[1]-H/2+y],st.zoom);
+    if(!c||!isFinite(c[0])||!isFinite(c[1]))return null;
+    return MK_SWAP?[c[1],c[0]]:[c[0],c[1]];
+  }catch(e){return null;}
+}
 function mkToPage(lat,lng){
+  if(MK_STOK!==false){var p=mkToPageState(lat,lng);if(p)return p;}
+  return mkToPageBounds(lat,lng);
+}
+function mkToPageBounds(lat,lng){
   try{
     var m=UI.ymap;if(!m)return null;
     var b=m.getBounds();if(!b||!b.length||b.length<2)return null;
@@ -23211,17 +23244,21 @@ function mkToPage(lat,lng){
     if(!W||!H)return null;
     var y=(b[1][0]-lat)/(b[1][0]-b[0][0])*H;
     var x=(lng-b[0][1])/(b[1][1]-b[0][1])*W;
-    return [x,y]; /*[791] компенсация перенесена на слой mk-objs/mk-svg*/
+    return [x,y];
   }catch(e){return null;}
 }
 function mkFromPage(x,y){
+  if(MK_STOK!==false){var c=mkFromPageState(x,y);if(c)return c;}
+  return mkFromPageBounds(x,y);
+}
+function mkFromPageBounds(x,y){
   try{
     var m=UI.ymap;if(!m)return null;
     var b=m.getBounds();if(!b||!b.length||b.length<2)return null;
     var host=document.getElementById('map');if(!host)return null;
     var W=host.clientWidth,H=host.clientHeight;
     if(!W||!H)return null;
-    return [b[1][0]-(y/H)*(b[1][0]-b[0][0]), b[0][1]+(x/W)*(b[1][1]-b[0][1])]; /*[791] чистый конвертер*/
+    return [b[1][0]-(y/H)*(b[1][0]-b[0][0]), b[0][1]+(x/W)*(b[1][1]-b[0][1])];
   }catch(e){return null;}
 }
 function mkFromPageAt(e){
@@ -23276,13 +23313,16 @@ function mkInit(){
       var mkRafLoop=function(){
         try{
           if(UI.tab==='map'&&UI.ymap&&UI.ymap.getCenter){
-            var cc=UI.ymap.getCenter(),zz=UI.ymap.getZoom();
-            var kk=(cc?cc[0].toFixed(9)+','+cc[1].toFixed(9):'')+'@'+zz;
+            var st0=null;try{st0=UI.ymap.action&&UI.ymap.action.getCurrentState?UI.ymap.action.getCurrentState():null;}catch(eS0){}
+            var gpc=(st0&&st0.globalPixelCenter)?st0.globalPixelCenter:null;
+            var zz=(st0&&st0.zoom!=null)?st0.zoom:UI.ymap.getZoom();
+            var kk=(gpc?gpc[0].toFixed(1)+','+gpc[1].toFixed(1):'')+'@'+zz;
             var _pmr=mkPaneMatrix();
             if(_pmr)kk+='|'+_pmr.a.toFixed(5)+'_'+_pmr.e.toFixed(2)+'_'+_pmr.d.toFixed(5)+'_'+_pmr.f.toFixed(2);
-            if(kk!==mkLastC){mkLastC=kk;if(_pmr){mkLayerSync();}else{mkRelayout();}} /*[791]*/
-            if(!_pmr&&Date.now()-MK_ACT_T>300&&Date.now()-(MK_REL_T||0)>80){MK_REL_T=Date.now();try{mkRelayout();}catch(eR3){}} /*[802] докоррекция только при тишине карты 300 мс*/
-            try{var _hud=document.getElementById('mk-hud');if(_hud){var _now2=Date.now();if(_now2-(_hud.__t||0)>250){_hud.__t=_now2;_hud.textContent='источник: '+(MK_SRC||'ground')+'\nпанель: '+(_pmr?('a='+_pmr.a.toFixed(4)+' e='+_pmr.e.toFixed(0)+' f='+_pmr.f.toFixed(0)):'identity')+'\nбаза: '+((MK_PB.e||0).toFixed(0))+','+((MK_PB.f||0).toFixed(0))+'\nбазаC: '+((MK_PBC.e||0).toFixed(0))+','+((MK_PBC.f||0).toFixed(0))+'\nзум: '+zz;}}}catch(eH){} /*[799] HUD*/
+            if(kk!==mkLastC){mkLastC=kk;mkRelayout();} /*[803] пересчёт по синхронному state в каждом тике*/
+            if(MK_STOK===false&&_pmr){try{mkLayerSync();}catch(eL4){}} /*[803] старая схема: компенсация слоя при движении*/
+            if(Date.now()-(MK_REL_T||0)>80){MK_REL_T=Date.now();try{mkRelayout();}catch(eR3){}} /*[803] постоянная коррекция 80 мс*/
+            try{var _hud=document.getElementById('mk-hud');if(_hud){var _now2=Date.now();if(_now2-(_hud.__t||0)>250){_hud.__t=_now2;_hud.textContent='state: '+(MK_STOK===null?'калибровка…':MK_STOK?('ok'+(MK_SWAP?' (swap)':'')):'нет')+'\nзум: '+zz+'\ngpc: '+(gpc?gpc[0].toFixed(0)+','+gpc[1].toFixed(0):'—')+'\nпанель: '+(_pmr?('a='+_pmr.a.toFixed(4)+' e='+_pmr.e.toFixed(0)+' f='+_pmr.f.toFixed(0)):'identity');}}}catch(eH){} /*[799] HUD*/
           }
         }catch(e){}
         if(window.requestAnimationFrame)window.requestAnimationFrame(mkRafLoop);
@@ -23788,7 +23828,10 @@ function mkAddObj(t,c){
   mkRedraw();mkPush(true);
   if(o.t==='st'||o.t==='txt')mkInlineEdit(o,'body');else if(o.t==='chk')mkInlineEdit(o,'title'); /*[787]*/
 }
-function mkZoomNow(){try{return UI.ymap?UI.ymap.getZoom():null;}catch(e){return null;}}
+function mkZoomNow(){ /*[803] фактический зум из state, fallback getZoom*/
+  try{var st=UI.ymap&&UI.ymap.action&&UI.ymap.action.getCurrentState?UI.ymap.action.getCurrentState():null;if(st&&st.zoom!=null)return st.zoom;}catch(e){}
+  try{return UI.ymap?UI.ymap.getZoom():null;}catch(e){return null;}
+}
 function mkObjScale(o){
   /*[780] гео-размер: объект остаётся «размером с дом» на карте при любом зуме — масштаб = 2^(текущий зум − зум фиксации размера)*/
   var z=mkZoomNow();
@@ -24121,9 +24164,9 @@ function mkHouseReqs(h){
 /*[791] сдвиг всего слоя объектов одной трансформацией по панельной матрице: атомарно с тайлами, без per-object дёрганья*/
 function mkLayerSync(){
   try{
-    var pm=mkPaneMatrix();
+    var pm=(MK_STOK===false)?mkPaneMatrix():null; /*[803] компенсация только в старой схеме*/
     var t2='',vis='';
-    if(pm){var _pb=pm.src==='canvas'?MK_PBC:MK_PB;t2='matrix('+pm.a.toFixed(6)+',0,0,'+pm.d.toFixed(6)+','+(pm.e-(_pb.e||0)).toFixed(2)+','+(pm.f-(_pb.f||0)).toFixed(2)+')';} /*[800] пан/зум — полная матрица фактического источника (панель или canvas)*/
+    if(pm){var _pb=pm.src==='canvas'?MK_PBC:MK_PB;t2='matrix('+pm.a.toFixed(6)+',0,0,'+pm.d.toFixed(6)+','+(pm.e-(_pb.e||0)).toFixed(2)+','+(pm.f-(_pb.f||0)).toFixed(2)+')';}
     var ob=document.getElementById('mk-objs');
     var sv=document.getElementById('mk-svg');
     if(ob&&ob.__mktr!==t2){
@@ -24144,7 +24187,21 @@ function mkLayerSync(){
 function mkRelayout(){
   try{
     MK_REL_T=Date.now(); /*[801]*/
-    if(mkPaneMatrix(true)){try{mkLayerSync();}catch(eL1){}return;} /*[791][801] во время пана/зума — только слой; свежая матрица без кэша*/
+    if(MK_STOK===null){ /*[803] калибровка: сверяем state-пересчёт с bounds-пересчётом центра, в покое*/
+      try{
+        var cc=UI.ymap&&UI.ymap.getCenter?UI.ymap.getCenter():null;
+        var pb=cc?mkToPageBounds(cc[0],cc[1]):null;
+        if(cc&&pb){
+          MK_SWAP=false;var ps1=mkToPageState(cc[0],cc[1]);
+          MK_SWAP=true;var ps2=mkToPageState(cc[0],cc[1]);
+          if(ps1&&Math.abs(ps1[0]-pb[0])<30&&Math.abs(ps1[1]-pb[1])<30){MK_STOK=true;MK_SWAP=false;}
+          else if(ps2&&Math.abs(ps2[0]-pb[0])<30&&Math.abs(ps2[1]-pb[1])<30){MK_STOK=true;MK_SWAP=true;}
+          else{MK_STOK=false;MK_SWAP=false;}
+        }
+      }catch(eCal){}
+    }
+    if(MK_STOK===false){if(mkPaneMatrix(true)){try{mkLayerSync();}catch(eL1){}return;}} /*[803] старая схема — только если state недоступен*/
+    try{mkLayerSync();}catch(eL2){} /*[803] иначе слой без компенсации*/
     mkLayerSync(); /*[791] в покое сбрасываем слой на identity*/
     var box=document.getElementById('mk-objs');
     var svg=document.getElementById('mk-svg');
