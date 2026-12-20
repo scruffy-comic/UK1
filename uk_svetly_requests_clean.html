@@ -230,6 +230,8 @@
 .dchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;}
   .lcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2);}
   .lcard:active{background:var(--panel3);}
+  /*[813] карточки списков: то, что за экраном, не рендерится — плавнее скролл на слабых телефонах*/
+  .lcard{content-visibility:auto;contain-intrinsic-size:auto 84px;}
   .lc-fold{flex:none;min-width:18px;height:18px;padding:0 3px;border-radius:6px;background:var(--panel3);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;user-select:none;line-height:1;}
   .lc-fold:active{background:var(--panel2);}
   .lc-due{margin-left:2px;}
@@ -3751,16 +3753,18 @@ var LS_KEY='uk_svetly_data_v1';
   Если IndexedDB недоступна (приватный режим, старый webview) — прозрачный fallback на полный localStorage, как раньше. */
 var ST={db:null,ok:false,timer:null};
 var ST_LS_FULL=null;
+var ST_MED=null,ST_MED_READY=false,ST_MED_T={},ST_MED_IDS={}; /*[813] реестр медиа (см. stStripMed)*/
 function stOpen(){
   return new Promise(function(res){
     if(ST.db)return res(true);
     try{
-      var rq=indexedDB.open('uk_svetly_store_v1',1);
+      var rq=indexedDB.open('uk_svetly_store_v1',2);
       rq.onupgradeneeded=function(e){
         try{
           var db=e.target.result;
           if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv');
           if(!db.objectStoreNames.contains('archive'))db.createObjectStore('archive');
+          if(!db.objectStoreNames.contains('media'))db.createObjectStore('media');
         }catch(e1){}
       };
       rq.onsuccess=function(e){ST.db=e.target.result;ST.ok=true;res(true);};
@@ -3811,7 +3815,117 @@ function stFlush(){
     if(S&&S.requests&&S.requests.length)S.requests=S.requests.filter(function(r){return r&&!r._deep;});
   }catch(eF){}
   if(!ST.ok)return;
-  stPut('kv','base',S).catch(function(){});
+  var z=stStripMed();
+  if(z.med===null){stPut('kv','base',S).catch(function(){});return;}
+  var ws=[];
+  Object.keys(z.med).forEach(function(id){
+    var r=stFindReq(id);if(!r)return;
+    if(ST_MED_T[id]!==(r.updatedAt||0)){
+      var rec=z.med[id];rec.t=r.updatedAt||0;
+      ws.push(stPut('media',id,rec).then(function(ok){if(ok)ST_MED_T[id]=rec.t;return ok;}));
+    }
+  });
+  var fin=function(){stPut('kv','base',z.base).catch(function(){});};
+  if(ws.length)Promise.all(ws).then(fin).catch(function(){});
+  else fin();
+  stMedSweep(z.ids,false);
+}
+/*[813] Медиа заявок (фото, акты, документы) — отдельный store 'media' по id заявки.
+  База в kv/base пишется без data (маркер __ST_MED__), восстановление — при загрузке.
+  Медиа в базе — временный офлайн-буфер до выгрузки на Диск (deferredUpload); вынос
+  ускоряет запись базы, в память и на Диск данные идут как раньше. Если store 'media'
+  недоступен (ST_MED_READY=false) — весь вынос отключается, пишется полная база. */
+var ST_MED_KEY='__ST_MED__';
+function stFindReq(id){
+  var rs=(S&&S.requests)||[];
+  for(var k=0;k<rs.length;k++){var r=rs[k];if(r&&r.id===id)return r;}
+  return null;
+}
+function stStripMed(){
+  var has=false,ids={},med={};
+  function chk(x,i,r,f){
+    if(x&&typeof x.data==='string'&&x.data.indexOf('data:')===0){
+      has=true;ids[r.id]=1;
+      var rec=med[r.id]=med[r.id]||{t:(r.updatedAt||0),d:{}};
+      rec.d[f]=rec.d[f]||{};rec.d[f][i]=x.data;
+    }else if(x&&x.data===ST_MED_KEY){ids[r.id]=1;}
+  }
+  try{
+    var rs=(S&&S.requests)||[];
+    for(var k=0;k<rs.length;k++){
+      var r=rs[k];if(!r||!r.id)continue;
+      ['docs','acts','photos','resultPhotos'].forEach(function(f){
+        var arr=r[f];if(Array.isArray(arr))arr.forEach(function(x,i){chk(x,i,r,f);});
+      });
+    }
+  }catch(e){}
+  if(!has)return {base:S,med:null,ids:ids};
+  var cp={};for(var kk in S)cp[kk]=S[kk];
+  cp.requests=[];
+  for(var k2=0;k2<S.requests.length;k2++){
+    var r2=S.requests[k2];
+    if(r2&&r2.id&&ids[r2.id]){
+      var rc={};for(var k3 in r2)rc[k3]=r2[k3];
+      ['docs','acts','photos','resultPhotos'].forEach(function(f){
+        var arr=r2[f];if(Array.isArray(arr))rc[f]=arr.map(function(x,i){
+          if(x&&typeof x.data==='string'&&x.data.indexOf('data:')===0){
+            var dc={};for(var k4 in x)dc[k4]=x[k4];dc.data=ST_MED_KEY;return dc;
+          }
+          return x;
+        });
+      });
+      cp.requests.push(rc);
+    }else cp.requests.push(r2);
+  }
+  return {base:cp,med:med,ids:ids};
+}
+function stMedLoadAll(){
+  return new Promise(function(res){
+    if(!ST.db||!ST.ok)return res(null);
+    try{
+      var out={},tx=ST.db.transaction('media','readonly'),rq=tx.objectStore('media').openCursor();
+      rq.onsuccess=function(e){var c=e.target.result;if(c){out[c.key]=c.value||{};c.continue();}else res(out);};
+      rq.onerror=function(){res(out);};
+    }catch(e){res(null);}
+  });
+}
+function stMedRestore(d){
+  try{
+    if(!d||!Array.isArray(d.requests))return;
+    for(var k=0;k<d.requests.length;k++){
+      var r=d.requests[k];if(!r||!r.id)continue;
+      var rec=ST_MED[r.id];if(!rec||!rec.d)continue;
+      ['docs','acts','photos','resultPhotos'].forEach(function(f){
+        var arr=r[f];if(!Array.isArray(arr))return;
+        arr.forEach(function(x,i){
+          if(x&&x.data===ST_MED_KEY){
+            var v=rec.d[f]&&rec.d[f][i];
+            if(typeof v==='string'&&v.indexOf('data:')===0)x.data=v;else x.data='';
+          }
+        });
+      });
+      ST_MED_T[r.id]=rec.t||0;ST_MED_IDS[r.id]=1;
+    }
+  }catch(e){}
+}
+function stMedSweep(ids,full){
+  if(!ST.db||!ST.ok)return;
+  try{
+    if(full){ids={};var rs=(S&&S.requests)||[];
+      for(var k=0;k<rs.length;k++){
+        var r=rs[k];if(!r||!r.id)continue;var hit=false;
+        ['docs','acts','photos','resultPhotos'].forEach(function(f){
+          var arr=r[f];if(Array.isArray(arr))arr.forEach(function(x){
+            if(x&&(x.data===ST_MED_KEY||(typeof x.data==='string'&&x.data.indexOf('data:')===0)))hit=true;
+          });
+        });
+        if(hit)ids[r.id]=1;
+      }
+    }
+    var tx=ST.db.transaction('media','readwrite');
+    var rq=tx.objectStore('media').openCursor();
+    rq.onsuccess=function(e){var c=e.target.result;if(!c)return;if(!ids||!ids[String(c.key)])c.delete();c.continue();};
+  }catch(e){}
 }
 document.addEventListener('visibilitychange',function(){if(document.hidden)try{stFlush();}catch(e){}});
 window.addEventListener('pagehide',function(){try{stFlush();}catch(e){}});
@@ -3896,6 +4010,7 @@ function archSweep3m(silent){
     S._sweepDay=day;
     save();
     try{commit();}catch(eC){}
+    try{stMedSweep(null,true);}catch(eM3){} /*[813] чистка осиротевших медиа раз в сутки*/
     return archDiskSave(out).then(function(ok){
       if(ok)stPut('archive','zayavki',out);
       archDeepParse(out);
@@ -3924,9 +4039,10 @@ function reqFromArch(id){
 }
 function stBootStart(){
   return stOpen().then(function(){
-    return Promise.all([stGet('kv','base'),stGet('archive','zayavki')]);
+    return Promise.all([stGet('kv','base'),stGet('archive','zayavki'),stMedLoadAll()]);
   }).then(function(rr){
-    var d=rr[0],arch=rr[1];
+    var d=rr[0],arch=rr[1],mm=rr[2];
+    if(mm===null)ST_MED_READY=false;else{ST_MED=mm||{};ST_MED_READY=true;}
     if(arch)archDeepParse(arch);
     var locS=(S&&S.settings)?S.settings:{};
     if(d&&d.settings&&Array.isArray(d.requests)){
@@ -3934,7 +4050,7 @@ function stBootStart(){
       if(!d.settings.token&&locS.token)d.settings.token=locS.token;
       if(!d.settings.orgName&&locS.orgName)d.settings.orgName=locS.orgName;
       if(!d.settings.diskPath&&locS.diskPath)d.settings.diskPath=locS.diskPath;
-      S=d;norm();
+      S=d;norm();stMedRestore(d);
       return stFlush().then(function(){try{localStorage.setItem(LS_KEY,JSON.stringify(stMiniFrom(S)));}catch(eM){}return true;});
     }
     if(ST_LS_FULL){
@@ -23285,7 +23401,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=812 /*[812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=813 /*[813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
@@ -24934,6 +25050,19 @@ function mkPenUp(){
   MK_PEN=null;
   mkRedraw();
 }
+</script>
+<script>
+/*[813] Service Worker: мгновенный старт из кэша + офлайн. sw.js — статичный файл в корне репо.
+  Обновление: при ?v= — network-first (сразу новая сборка), иначе — из кэша + фоновое обновление не чаще 6 ч. */
+(function(){
+  try{
+    if('serviceWorker' in navigator&&location.protocol==='https:'){
+      window.addEventListener('load',function(){
+        try{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});}catch(e){}
+      });
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
