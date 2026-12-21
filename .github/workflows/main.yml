@@ -14,7 +14,7 @@ jobs:
       - name: Fetch latest clean build from Disk
         run: |
           set -e
-          URL=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=https%3A%2F%2Fyadi.sk%2Fd%2FgqnsznRtb16n9Q" | jq -r '.href // empty')
+          URL=$(curl -s "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=https%3A%2F%2Fyadi.sk%2Fd%2Fm84EijZAO2URag" | jq -r '.href // empty')
           if [ -z "$URL" ]; then echo "no href"; exit 1; fi
           curl -sSL "$URL" -o uk_svetly_requests_clean.html
           SIZE=$(stat -c%s uk_svetly_requests_clean.html)
