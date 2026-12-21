@@ -1,7 +1,7 @@
-/* UK "Светлый" — кэш оболочки заявки. Файл статичный: версии не содержит, при новых сборках не меняется. */
+/* UK "Светлый" — кэш оболочки заявки. Файл статичный: версии не содержит, при новых сборках не меняется. [21.12.2026] дроссель фоновой подкачки кэша 6 ч → 15 мин, чтобы работники не сидели на устаревшей оболочке после релиза. */
 var SHELL='uk1-shell';
 var META='uk1-meta';
-var THROTTLE=6*3600*1000;
+var THROTTLE=15*60*1000;
 self.addEventListener('install',function(e){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){
   e.waitUntil(caches.keys().then(function(ks){
