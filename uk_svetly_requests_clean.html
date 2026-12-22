@@ -12169,28 +12169,34 @@ function zipStore(files){
   return new Uint8Array(u8s);
 }
 function xCol(i){var s='';while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
-function xSheetXml(rows){
-  var widths=[11,7,7,26,15,16,24,12,11,44,44,12,10];
+function xSheetXml(sh){
+  var rows=sh.rows;
+  var widths=sh.widths||[11,7,7,26,15,16,24,12,11,44,44,12,10];
   var xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
   widths.forEach(function(w,i){xml+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';});
   xml+='</cols><sheetData>';
   rows.forEach(function(row,ri){
-    xml+='<row'+(ri===0?' ht="20" customHeight="1"':'')+'>';
-    row.forEach(function(v,ci){
-      if(v===null||v===undefined||v==='')return;
+    var cells=row, rs=0;
+    if(row&&row.c){cells=row.c;rs=row.s||0;}
+    else if(ri===0)rs=1;
+    xml+='<row'+(rs===1?' ht="20" customHeight="1"':'')+'>';
+    cells.forEach(function(v,ci){
+      var empty=(v===null||v===undefined||v==='');
+      if(empty&&!rs)return;
       var ref=xCol(ci+1)+(ri+1);
-      var s=(ri===0)?' s="1"':'';
+      var sx=rs?' s="'+rs+'"':'';
       var num=null;
-      if(ci!==4){var t=String(v).replace(/\s/g,'').replace(',','.');if(t&&/^-?\d+(\.\d+)?$/.test(t))num=parseFloat(t);}
-      if(num!==null)xml+='<c r="'+ref+'"'+s+'><v>'+num+'</v></c>';
-      else xml+='<c r="'+ref+'" t="inlineStr"'+s+'><is><t xml:space="preserve">'+esc(String(v))+'</t></is></c>';
+      if(!empty&&ci!==3){var tt=String(v).replace(/\s/g,'').replace(',','.');if(tt&&/^-?\d+(\.\d+)?$/.test(tt))num=parseFloat(tt);}
+      if(num!==null)xml+='<c r="'+ref+'"'+sx+'><v>'+num+'</v></c>';
+      else if(empty)xml+='<c r="'+ref+'"'+sx+'/>';
+      else xml+='<c r="'+ref+'" t="inlineStr"'+sx+'><is><t xml:space="preserve">'+esc(String(v))+'</t></is></c>';
     });
     xml+='</row>';
   });
   xml+='</sheetData></worksheet>';
   return xml;
 }
-var XLSX_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E7F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+var XLSX_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E7F5"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC6EFCE"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color indexed="64"/></left><right style="thin"><color indexed="64"/></right><top style="thin"><color indexed="64"/></top><bottom style="thin"><color indexed="64"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 function xlsxBuild(sheets){
   var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>';
   sheets.forEach(function(s,i){ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';});
@@ -12205,7 +12211,7 @@ function xlsxBuild(sheets){
   wb+='</sheets></workbook>';
   wbr+='<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
   var files=[['[Content_Types].xml',ct],['_rels/.rels',rels],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',wbr]];
-  sheets.forEach(function(s,i){files.push(['xl/worksheets/sheet'+(i+1)+'.xml',xSheetXml(s.rows)]);});
+  sheets.forEach(function(s,i){files.push(['xl/worksheets/sheet'+(i+1)+'.xml',xSheetXml(s)]);});
   files.push(['xl/styles.xml',XLSX_STYLES]);
   return zipStore(files.map(function(f){
     var enc=new TextEncoder().encode(f[1]);
@@ -12227,33 +12233,54 @@ function repRows(list){
   return list.map(function(r){
     var dt=new Date(r.createdAt);
     var cl=closedAtOf(r);
+    var cd=cl?new Date(cl):null;
     var res=chatRes(r);
     var done=res?res.text:(r.result||'');
-    return [
-      xpad(dt.getDate())+'.'+xpad(dt.getMonth()+1)+'.'+dt.getFullYear(),
+    return {c:[
       r.num||'',
       xpad(dt.getHours())+':'+xpad(dt.getMinutes()),
       repAddr(r),
       r.phone||'',
-      (function(){var v=S.shifts[ymd(dt)];return v?(v.name||''):'';})(),
       reqWorkers(r).map(workerName).filter(Boolean).join(', '),
-      cl?xpad(new Date(cl).getDate())+'.'+xpad(new Date(cl).getMonth()+1)+'.'+new Date(cl).getFullYear():'',
-      cl?xpad(new Date(cl).getHours())+':'+xpad(new Date(cl).getMinutes()):'',
       ((r.category&&r.category!=='Прочее')?r.category+': ':'')+(r.desc||''),
       done,
       r.paid?'платная':'бесплатная',
-      r.amount||''
-    ];
+      r.amount||'',
+      cd?xpad(cd.getDate())+'.'+xpad(cd.getMonth()+1)+'.'+cd.getFullYear():'',
+      cd?xpad(cd.getHours())+':'+xpad(cd.getMinutes()):''
+    ],s:done?2:3};
   });
 }
-var REP_HDR=['Дата','№','Время','Адрес','Телефон','Диспетчер','Исполнитель','Дата исп.','Время исп.','Вид работ','Что сделано','Услуга','Сумма, ₽'];
+var REP_HDR=['№','Время','Адрес','Телефон','Исполнитель','Вид работ','Что сделано','Услуга','Сумма, ₽','Дата закрытия','Время закрытия'];
+function dispNamesOf(dt){
+  var mKey=schedMonthKey(dt),day=dt.getDate();
+  var d1=[],dd=[];
+  dispList().forEach(function(w){
+    var arr=schedArr(w.id,mKey);
+    var mk=arr?String(arr[day-1]||''):'';
+    if(mk==='д')dd.push(w.name);
+    else if(mk==='1')d1.push(w.name);
+  });
+  if(!dd.length&&!d1.length){var v=S.shifts[ymd(dt)];if(v&&v.name)return v.name;}
+  return dd.concat(d1).join(', ');
+}
+function repHead(dt){
+  var dstr=xpad(dt.getDate())+'.'+xpad(dt.getMonth()+1)+'.'+dt.getFullYear();
+  return [
+    {c:['Дата: '+dstr],s:4},
+    {c:['Диспетчер: '+(dispNamesOf(dt)||'—')],s:4},
+    {c:[]}
+  ];
+}
+function repWidths(){return [7,10,30,16,24,42,42,11,10,13,13];}
 function paidRows(list){
   var rows=[['Дата','№','Адрес','Телефон','Диспетчер','Исполнитель','Что сделано','Сумма, ₽']];
   var tot=0;
   list.forEach(function(r){
-    var rr=repRows([r])[0];
-    rows.push([rr[0],rr[1],rr[3],rr[4],rr[5],rr[6],rr[10],rr[12]]);
-    tot+=xNum(rr[10]);
+    var rr=repRows([r])[0].c;
+    var dt=new Date(r.createdAt);
+    rows.push([xpad(dt.getDate())+'.'+xpad(dt.getMonth()+1)+'.'+dt.getFullYear(),rr[0],rr[2],rr[3],dispNamesOf(dt),rr[4],rr[6],rr[8]]);
+    tot+=xNum(rr[8]);
   });
   tot=Math.round(tot*100)/100;
   rows.push(['','','','','','','ИТОГО:',tot?String(tot).replace('.',','):'']);
@@ -12263,10 +12290,10 @@ function transDayRep(a,b){
   var trs=live(S.transfers).filter(function(x){return (x.t||0)>=a.getTime()&&(x.t||0)<b.getTime();});
   trs.sort(function(x,y){return (x.t||0)-(y.t||0);});
   if(!trs.length)return [];
-  var rows=[[],['ПЕРЕДАЧИ (звонки без заявки)'],['Время','Кому передано','Дом / адрес','Звонил','Телефон','Что передали','Комментарий','Зафиксировал']];
+  var rows=[{c:[]},{c:['ПЕРЕДАЧИ (звонки без заявки)'],s:4},{c:['Время','Кому передано','Дом / адрес','Звонил','Телефон','Что передали','Комментарий','Зафиксировал'],s:1}];
   trs.forEach(function(x){
     var d=new Date(x.t||0);
-    rows.push([
+    rows.push({c:[
       xpad(d.getHours())+':'+xpad(d.getMinutes()),
       x.to||'',
       transAddr(x),
@@ -12275,7 +12302,7 @@ function transDayRep(a,b){
       x.q||'',
       x.note||'',
       transBy(x)
-    ]);
+    ],s:3});
   });
   return rows;
 }
@@ -12284,8 +12311,8 @@ function repDay(){
   var a=new Date(t.getFullYear(),t.getMonth(),t.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1);
   var list=live(S.requests).filter(function(r){return r.createdAt>=a.getTime()&&r.createdAt<b.getTime()&&!finReqHidden(r);});
   list.sort(function(x,y){return x.createdAt-y.createdAt;});
-  var dayRows=[REP_HDR].concat(repRows(list)).concat(transDayRep(a,b));
-  var sheets=[{name:xpad(t.getDate())+'.'+xpad(t.getMonth()+1),rows:dayRows}];
+  var rows=repHead(t).concat([REP_HDR]).concat(repRows(list)).concat(transDayRep(a,b));
+  var sheets=[{name:xpad(t.getDate())+'.'+xpad(t.getMonth()+1),rows:rows,widths:repWidths()}];
   var paid=list.filter(function(r){return r.paid;});
   if(paid.length)sheets.push({name:'Платные',rows:paidRows(paid)});
   dlXlsx('Отчёт '+xpad(t.getDate())+'.'+xpad(t.getMonth()+1)+'.'+t.getFullYear()+'.xlsx',sheets);
@@ -12298,7 +12325,8 @@ function repMonth(){
     var a=new Date(y,m,d),b=new Date(y,m,d+1);
     var list=live(S.requests).filter(function(r){return r.createdAt>=a.getTime()&&r.createdAt<b.getTime()&&!finReqHidden(r);});
     list.sort(function(x,y){return x.createdAt-y.createdAt;});
-    sheets.push({name:xpad(d)+'.'+xpad(m+1),rows:[REP_HDR].concat(repRows(list)).concat(transDayRep(a,b))});
+    var rows=repHead(new Date(y,m,d)).concat([REP_HDR]).concat(repRows(list)).concat(transDayRep(a,b));
+    sheets.push({name:xpad(d)+'.'+xpad(m+1),rows:rows,widths:repWidths()});
   }
   var paid=live(S.requests).filter(function(r){return r.paid&&r.createdAt>=new Date(y,m,1).getTime()&&!finReqHidden(r);});
   if(paid.length){paid.sort(function(x,y){return x.createdAt-y.createdAt;});sheets.push({name:'Платные',rows:paidRows(paid)});}
@@ -23560,7 +23588,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=829 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=830 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
