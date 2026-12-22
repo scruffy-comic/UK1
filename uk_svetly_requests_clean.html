@@ -4133,18 +4133,6 @@ var CATS=['Сантехника','Электрика','Кровля','Мусор
 var SRCS=[['call','Звонок'],['bot','Бот'],['chat','Чат'],['verbal','Устное обращение'],['statement','Заявление'],['gis','ГИС ЖКХ']];
 function srcName(v){for(var i=0;i<SRCS.length;i++)if(SRCS[i][0]===v)return SRCS[i][1];return v==='bot'?'Бот':'Не указан';}
 function srcOpts(sel){return '<option value="">— не указан —</option>'+SRCS.map(function(s){return '<option value="'+s[0]+'"'+(sel===s[0]?' selected':'')+'>'+s[1]+'</option>';}).join('');};
-function creOpts(cur){
-  cur=String(cur==null?'':cur);
-  var out=['<option value=""'+(cur?'':' selected')+'>— не указан —</option>'];
-  var seen={};
-  try{wList().forEach(function(w){
-    var n=String(w&&w.name||'').trim();var k=normTxt(n);
-    if(!n||seen[k])return;seen[k]=1;
-    out.push('<option value="'+esc(n)+'"'+(cur===n?' selected':'')+'>'+esc(n)+(w.role?' · '+esc(w.role):'')+'</option>');
-  });}catch(eCRO){}
-  if(cur&&!seen[normTxt(cur)])out.push('<option value="'+esc(cur)+'" selected>'+esc(cur)+' (текущий)</option>');
-  return out.join('');
-}
 var URGS=[['usual','Обычная'],['soon','Срочная'],['ur','Аварийная']];
 var STS=[['new','Новая'],['acc','Принята'],['work','В работе'],['done','Выполнена'],['rej','Отклонена']];
 
@@ -4270,7 +4258,7 @@ function vDirStaff(role){
     var items=act.map(function(r){
       var ov=r.dueDate&&dueTs(r)<now().getTime();
       return '<div class="dreqrow" onclick="dReqPop(\''+r.id+'\')">'
-        +'<span>№'+r.num+'</span> '+esc(addrDash(r))
+        +'<span>'+qNum(r)+'</span> '+esc(addrDash(r))
         +(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')
         +(r.category?' · <span style="color:#8a8f98">'+esc(r.category)+'</span>':'')
         +(r.dueDate?' · срок '+(ov?'<span class="rr-over">'+dDue(r.dueDate)+'</span>':dDue(r.dueDate)):'')
@@ -4308,7 +4296,7 @@ function dReqPop(id){
   bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10005;display:flex;align-items:center;justify-content:center;padding:14px';
   bg.onclick=function(ev){if(ev.target===bg)bg.remove();};
   bg.innerHTML='<div style="background:var(--bg,#fff);color:var(--tx,#222);border-radius:12px;max-width:520px;width:100%;padding:14px;max-height:86vh;overflow:auto">'
-    +'<div style="font-size:16px;margin-bottom:8px;font-weight:400">№'+r.num+' '+esc(addrDash(r))+(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')+'</div>'
+    +'<div style="font-size:16px;margin-bottom:8px;font-weight:400">'+qNum(r)+' '+esc(addrDash(r))+(r.urgency==='ur'?' <span class="badge b-ur">аварийная</span>':'')+'</div>'
     +rows.map(function(x){return '<div style="display:flex;gap:10px;padding:4px 0;border-bottom:1px solid rgba(127,127,127,.15)"><span style="min-width:96px;color:#8a8f98;font-size:12.5px;font-weight:300">'+x[0]+'</span><span style="font-size:13.5px;font-weight:300">'+esc(String(x[1]||'—'))+'</span></div>';}).join('')
     +(r.desc?'<div style="margin-top:8px;font-size:13.5px;line-height:1.45;font-weight:300">'+esc(r.desc)+'</div>':'')
     +(r.result?'<div style="margin-top:8px;font-size:13.5px;line-height:1.45;font-weight:300"><span style="color:#8a8f98">Результат: </span>'+esc(r.result)+'</div>':'')
@@ -6048,7 +6036,7 @@ function bdMakeReq(o,text,item){
     if(item)item.rid=r.id;
     bdTouchObj(o);
     bdRender();
-    bdToast(found?('Заявка №'+r.num+' уже была — прикрепил'):('Заявка №'+r.num+' создана и прикреплена'));
+    bdToast(found?('Заявка '+qNum(r)+' уже была — прикрепил'):('Заявка '+qNum(r)+' создана и прикреплена'));
   }catch(e){bdToast('заявка: '+String(e.message||e).slice(0,70));}
 }
 
@@ -9704,7 +9692,7 @@ function actChoice(rid,idx){
   var p=(r.photos||[])[idx]||{};
   var m=document.createElement('div');m.className='modal-bg';
   m.innerHTML='<div class="modal" style="max-width:380px">'+
-    '<h3>Акт — заявка №'+r.num+'</h3>'+
+    '<h3>Акт — заявка '+qNum(r)+'</h3>'+
     '<div class="muted" style="font-size:13px;margin-bottom:10px">'+esc(houseName(r.houseId)+(r.apart?'-'+r.apart:''))+'</div>'+
     '<div class="row" style="gap:8px">'+
       '<button class="btn p" onclick="actChoiceClose();openReq(\''+r.id+'\')">Открыть заявку</button>'+
@@ -9735,7 +9723,7 @@ function actChoiceDraft(draftId){
 function actDelAct(draftId,rid,idx){
   var cloud='',pv='',what='';
   if(draftId){var d=draftById(draftId);if(!d)return;cloud=d.actCloud||'';pv=d.actPv||'';what='черновик '+(d.addr||'');}
-  else{var r=actReqOf(rid);if(!r)return;var pp=(r.photos||[])[idx]||{};cloud=pp.cloud||'';pv=pp.pv||'';what='акт заявки №'+r.num;}
+  else{var r=actReqOf(rid);if(!r)return;var pp=(r.photos||[])[idx]||{};cloud=pp.cloud||'';pv=pp.pv||'';what='акт заявки '+(r.num?('№'+r.num):'');}
   if(!cloud){alert('У этого акта нет файла.');return;}
   var keep=true; // [user 05.11] акты — база УК: скан всегда остаётся на Диске (disk:/УК/акты), в корзину не уходит
   if(!confirm('Убрать акт из приложения?\n'+cloud+'\n\n'+what+' будет убран, сам скан акта останется на Диске (база актов).'))return;
@@ -9955,7 +9943,7 @@ function docCenterHtml(){
   var h2=blk('mccz','📄','Заявления',zays.map(function(o){return docDocRowHtml(o.j,o.d,o.di);}).join(''),'zayav','Заявления из дел дома.');
   var rqHtml=rq.length?rq.map(function(r){
     var op=isOpen(r);
-    return '<div class="hrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')"><span>'+(op?'🟡':'✅')+' №'+esc(r.num||'—')+' · '+esc(r.category||r.cat||'—')+'</span><span class="hn">'+esc(fmt(r.createdAt))+' · '+(op?'активна':'закрыта')+'</span></div>';
+    return '<div class="hrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')"><span>'+(op?'🟡':'✅')+' ' + qNum(r)+' · '+esc(r.category||r.cat||'—')+'</span><span class="hn">'+esc(fmt(r.createdAt))+' · '+(op?'активна':'закрыта')+'</span></div>';
   }).join(''):'<div class="muted">Заявок по дому пока нет.</div>';
   var h3='<div class="docm-block" style="cursor:default"><div class="row" style="align-items:center;gap:6px;margin-bottom:6px"><b>📋 Заявки</b><span class="hn">'+rq.length+'</span><button class="btn s" style="margin-left:auto" onclick="openHouseReq(\''+(b.h?b.h.id:'')+'\')">＋</button></div>'+rqHtml+'</div>';
   return '<div class="card" style="padding:10px 12px"><div class="row" style="align-items:center"><b>🏠 Центр дома — '+esc(docMapKeyLabel(b))+'</b><span class="hn">дел: '+b.jobs.length+'</span></div><div class="docm-row" style="margin-top:8px">'+h1+h2+h3+'</div></div>';
@@ -11945,9 +11933,9 @@ function subListHtml(r){
     var dn=(k.status==='done'||k.status==='rej');
     var ov=(k.dueDate&&isOpen(k)&&dueTs(k)<now().getTime());
     var cls=(k.status==='done')?' sc-done':(ov?' sc-ov':'');
-    var full='№'+k.num+' '+(k.desc||'')+(ws.length?' · '+ws.join(', '):'')+' · '+stName(k.status)+(ov?' (просрочена)':'');
+    var full=''+qNum(k)+' '+(k.desc||'')+(ws.length?' · '+ws.join(', '):'')+' · '+stName(k.status)+(ov?' (просрочена)':'');
     out+='<span class="subchip'+cls+'" data-lid="'+k.id+'" onclick="subRowOpen(\''+k.id+'\')" title="'+esc(full)+'">'+
-      '<span class="schip-n">№'+k.num+'</span> '+(dn?'<s>':'')+'<span class="schip-d">'+esc(snip(k.desc||'',34))+'</span>'+(dn?'</s>':'')+
+      '<span class="schip-n">'+qNum(k)+'</span> '+(dn?'<s>':'')+'<span class="schip-d">'+esc(snip(k.desc||'',34))+'</span>'+(dn?'</s>':'')+
       (ws.length?' <span class="schip-w">· '+esc(ws.join(', '))+'</span>':'')+
       ' <span class="schip-s">· '+esc(stName(k.status))+'</span>'+(ov?' <span class="schip-s">⏱</span>':'')+
     '</span>';
@@ -11956,7 +11944,7 @@ function subListHtml(r){
 }
 function wSur(id){var n=workerName(id);if(!n||n==='—')return '';return String(n).split(' ')[0];}
 function makeSub(r,title,status){
-  var n={id:uid(),num:S.nextNum++,createdAt:now().getTime(),updatedAt:now().getTime(),deleted:false,
+  var n={id:uid(),num:0,createdAt:now().getTime(),updatedAt:now().getTime(),deleted:false,
     houseId:r.houseId||'',entr:r.entr||'',apart:r.apart||'',address:r.address||'',
     name:r.name||'',phone:r.phone||'',phoneKey:r.phoneKey||normPhone(r.phone||''),
     account:r.account||'',own:r.own||false,renter:r.renter||false,
@@ -11975,7 +11963,7 @@ function subNew(){
   if(!t)return;
   var n=makeSub(r,t);
   try{log(n,'Подзадача создана из заявки №'+r.num);}catch(e){}
-  try{log(r,'Подзадача «'+t+'» (№'+n.num+')');}catch(e){}
+  try{log(r,'Подзадача «'+t+'»');}catch(e){}
   commit();render();openReq(n.id);
 }
 /* [755] перетаскивание заявки на заявку -> подзадача; dnd на главном списке */
@@ -12008,17 +11996,18 @@ function subDndApply(srcId,tgtId){
   if(!s||!t||s===t)return;
   if(s.deleted||t.deleted)return;
   if(s.parentId===t.id)return;
-  if(t.parentId){toast('N'+t.num+' - сама подзадача, вложение только в корневые заявки');return;}
-  if(!confirm('Сделать заявку N'+s.num+' подзадачей N'+t.num+'?'))return;
+  if(t.parentId){toast((t.num?('N'+t.num):'Подзадача')+' - сама подзадача, вложение только в корневые заявки');return;}
+  if(!confirm('Сделать заявку '+(s.num?('N'+s.num):'подзадачу')+' подзадачей N'+t.num+'?'))return;
   s.parentId=t.id;s.updatedAt=now().getTime();t.updatedAt=s.updatedAt;
   try{log(s,'Стала подзадачей заявки N'+t.num+' (перетаскиванием)');}catch(e1){}
-  try{log(t,'Подзадача "'+fdshort(s.desc||'')+'" (N'+s.num+') (перетаскиванием)');}catch(e2){}
+  try{log(t,'Подзадача "'+fdshort(s.desc||'')+'"'+(s.num?(' (N'+s.num+')'):'')+' (перетаскиванием)');}catch(e2){}
   commit();render();
 }
 function subDetach(id){
   var r=reqFind(id);if(!r||!r.parentId)return;
   var p=reqFind(r.parentId);
-  if(!confirm('Вернуть заявку N'+r.num+' в общий список (снять подзадачу)?'))return;
+  if(!confirm((r.num?('Вернуть заявку N'+r.num):'Вернуть подзадачу')+' в общий список (снять подзадачу)?'))return;
+  if(!r.num){r.num=S.nextNum++;}
   r.parentId=null;r.updatedAt=now().getTime();
   try{log(r,'Откреплена от заявки N'+(p?p.num:'-'));}catch(e3){}
   commit();render();
@@ -12046,7 +12035,7 @@ function subRowsHtml(r){
     var ov=(k.dueDate&&isOpen(k)&&dueTs(k)<now().getTime());
     out+='<tr class="subrow'+(dn?' rw-done':'')+(i===kids.length-1?' sublast':'')+'" data-lid="'+k.id+'" onclick="subRowOpen(\''+k.id+'\')">'+
       '<td colspan="7" style="padding-left:72px;padding-top:2px;padding-bottom:2px;white-space:nowrap">'+
-      '<span class="badge b-cre" style="font-size:11px">№'+k.num+'</span> '+
+      '<span class="badge b-cre" style="font-size:11px">'+qNum(k)+'</span> '+
       '<span style="'+(dn?'color:#7d8ba1;text-decoration:line-through;':'')+'">'+esc(snip(k.desc||'',110))+'</span>'+
       ' <span class="badge" style="font-size:10.5px">'+esc(stName(k.status))+'</span>'+
       (ov?' <span class="badge b-ur" style="font-size:10.5px">просрочена</span>':'')+
@@ -13833,7 +13822,7 @@ function dispClose(){
 function rowHtml(r){var muted=['done','rej'].indexOf(r.status)>=0?' rw-done':'';var ws=reqWorkers(r).map(workerName).filter(Boolean);
   var anim=(UI._animSettle===r.id?' anim-settle':'')+((UI._newReqs||[]).indexOf(r.id)>=0&&now().getTime()<(UI._newReqsT||0)?' anim-drop':'');
   return '<tr class="click'+rowCls(r)+muted+anim+(subCount(r)?' p-subs':'')+'" draggable="true" data-id="'+r.id+'" data-lid="'+r.id+'">'+
-    '<td style="white-space:nowrap"><b>№'+r.num+'</b>'+seenBadge(r)+srcBadge(r)+ownBadge(r)+debtBadge(r)+typeBadge(r)+subBadgeHtml(r)+archBadge(r)+'</td>'+
+    '<td style="white-space:nowrap"><b>'+qNum(r)+'</b>'+seenBadge(r)+srcBadge(r)+ownBadge(r)+debtBadge(r)+typeBadge(r)+subBadgeHtml(r)+archBadge(r)+'</td>'+
     '<td style="white-space:nowrap">'+fmt(r.createdAt)+'</td>'+
     '<td>'+addrBold(r)+(r.address?'<div class="muted">'+esc(r.address)+'</div>':'')+'<div class="muted" style="margin-top:2px;max-width:640px">'+esc(r.desc||'')+'</div></td>'+
     '<td>'+esc(r.category)+urBadge(r)+(r.paid?' <span class="badge" style="background:var(--cy);color:var(--cyt);font-weight:600">платная</span>':'')+'</td>'+
@@ -13878,7 +13867,7 @@ function rowCardHtml(r,cp){
       (isOpen(r)&&r.urgency==='ur'?'<span class="ur-center"><span class="badge b-ur">Аварийная</span><span class="urtimer" data-created="'+r.createdAt+'" data-rid="'+r.id+'"></span></span>':'')+
       '<span class="lc-fold" onclick="event.stopPropagation();reqFold(\''+r.id+'\','+(folded?'1':'0')+')">'+(folded?'+':'−')+'</span>'+
       '<span class="lc-due">'+dueBadge(r)+'</span>'+
-      '<b>№'+r.num+'</b> <b>'+addrBold(r)+'</b>'+(r.address?'<span class="muted"> · '+esc(r.address)+'</span>':'')+
+      '<b>'+qNum(r)+'</b> <b>'+addrBold(r)+'</b>'+(r.address?'<span class="muted"> · '+esc(r.address)+'</span>':'')+
       (r.src==='statement'&&r.innum?' <span class="badge b-stmt">вх.№'+esc(r.innum)+'</span>':'')+
       (subs?subBadgeHtml(r):'')+
       (folded?'<span class="lc-fdesc">'+(r.desc?esc(fdshort(r.desc)):'<span class="muted">—</span>')+'</span>':'')+
@@ -14077,6 +14066,7 @@ sh+='<div class="row" style="gap:6px;margin-top:8px;align-items:center"><input i
 }
 
 function listViewToggle(){UI.listTable=!UI.listTable;try{localStorage.setItem('uk_list_table',UI.listTable?'1':'0');}catch(eLT1){}render();}
+function qNum(r){return (r&&r.num)?('№'+r.num):'';}
 function reqHasRes(r){
   var rv='';
   try{var _cr=chatRes(r);rv=_cr?(_cr.text||''):(r.result||'');}catch(eR){rv=r.result||'';}
@@ -14609,7 +14599,7 @@ function fillOwnerName(){
         var msgs=[];
         S.requests.forEach(function(r){
           if(!pre.hasOwnProperty(r.id)){
-            var t='Новая заявка №'+r.num+(r.address?' — '+r.address:'')+' от '+(r.name||'без ФИО');
+            var t=(r.num?('Новая заявка №'+r.num):'Новая подзадача')+(r.address?' — '+r.address:'')+' от '+(r.name||'без ФИО');
             msgs.push({id:r.id,text:t});
             return;
           }
@@ -14629,7 +14619,7 @@ function fillOwnerName(){
           if(nrp>0)parts.push('фото результата'+(nrp>1?' ×'+nrp:''));
           if(stch)parts.push('статус: '+stName(r.status));
           if(!parts.length&&other)parts.push('обновлено');
-          msgs.push({id:r.id,text:'№'+r.num+': '+parts.join(', ')});
+          msgs.push({id:r.id,text:''+qNum(r)+': '+parts.join(', ')});
         });
         if(msgs.length){showToasts(msgs);beepIfMine(msgs);}
       }catch(e){}
@@ -15790,7 +15780,7 @@ function callSearch(){
     '<div class="muted" style="margin:8px 0 4px">В базе собственников этого номера нет — можно внести при создании заявки.</div>';
   var items=matches.slice(0,15).map(function(r){
     return '<div class="mrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')">'+
-      '<div><b>№'+r.num+'</b> · '+addrBold(r)+(r.address?', '+esc(r.address):'')+'</div>'+
+      '<div><b>'+qNum(r)+'</b> · '+addrBold(r)+(r.address?', '+esc(r.address):'')+'</div>'+
       '<div>'+fmt(r.createdAt)+' '+reqBadge(r)+'</div></div>';
   }).join('');
   var hint=!full?'<p class="muted" style="margin:8px 0 2px">Идёт поиск по совпадению с последними цифрами — при вводе полного номера сузится.</p>':'';
@@ -16159,7 +16149,7 @@ function nfYDraw(){
     if(r.deleted||!isOpen(r)||!r.mapLat||!r.mapLng)return;
     var hh=houseById(r.houseId);
     UI.nfYmap.geoObjects.add(new ymaps.Placemark([r.mapLat,r.mapLng],{
-      balloonContentHeader:'<b>№'+r.num+'</b> · '+esc(r.category||''),
+      balloonContentHeader:'<b>'+qNum(r)+'</b> · '+esc(r.category||''),
       balloonContentBody:(r.apart?'кв. '+esc(r.apart)+', ':'')+esc(hh?hh.name:'—')+
         '<div style="margin-top:6px"><button class="btn s" onclick="openReq(\''+r.id+'\')">Открыть заявку</button></div>'
     },{preset:'islands#circleDotIcon',iconColor:'#f2a03d'}));
@@ -16816,8 +16806,6 @@ function reqSaveFromModal(m){
   if(nrt&&rtOf(r2)!==nrt){r2.rtype=nrt;parts.push('Вид: '+rtName(nrt));}
   var nsrc=m.querySelector('#m-src')?m.querySelector('#m-src').value:null;
   if(nsrc!==null&&(nsrc||'')!==(r2.src||'')){r2.src=nsrc;parts.push('Источник: '+srcName(nsrc));}
-  var ncre=m.querySelector('#m-cre')?m.querySelector('#m-cre').value:null;
-  if(ncre!==null&&String(ncre||'')!==String(r2.createdBy||'')){r2.createdBy=String(ncre||'');parts.push('Поставил: '+(ncre||'—'));}
   if(nsrc==='statement'){
     var ninnum=m.querySelector('#m-innum')?m.querySelector('#m-innum').value.trim():null;
     if(ninnum!==null&&ninnum!==(r2.innum||'')){r2.innum=ninnum;parts.push('Входящий №: '+(ninnum||'снят'));}
@@ -16855,10 +16843,10 @@ function buildAct(r){
   var mats=r.materials||[];
   var rows=mats.map(function(m,i){return '<tr><td style="text-align:center">'+(i+1)+'</td><td>'+esc(m.name)+'</td><td style="text-align:center">'+esc(m.qty||'')+'</td></tr>';}).join('');
   var dt=new Date(r.updatedAt||now().getTime()).toLocaleDateString('ru-RU');
-  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Акт №'+r.num+'</title>'+
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Акт '+qNum(r)+'</title>'+
     '<style>body{font-family:Arial,Helvetica,sans-serif;font-size:14px;margin:24px;color:#111}h1{font-size:19px;text-align:center;margin:6px 0}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #333;padding:6px 8px;font-size:13px}th{background:#eee}.row{margin:7px 0}.sig{margin-top:48px;width:100%}.sig td{border:none;padding:6px 0}</style></head><body>'+
     '<h1>Акт выполненных работ</h1>'+
-    '<div style="text-align:center">'+esc(S.settings.orgName||'УК «Светлый»')+' · заявка №'+r.num+' от '+esc(fmt(r.createdAt))+'</div>'+
+    '<div style="text-align:center">'+esc(S.settings.orgName||'УК «Светлый»')+' · заявка '+qNum(r)+' от '+esc(fmt(r.createdAt))+'</div>'+
     '<div class="row"><b>Адрес:</b> '+(h?((h.quarter?h.quarter+'-':'')+esc(h.name)):'—')+(r.entr?', подъезд '+esc(r.entr):'')+(r.apart?', кв. '+esc(r.apart):'')+(r.address?', '+esc(r.address):'')+'</div>'+
     '<div class="row"><b>Заявитель:</b> '+esc(r.name||'—')+(r.phone?' ('+esc(r.phone)+')':'')+'</div>'+
     '<div class="row"><b>Тип заявки:</b> '+esc(r.category)+(r.urgency&&r.urgency!=='usual'?', '+urName(r.urgency):'')+'</div>'+
@@ -16963,7 +16951,7 @@ document.addEventListener('click',function(e){
 function guarRepHtml(reqs){
   var gs=reqs.filter(function(r){return r.guar;}).sort(function(a,b){return b.createdAt-a.createdAt;});
   var rows=gs.map(function(r){
-    return '<tr><td>№'+r.num+'</td><td>'+fmt(r.createdAt)+'</td><td>'+esc(reqAddrOf(r))+'</td><td>'+esc(r.category||'—')+'</td>'+
+    return '<tr><td>'+qNum(r)+'</td><td>'+fmt(r.createdAt)+'</td><td>'+esc(reqAddrOf(r))+'</td><td>'+esc(r.category||'—')+'</td>'+
       '<td><span class="btn s" style="cursor:pointer" onclick="guarSent(\''+r.id+'\')">'+esc(r.guarSent||'— указать —')+'</span></td>'+
       '<td>'+guarMediaChip(r)+'</td>'+
       '<td>'+reqBadge(r)+'</td></tr>';
@@ -17034,7 +17022,7 @@ function guarMedOpen2(rid,idx){
 function printGuar(){
   var gs=live(S.requests).filter(function(r){return r.guar;}).sort(function(a,b){return a.createdAt-b.createdAt;});
   var rows=gs.map(function(r){
-    return '<tr><td>'+r.num+'</td><td>'+fmt(r.createdAt)+'</td><td>'+esc(reqAddrOf(r))+'</td><td>'+esc(r.category||'—')+'</td><td>'+esc(r.guarSent||'')+'</td><td>'+(guarMediaOf(r).length?('📎 '+guarMediaOf(r).length):'')+'</td><td>'+esc(stName(r.status))+'</td></tr>';
+    return '<tr><td>'+(r.num||'—')+'</td><td>'+fmt(r.createdAt)+'</td><td>'+esc(reqAddrOf(r))+'</td><td>'+esc(r.category||'—')+'</td><td>'+esc(r.guarSent||'')+'</td><td>'+(guarMediaOf(r).length?('📎 '+guarMediaOf(r).length):'')+'</td><td>'+esc(stName(r.status))+'</td></tr>';
   }).join('');
   var html='<html><head><meta charset="utf-8"><title>Гарантия</title><style>body{font-family:Arial,sans-serif;font-size:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}h2{margin:0 0 4px}</style></head><body>'+
     '<h2>'+esc(S.settings.orgName||'УК «Светлый»')+' — гарантийные заявки (ООО «Антей»)</h2><div style="margin-bottom:6px">Дата печати: '+fmt(now().getTime())+' · заявок: '+gs.length+'</div>'+
@@ -17936,7 +17924,7 @@ function dueDisplay(r){
 }
 function histRow(r){
   return '<div class="mrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')">'+
-    '<div><b>№'+r.num+'</b> · '+addrBold(r)+'</div>'+
+    '<div><b>'+qNum(r)+'</b> · '+addrBold(r)+'</div>'+
     '<div style="white-space:nowrap">'+fmt(r.createdAt)+' '+reqBadge(r)+(r.urgency!=='usual'?' '+urBadge(r):'')+(isBotReq(r)?botBadge():'')+debtBadge(r)+typeBadge(r)+'</div></div>';
 }
 function hcVsBlock(h){
@@ -18132,7 +18120,7 @@ function dupCheckBox(boxId,houseId,ap){
   var kv=act.filter(function(r){return rtOf(r)!=='dom';});
   var kvA=ap?kv.filter(apEq):kv,kvH=ap?kv.filter(function(r){return !apEq(r);}):null;
   function dRow(r){
-    return '<div class="mrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')"><div><b>№'+r.num+'</b> · '+esc(r.apart?'кв. '+r.apart+' · ':'')+esc(snip(r.desc,44))+'</div><div style="white-space:nowrap">'+reqBadge(r)+typeBadge(r)+urBadge(r)+(r.paid?' · 💰':'')+'</div></div>';
+    return '<div class="mrow" style="cursor:pointer" onclick="openReq(\''+r.id+'\')"><div><b>'+qNum(r)+'</b> · '+esc(r.apart?'кв. '+r.apart+' · ':'')+esc(snip(r.desc,44))+'</div><div style="white-space:nowrap">'+reqBadge(r)+typeBadge(r)+urBadge(r)+(r.paid?' · 💰':'')+'</div></div>';
   }
   function col(arr,arr2){
     return (arr.length?arr.map(dRow).join(''):'<div class="muted" style="padding:2px 0">нет</div>')+(arr2&&arr2.length?'<div style="margin-top:4px;font-weight:600">Другие квартиры — '+arr2.length+':</div>'+arr2.map(dRow).join(''):'');
@@ -18350,7 +18338,7 @@ function wmobRow(r){
   if(!sv&&isOpen(r))cnt=(r.notes||[]).length+(r.photos||[]).length+(r.resultPhotos||[]).length;
   var res='';try{var _cr=chatRes(r);res=_cr?_cr.text:(r.result||'');}catch(eRv){res=r.result||'';}
   return '<div class="wmo-row'+(overdue?' wmo-over':'')+'" data-lid="'+r.id+'" onclick="openReq(\''+r.id+'\')">'+
-    '<div class="wmo-row-t"><span class="wmo-pill'+(overdue?' ov':'')+'">'+(isOpen(r)?'В работе':'Завершена')+'</span><b>№'+r.num+'</b><b class="wmo-addr">'+addr+'</b>'+(cnt?'<span class="nbadge">'+cnt+'</span>':'')+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span>':'')+((r.src==='gis'||r.gis)?'<span class="badge b-gis">ГИС</span>':'')+'</div>'+
+    '<div class="wmo-row-t"><span class="wmo-pill'+(overdue?' ov':'')+'">'+(isOpen(r)?'В работе':'Завершена')+'</span><b>'+qNum(r)+'</b><b class="wmo-addr">'+addr+'</b>'+(cnt?'<span class="nbadge">'+cnt+'</span>':'')+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span>':'')+((r.src==='gis'||r.gis)?'<span class="badge b-gis">ГИС</span>':'')+'</div>'+
     (r.desc?'<div class="wmo-desc">'+esc(r.desc)+'</div>':'')+
     (res?'<div class="wmo-res">✓ '+esc(res)+'</div>':'')+
     '<div class="wmo-meta"><span>'+esc(r.category)+'</span>'+(r.dueDate?'<span class="wmo-due'+(overdue?' ov':'')+'">⏳ '+esc(dueDisplay(r))+'</span>':'')+'<span class="wmo-time">'+fmt(r.createdAt)+'</span></div>'+
@@ -18390,7 +18378,7 @@ function openReqWMob(id){
   var addr=wmobAddr(r);
   m.innerHTML='<div class="modal wmob-modal" id="mbox">'+
     '<div class="wmo-head">'+
-      '<div class="wmo-head-t"><b>№'+r.num+'</b>'+reqBadge(r)+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span> <span class="urtimer" data-created="'+r.createdAt+'" data-rid="'+r.id+'" id="urtimer"></span>':urBadge(r))+'</div>'+
+      '<div class="wmo-head-t"><b>'+qNum(r)+'</b>'+reqBadge(r)+(r.urgency==='ur'?'<span class="badge b-ur">Аварийная</span> <span class="urtimer" data-created="'+r.createdAt+'" data-rid="'+r.id+'" id="urtimer"></span>':urBadge(r))+'</div>'+
       '<button class="wmo-x" id="m-close2">✕</button>'+
     '</div>'+
     '<div class="wmo-addrbig">'+addr+(r.address?'<div style="font-size:14px;font-weight:600;color:var(--mut);margin-top:2px">'+esc(r.address)+'</div>':'')+'</div>'+
@@ -18453,7 +18441,7 @@ function vMine(){
     var up=cnt>0;
     var anim=(UI._animSettle===r.id?' anim-settle':'')+((UI._newReqs||[]).indexOf(r.id)>=0&&now().getTime()<(UI._newReqsT||0)?' anim-drop':'');
     return '<div class="lcard'+anim+'" data-lid="'+r.id+'" style="'+(up?'background:linear-gradient(90deg,rgba(240,176,70,.16),rgba(240,176,70,.04));box-shadow:inset 3px 0 0 #f0b046;':'')+'padding:12px 13px" onclick="openReq(\''+r.id+'\')">'+
-      '<div class="lc-top"><b>№'+r.num+'</b> <b>'+addr+'</b>'+(r.address?'<span class="muted"> · '+esc(r.address)+'</span>':'')+(cnt?' <span class="nbadge">'+cnt+'</span>':'')+typeBadge(r)+urBadge(r)+
+      '<div class="lc-top"><b>'+qNum(r)+'</b> <b>'+addr+'</b>'+(r.address?'<span class="muted"> · '+esc(r.address)+'</span>':'')+(cnt?' <span class="nbadge">'+cnt+'</span>':'')+typeBadge(r)+urBadge(r)+
         '<span style="margin-left:auto" class="wpill '+(overdue?'red':(isOpen(r)?'':'ok'))+'">'+reqBadge(r).replace(/<[^>]*>/g,'').trim()+'</span></div>'+
       (r.desc?'<div class="lc-desc">'+esc(r.desc)+'</div>':'')+
       '<div class="lc-meta"><span>'+fmt(r.createdAt)+'</span><span>'+esc(r.category)+'</span>'+
@@ -18465,7 +18453,7 @@ function vMine(){
     var up2=newEvents(r).total>0;
     return '<div class="card" style="cursor:pointer'+(up2?';background:linear-gradient(90deg,rgba(240,176,70,.16),rgba(240,176,70,.04));box-shadow:inset 3px 0 0 #f0b046':'')+'" onclick="openReq(\''+r.id+'\')">'+
       '<div class="row" style="align-items:center;justify-content:space-between">'+
-        '<div><b>№'+r.num+'</b>'+seenBadge(r)+' · '+addrBold(r)+(r.address?', '+esc(r.address):'')+'</div>'+
+        '<div><b>'+qNum(r)+'</b>'+seenBadge(r)+' · '+addrBold(r)+(r.address?', '+esc(r.address):'')+'</div>'+
         '<div>'+reqBadge(r)+typeBadge(r)+(r.urgency!=='usual'?' '+urBadge(r):'')+'</div>'+
       '</div>'+
       '<div style="margin-top:6px">'+esc(r.desc)+'</div>'+
@@ -18517,7 +18505,7 @@ function hqRow(r){
   var overdue=isOpen(r)&&r.dueDate&&dueTs(r)<now().getTime();
   var bg=overdue?'background:#fdecec;border-radius:8px;':(isOpen(r)?'':'background:#e9f7ef;border-radius:8px;');
   return '<div class="mrow" style="cursor:pointer;'+bg+'" onclick="openReq(\''+r.id+'\')">'+
-    '<div><b>№'+r.num+'</b>'+(r.apart?' <span class="muted">кв. '+esc(r.apart)+'</span>':'')+' · '+esc(r.category)+(r.urgency!=='usual'?' '+urBadge(r):'')+'</div>'+
+    '<div><b>'+qNum(r)+'</b>'+(r.apart?' <span class="muted">кв. '+esc(r.apart)+'</span>':'')+' · '+esc(r.category)+(r.urgency!=='usual'?' '+urBadge(r):'')+'</div>'+
     '<div style="white-space:nowrap">'+reqBadge(r)+(r.dueDate?' <span class="muted">'+esc(dueDisplay(r))+'</span>':'')+(workerName(r.workerId)?' <span class="muted">'+esc(workerName(r.workerId))+'</span>':'')+'</div></div>';
 }
 function vHq(){
@@ -18845,7 +18833,7 @@ function hdQuickActs(kind,a,q,h,kv){
 }
 function hdReqHtml(q,h,reqs){
   return reqs.map(function(r){
-    return '<div style="margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><a href="javascript:void(0)" onclick="openReq(\''+r.id+'\')">#'+r.num+' '+esc(r.category)+' · '+esc(stName(r.status))+'</a></div>';
+    return '<div style="margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><a href="javascript:void(0)" onclick="openReq(\''+r.id+'\')">#'+(r.num||'—')+' '+esc(r.category)+' · '+esc(stName(r.status))+'</a></div>';
   }).join('');
 }
 function hdAptActsHtml(q,h,a){
@@ -18856,7 +18844,7 @@ function hdAptActsHtml(q,h,a){
   acts.sort(function(x,y){return (y.r.updatedAt||y.p.t||0)-(x.r.updatedAt||x.p.t||0);});
   if(!acts.length)return '<span class="muted">Актов по квартире нет</span>';
   return '<div style="display:flex;flex-wrap:wrap;gap:6px">'+acts.map(function(x){
-    return '<div class="archact" title="Акт · заявка №'+x.r.num+'" onclick="actShow(\''+hdJ(x.p.cloud)+'\')">'+(x.p.pv?'<img data-actpv="'+esc(x.p.pv)+'" alt="акт" loading="lazy">':'📄')+'</div>';
+    return '<div class="archact" title="Акт · заявка '+qNum(x.r)+'" onclick="actShow(\''+hdJ(x.p.cloud)+'\')">'+(x.p.pv?'<img data-actpv="'+esc(x.p.pv)+'" alt="акт" loading="lazy">':'📄')+'</div>';
   }).join('')+'</div>';
 }
 function hdPanelHtml(q,h,apts){
@@ -18940,7 +18928,7 @@ function hdActsMonthHtml(reqs){
   Object.keys(byM).sort().reverse().forEach(function(m){
     var lbl=m.slice(5)+'.'+m.slice(0,4);
     var chips=byM[m].map(function(x){
-      return '<div class="archact" title="Акт · заявка №'+x.r.num+'" onclick="actShow(\''+hdJ(x.p.cloud)+'\')">'+(x.p.pv?'<img data-actpv="'+esc(x.p.pv)+'" alt="акт" loading="lazy">':'📄')+'</div>';
+      return '<div class="archact" title="Акт · заявка '+qNum(x.r)+'" onclick="actShow(\''+hdJ(x.p.cloud)+'\')">'+(x.p.pv?'<img data-actpv="'+esc(x.p.pv)+'" alt="акт" loading="lazy">':'📄')+'</div>';
     }).join('');
     parts.push('<div class="hd-month"><b>'+esc(lbl)+'</b> <span class="muted">'+byM[m].length+'</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">'+chips+'</div></div>');
   });
@@ -19409,7 +19397,7 @@ function houseInfoBlock(r){
   if(act.length)actHtml=act.map(function(ar){
     var overdue=ar.dueDate&&dueTs(ar)<now().getTime();
     return '<div style="margin:'+(wm?'4px 0':'2px 0')+';font-size:'+fs2+'px;cursor:pointer" onclick="openReq(\''+ar.id+'\')">'+
-      '<b style="color:'+(overdue?'#f2707a':'#7fe0ae')+'">№'+ar.num+'</b> · '+esc(ar.category)+(ar.urgency!=='usual'?' · <b style="color:#f0b046">'+urName(ar.urgency)+'</b>':'')+
+      '<b style="color:'+(overdue?'#f2707a':'#7fe0ae')+'">'+qNum(ar)+'</b> · '+esc(ar.category)+(ar.urgency!=='usual'?' · <b style="color:#f0b046">'+urName(ar.urgency)+'</b>':'')+
       (ar.apart?' · кв. '+esc(ar.apart):'')+(ar.entr?', п.'+esc(ar.entr):'')+
       '</div>';
   }).join('');
@@ -19916,7 +19904,7 @@ function memScan(){
     Object.keys(m.parts).forEach(function(k){if(m.parts[k]>20000)lines.push('  · '+k+': '+fmtSize(m.parts[k]));});
     lines.push('');
     lines.push('Самые тяжёлые заявки:');
-    m.tops.forEach(function(t){lines.push('  · №'+t.num+' '+t.h+(t.ap?'-'+t.ap:'')+' — '+fmtSize(t.sz)+(t.n?' (фото '+t.n+')':''));});
+    m.tops.forEach(function(t){lines.push('  · '+(t.num?('№'+t.num+' '):'')+t.h+(t.ap?'-'+t.ap:'')+' — '+fmtSize(t.sz)+(t.n?' (фото '+t.n+')':''));});
     out.textContent=lines.join('\n');
   });
 }
@@ -20112,7 +20100,7 @@ function groupsHtml(){
       var st=stName(r.status);
       return '<div class="gcard" draggable="true" data-rid="'+r.id+'" onclick="openReq(\''+r.id+'\')">'
         +'<span class="gret" onclick="event.stopPropagation();grpPut(\''+r.id+'\',null)" title="Вернуть в общий список">↩</span>'
-        +'<span class="gn">№'+r.num+'</span> '+esc(snip(r.desc||'',60))
+        +'<span class="gn">'+qNum(r)+'</span> '+esc(snip(r.desc||'',60))
         +' <span class="gst">· '+esc(st)+'</span></div>';
     }).join('');
     if(!open&&all.length>3)items+='<div class="gmore" onclick="grpExpand(\''+g.id+'\')">＋ ещё '+(all.length-3)+'</div>';
@@ -20473,7 +20461,6 @@ function openReq(id){
       '<div class="field" style="flex:1;min-width:150px;margin:0"><input id="m-phone" type="tel" inputmode="tel" placeholder="Телефон" value="'+esc(r.phone||'')+'"></div></div>'+
       (debtorsByPhone(r.phoneKey||normPhone(r.phone||'')).length?'<div class="k">Долг</div><div>'+debtHtml(debtorsByPhone(r.phoneKey||normPhone(r.phone||'')))+'</div>':'')+
       '<div class="k">Источник</div><div class="field" style="margin:0"><select id="m-src" onchange="mSrcChk(this.value)">'+srcOpts(r.src||(isBotReq(r)?'bot':''))+'</select></div>'+
-      '<div class="k">Поставил</div><div class="field" style="margin:0"><select id="m-cre">'+creOpts(createdByOf(r))+'</select></div>'+
       '<div class="k" id="m-innum-k"'+(((r.src||(isBotReq(r)?'bot':''))==='statement')?'':' style="display:none"')+'>Входящий №</div><div class="field" id="m-innumbox"'+(((r.src||(isBotReq(r)?'bot':''))==='statement')?' style="margin:0"':' style="margin:0;display:none"')+'><input id="m-innum" value="'+esc(r.innum||'')+'" placeholder="вх. №"></div>'+
       '<div class="k">Вид заявки</div><div class="field" style="margin:0"><select id="m-rt"><option value="kv"'+(rtOf(r)!=='dom'?' selected':'')+'>Квартирная</option><option value="dom"'+(rtOf(r)==='dom'?' selected':'')+'>Общедомовая</option></select></div>'+
       '<div class="k">Тип заявки</div><div class="field" style="margin:0"><select id="m-cat">'+CATS.map(function(c){return '<option'+(r.category===c?' selected':'')+'>'+esc(c)+'</option>';}).join('')+(CATS.indexOf(r.category)<0&&r.category?'<option selected>'+esc(r.category)+'</option>':'')+'</select></div>'+
@@ -20605,7 +20592,7 @@ function openReq(id){
   dndBind(m,r);
   vidHydrate(m);
   m.querySelector('#m-del').onclick=function(){
-    if(!confirm('Удалить заявку №'+r.num+'?'))return;
+    if(!confirm('Удалить заявку '+qNum(r)+'?'))return;
     r.deleted=true;r.updatedAt=now().getTime();save();commit();closeModal();render();
   };
   var mhb=null;for(var mi2=0;mi2<S.houses.length;mi2++)if(S.houses[mi2].id===r.houseId)mhb=S.houses[mi2];
@@ -21187,7 +21174,7 @@ function chatTitle(r){
   if(r.apart)parts.push('кв. '+esc(r.apart));
   if(r.entr){var en=String(r.entr).trim();var suf='й';var last=en.slice(-1);if(en.slice(-2)!=='11'&&en.slice(-2)!=='12'&&en.slice(-2)!=='13'&&en.slice(-2)!=='14'){if(last==='1')suf='ый';else if(last==='2')suf='ой';else if(last==='3')suf='ий';}parts.push(esc(en)+'-'+suf+' подъезд');}
   if(r.address)parts.push(esc(r.address));
-  var t='Заявка №'+r.num+(parts.length?' — '+parts.join(', '):'');
+  var t=(r.num?('Заявка №'+r.num):'Подзадача')+(parts.length?' — '+parts.join(', '):'');
   return '<b style="font-size:19px">'+t+'</b>';
 }
 function resBarHtml(r){
@@ -21967,7 +21954,7 @@ function closeModal(){
 }
 
 function shareText(r){
-  return ['Заявка №'+r.num+' — УК «Светлый»',
+  return [(r.num?('Заявка №'+r.num):'Подзадача')+' — УК «Светлый»',
     'Дом: '+houseName(r.houseId)+(r.complexText||''),
     'Категория: '+r.category+(r.urgency!=='usual'?' ('+urName(r.urgency)+')':''),
     'Описание: '+r.desc,
@@ -22291,7 +22278,7 @@ function vArch(){
     '</div>'+
     (all.length?'<table class="listtbl"><thead><tr><th>№</th><th>Создана</th><th>Дом / адрес</th><th>Категория</th><th>Статус</th><th>Источник</th><th>Акт</th><th>Возврат</th></tr></thead><tbody>'+
       all.map(function(r){return '<tr class="click'+rowCls(r)+(['done','rej'].indexOf(r.status)>=0?' rw-done':'')+'" data-id="'+r.id+'">'+
-        '<td><b>№'+r.num+'</b>'+(r.deleted?' <span class="badge b-rej">удалена</span>':'')+(r.arc&&!r.deleted&&!isOpen(r)?' <span class="badge" style="background:rgba(240,176,70,.18);color:#f0b046">📦 скрыта с главной</span>':'')+'</td>'+
+        '<td><b>'+qNum(r)+'</b>'+(r.deleted?' <span class="badge b-rej">удалена</span>':'')+(r.arc&&!r.deleted&&!isOpen(r)?' <span class="badge" style="background:rgba(240,176,70,.18);color:#f0b046">📦 скрыта с главной</span>':'')+'</td>'+
         '<td>'+fmt(r.createdAt)+'</td>'+
         '<td>'+addrBold(r)+(r.address?'<div class="muted">'+esc(r.address)+'</div>':'')+'<div class="muted" style="margin-top:2px">'+esc(snip(r.desc,70))+'</div></td>'+
         '<td>'+esc(r.category)+typeBadge(r)+'</td>'+
@@ -24482,7 +24469,7 @@ function mkCardHtml(r,i,h){
   var cls=isOpen(r)?'':' mk-done';
   return '<div class="mk-card'+cls+'" data-mkr="'+r.id+'" style="left:'+Math.round(p[0])+'px;top:'+Math.round(p[1])+'px">'
     +(lp?'<span class="mk-cre" data-mkre="'+r.id+'" title="Вернуть карточку к дому">↩</span>':'')
-    +'<div class="mk-card-h"><b>№'+r.num+'</b> '+(r.category?esc(r.category):'')+'</div>'
+    +'<div class="mk-card-h"><b>'+qNum(r)+'</b> '+(r.category?esc(r.category):'')+'</div>'
     +'<div class="mk-card-t">'+esc(String(r.desc||'').slice(0,64))+'</div>'
     +'<div class="mk-card-f">'+esc(st)+(wr?' · '+esc(wr):'')+' · '+esc(addr)+'</div>'
     +mkMedRowHtml(r)
@@ -25022,7 +25009,7 @@ function mkAutoLink(o){
       var hit=nums[rn]||(String(r.desc||'').trim().toLowerCase()===tl)||(r.category&&String(r.category).toLowerCase()===tl);
       if(!hit)return;
       var ex=MK.objects.some(function(a){return a.t==='arr'&&!a.del&&a.from===o.id&&a.to==='req:'+r.id;});
-      if(!ex){MK.objects.push({id:mkId(),t:'arr',from:o.id,to:'req:'+r.id,mu:mkNow()});mkToast('стрелка к заявке №'+r.num);}
+      if(!ex){MK.objects.push({id:mkId(),t:'arr',from:o.id,to:'req:'+r.id,mu:mkNow()});mkToast('стрелка к заявке '+(r.num?('№'+r.num):''));}
     });
   }catch(e){}
 }
