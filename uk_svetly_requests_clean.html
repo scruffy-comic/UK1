@@ -545,6 +545,34 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .kbbar i{flex:1;border-radius:3px;background:#dde3ea}
 .kbmeta{display:flex;gap:8px;font-size:11.5px;color:#64748b}
 .kbempty{font-size:12px;color:#64748b;text-align:center;padding:8px 0}
+/*[839] журнал входящих: строгие карточки и таблица*/
+.kbcol-h{font-weight:400}
+.mailkb .kbcard{height:118px;font-weight:400}
+.kbc-dept{font-weight:300;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbc-t{font-weight:400;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.kbc-f{font-weight:300;font-size:12px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.kbc-m{display:flex;gap:8px;flex-wrap:wrap;font-weight:300;font-size:11.5px;color:#64748b;margin-top:4px}
+.mailtb{width:100%;border-collapse:collapse;font-weight:400}
+.mailtb th{font-weight:400;font-size:12px;color:#64748b;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mailtb td{font-weight:400;font-size:13.5px;padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+.mailtb tr:hover td{background:rgba(20,30,40,.03)}
+.mtd-sub{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.mtd-rn,.mtd-nw,.mtd-dept{white-space:nowrap}
+.mtd-over{color:#c0392b}
+.mtd-soon{color:#b26a00}
+.msel{font-weight:400;font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--txt);padding:3px 5px}
+.mcard{background:var(--card);color:var(--txt);border-radius:14px;max-width:660px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px;font-weight:400}
+.mcard .mtitle{font-weight:400;font-size:15.5px;flex:1;overflow-wrap:anywhere}
+.mcard .btn,.mcard select,.mcard input,.mcard label{font-weight:400}
+.mrow{display:flex;gap:8px;align-items:center}
+.mlab{margin:10px 0 4px;font-size:12.5px;color:#64748b}
+.mbox{margin:10px 0;background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word}
+.mhist{font-size:12.5px;font-weight:300}
+.mailkb .btn,.mailkb .btn *{font-weight:400}
+.mailkb .mini{font-weight:300}
+.mailkb b,.mailkb strong{font-weight:400}
+.mailkb .field label{font-weight:400}
+
   .mailkb .kbw{overflow-x:auto;padding-bottom:4px}
   .mailkb .kbcol{min-width:240px;flex:0 0 240px}
   .mailkb .kbcard{border-left-width:4px}
@@ -3755,7 +3783,7 @@ header::after{content:'☰';position:absolute;left:50%;bottom:-1px;transform:tra
     <button data-t="seals">Пломбировка</button>
     <button data-t="water">Вода</button>
     <button data-t="docs">Документооборот</button>
-    <button data-t="mailkan">📬 Канбан</button>
+    <button data-t="mailkan">Канбан</button>
     <button data-t="priem">Приём граждан</button>
     <button data-t="board">📋 Доска</button>
     <button data-t="data">Экспорт / Настройки</button>
@@ -10081,17 +10109,20 @@ function docStaticMap(){
   img.onerror=function(){var n=document.getElementById('dmapnote');if(n)n.textContent='Снимок карты не загрузился — панель справа работает всегда.';};
 }
 function docMapOpen(id){docOpen(id);}
-/* ================= [838] ПОЧТА (документооборот + канбан) ================= */
+/* ================= [839] ЖУРНАЛ ВХОДЯЩИХ (почта, заявления, звонки) ================= */
 var MAIL_DISK='disk:/УК/почта_база.json';
 var MAIL_DEPTS=[
-  {k:'none',n:'📥 Входящие',c:'#94a3b8'},
-  {k:'jurist',n:'👨‍⚖️ Юрист',c:'#0f9d58'},
-  {k:'rasch',n:'🧮 Расчётный',c:'#e8a13d'},
-  {k:'buh',n:'💰 Бухгалтерия',c:'#8b5cf6'},
-  {k:'dir',n:'👔 Директор',c:'#2f7dd1'},
-  {k:'done',n:'✅ Исполнено',c:'#64748b'}
+ {k:'none',n:'Входящие',c:'#94a3b8'},
+ {k:'jurist',n:'Юрист',c:'#0f9d58'},
+ {k:'rasch',n:'Расчётный',c:'#e8a13d'},
+ {k:'buh',n:'Бухгалтерия',c:'#8b5cf6'},
+ {k:'dir',n:'Директор',c:'#2f7dd1'},
+ {k:'done',n:'Исполнено',c:'#64748b'}
 ];
+var MAIL_SRC=[{k:'mail',n:'Почта'},{k:'scan',n:'Заявление'},{k:'call',n:'Звонок'}];
 function mailDept(k){for(var i=0;i<MAIL_DEPTS.length;i++)if(MAIL_DEPTS[i].k===k)return MAIL_DEPTS[i];return MAIL_DEPTS[0];}
+function mailSrc(k){for(var i=0;i<MAIL_SRC.length;i++)if(MAIL_SRC[i].k===k)return MAIL_SRC[i];return MAIL_SRC[0];}
+function mailSrcN(k){return mailSrc(k||'mail').n;}
 function mailAll(){return (S.mails||[]).filter(function(m){return m&&!m.deleted;});}
 function mailById(id){var a=mailAll();for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
 function mailCanEdit(){return docCanEditJob()||directorMode();}
@@ -10117,6 +10148,21 @@ function mailNotifyIds(k){
   return ids;
 }
 function mailFmtTs(ts){try{var d=new Date(ts||0);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}catch(e){return '';}}
+function mailWList(){return (S.workers||[]).filter(function(w){return w&&!w.deleted;});}
+function mailWName(wid){var a=mailWList();for(var i=0;i<a.length;i++)if(String(a[i].id)===String(wid)){var n=String(a[i].full||a[i].name||'').trim();return n||'—';}return '—';}
+function mailWOpts(sel){var a=mailWList();var h='';for(var i=0;i<a.length;i++){var w=a[i];var n=String(w.full||w.name||'').trim()||('ID '+w.id);h+='<option value="'+w.id+'"'+(String(w.id)===String(sel||'')?' selected':'')+'>'+esc(n)+'</option>';}return h;}
+function mailDay0(){return new Date(now().getTime()+3*3600e3).toISOString().slice(0,10);}
+function mailDayPlus(n){return new Date(now().getTime()+3*3600e3+n*86400e3).toISOString().slice(0,10);}
+function mailDueCls(m){if(!m||!m.due||(m.st==='done')||(m.cat||'none')==='done')return '';if(m.due<mailDayPlus(0))return 'mtd-over';if(m.due<=mailDayPlus(1))return 'mtd-soon';return '';}
+function mailEnsureRn(){
+  var arr=mailAll().slice().sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+  var ch=false;
+  for(var i=0;i<arr.length;i++){var m=arr[i];if(!m.rn){m.rn='Вх-'+(i+1);ch=true;}}
+  if(ch)save();
+  return ch;
+}
+function mailRn(m){return m&&m.rn?String(m.rn):'—';}
+function mailHistPush(m,txt){m.hist=m.hist||[];m.hist.push({ev:'log',txt:txt,who:whoAm(),ts:now().getTime()});if(m.hist.length>30)m.hist=m.hist.slice(-30);}
 function mailMerge(cloud){
   if(!cloud||!Array.isArray(cloud.mails))return;
   var by={};mailAll().forEach(function(m){by[m.id]=m;});
@@ -10147,7 +10193,6 @@ function mailCloudSave(cb){
   }).then(function(u){
     return fetch(u.href,{method:'PUT',body:JSON.stringify(payload),headers:{'Content-Type':'application/octet-stream'}});
   }).then(function(r2){if(cb)cb(r2.status>=200&&r2.status<300);}).catch(function(){if(cb)cb(false);});}
-  /* [838] перед записью подтягиваем облако, чтобы не затереть notified от бота */
   fRetry(API+'/resources/download?path='+encodeURIComponent(MAIL_DISK),{headers:authH()}).then(function(r){
     if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
   }).then(function(j){return (j&&j.href)?fRetry(j.href).then(function(f){return f.ok?f.json():null;}):null;}).then(function(obj){
@@ -10157,11 +10202,17 @@ function mailCloudSave(cb){
 function mailCard(m){
   var d=mailDept(m.cat||'none');
   var fs=(m.files||[]).length;
-  return '<div class="kbcard" draggable="true" data-mid="'+m.id+'" ondragstart="mailKbStart(event,this)" ondragend="this.classList.remove(\'drag\')" onclick="mailOpen(\''+m.id+'\')" style="border-left:4px solid '+d.c+'">'+
-   '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="mini" style="color:'+d.c+'">'+esc(d.n)+'</span>'+(m.st==='work'?'<span class="mini" style="color:#e8a13d">⚡ в работе</span>':'')+'</div>'+
-   '<div style="font-weight:700;margin:2px 0 0;overflow-wrap:anywhere">'+esc(m.subj||'(без темы)')+'</div>'+
-   '<div class="mini" style="margin:2px 0 0;overflow-wrap:anywhere">'+esc(m.from||'—')+'</div>'+
-   '<div class="kbmeta"><span>🕒 '+esc(mailFmtTs(m.ts))+'</span>'+(fs?'<span>📎 '+fs+'</span>':'')+((m.hist||[]).length?'<span style="margin-left:auto">🔁 '+m.hist.length+'</span>':'')+'</div></div>';
+  var over=mailDueCls(m);
+  return '<div class="kbcard" draggable="true" data-mid="'+m.id+'" ondragstart="mailKbStart(event,this)" ondragend="this.classList.remove(\'drag\')" onclick="mailOpen(\''+m.id+'\')" style="border-left:3px solid '+d.c+'">'+
+   '<div class="kbc-dept" style="color:'+d.c+'">'+esc(d.n)+(m.st==='work'?' · в работе':'')+'</div>'+
+   '<div class="kbc-t" title="'+esc(m.subj||'')+'">'+esc(mailRn(m)+' · '+(m.subj||'(без темы)'))+'</div>'+
+   '<div class="kbc-f" title="'+esc(m.from||'')+'">'+esc(mailSrcN(m.src)+' · '+(m.from||'—'))+'</div>'+
+   '<div class="kbc-m"><span>'+esc(mailFmtTs(m.ts))+'</span>'+
+   (m.due?'<span class="'+over+'">'+esc(m.due)+'</span>':'')+
+   (fs?'<span>'+fs+' файл</span>':'')+
+   (m.assign?'<span>'+esc(mailWName(m.assign))+'</span>':'')+
+   ((m.watch||[]).length?'<span>набл. '+(m.watch.length)+'</span>':'')+
+   '</div></div>';
 }
 function mailKbStart(ev,el){ev.stopPropagation();try{ev.dataTransfer.setData('text/plain',el.getAttribute('data-mid')||'');}catch(e){}
  MAIL_DRAG=el.getAttribute('data-mid')||'';el.classList.add('drag');}
@@ -10171,21 +10222,62 @@ var MAIL_DRAG='';
 function mailSetCat(id,k){
   var m=mailById(id);if(!m||!k)return;
   if((m.cat||'none')===k)return;
-  if(!mailCanEdit()){toast('Нет прав на разбор почты');return;}
+  if(!mailCanEdit()){toast('Нет прав на разбор входящих');return;}
   m.hist=m.hist||[];m.hist.push({cat:m.cat||'none',who:whoAm(),ts:now().getTime()});
   if(m.hist.length>30)m.hist=m.hist.slice(-30);
   m.cat=k;m.st='new';
+  if(k==='done'){m.st='done';m.doneTs=now().getTime();}
+  else{m.doneTs=0;}
   m.movedTs=now().getTime();m.updatedAt=now().getTime();
   m.notifyIds=mailNotifyIds(k);m.notified=false;
   save();mailCloudSave();
-  toast('Письмо → '+mailDept(k).n+(m.notifyIds.length?' — уведомим через бота':''));
+  toast('Запись перенесена: '+mailDept(k).n+(m.notifyIds.length?' — уведомим через бота':''));
   render();
 }
 function mailSt(id,st){
-  var m=mailById(id);if(!m)return;
-  m.st=st;m.updatedAt=now().getTime();save();mailCloudSave();render();
+  var m=mailById(id);if(!m||!st)return;
+  if(m.st===st)return;
+  m.st=st;
+  if(st==='done')m.doneTs=now().getTime();else m.doneTs=0;
+  mailHistPush(m,st==='done'?'Отмечено исполненным':(st==='work'?'Взято в работу':'Возвращено в новые'));
+  m.updatedAt=now().getTime();save();mailCloudSave();render();
 }
-function mailDelAsk(id){var m=mailById(id);if(!m)return;if(!confirm('Удалить письмо «'+(m.subj||'(без темы)')+'»?'))return;
+function mailAssign(id,wid){
+  var m=mailById(id);if(!m)return;
+  if(String(m.assign||'')===String(wid||''))return;
+  if(!mailCanEdit()){toast('Нет прав');return;}
+  m.assign=wid||'';
+  mailHistPush(m,'Исполнитель: '+(m.assign?mailWName(m.assign):'—'));
+  m.updatedAt=now().getTime();
+  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'');}
+  save();mailCloudSave();render();
+}
+function mailWatchToggle(id,wid){
+  var m=mailById(id);if(!m||!wid)return;
+  m.watch=m.watch||[];
+  var i=-1;for(var j=0;j<m.watch.length;j++)if(String(m.watch[j])===String(wid)){i=j;break;}
+  if(i>=0)m.watch.splice(i,1);else m.watch.push(wid);
+  mailHistPush(m,'Наблюдатели: '+(m.watch.length?m.watch.map(mailWName).join(', '):'—'));
+  m.updatedAt=now().getTime();save();mailCloudSave();render();
+}
+function mailDue(id,val){
+  var m=mailById(id);if(!m)return;
+  m.due=val||'';
+  mailHistPush(m,'Крайний срок: '+(m.due||'—'));
+  m.updatedAt=now().getTime();save();mailCloudSave();render();
+}
+function mailNotifyBtn(id){
+  var m=mailById(id);if(!m)return;
+  var ids=[];if(m.assign)ids.push(String(m.assign));
+  (m.watch||[]).forEach(function(w){if(w&&ids.indexOf(String(w))<0)ids.push(String(w));});
+  if(!ids.length){if((m.notifyIds||[]).length)ids=m.notifyIds.map(String);else{toast('Не указаны исполнитель и наблюдатели');return;}}
+  m.pushTo=ids.join(',');
+  m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'')+' — проверьте в документообороте';
+  m.updatedAt=now().getTime();save();mailCloudSave();
+  toast('Уведомление уйдёт через бота: '+ids.length);
+  render();
+}
+function mailDelAsk(id){var m=mailById(id);if(!m)return;if(!confirm('Удалить запись «'+(m.subj||'(без темы)')+'» из журнала?'))return;
  m.deleted=true;m.updatedAt=now().getTime();save();mailCloudSave();mailOpenClose();render();}
 function mailOpenClose(){var ov=document.getElementById('mail-ov');if(ov)ov.parentNode.removeChild(ov);}
 function mailRefresh(){mailOpenClose();render();}
@@ -10200,41 +10292,74 @@ function mailOpen(id){
   var ov=document.createElement('div');ov.id='mail-ov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
   ov.onclick=function(ev){if(ev.target===ov)mailOpenClose();};
-  var d=mailDept(m.cat||'none');
-  var hist=(m.hist||[]).slice().reverse().map(function(hh){return '<div style="font-size:12.5px">• '+esc(mailDept(hh.cat).n)+' ← '+esc(hh.who||'')+' · '+esc(mailFmtTs(hh.ts))+'</div>';}).join('');
-  var files=(m.files||[]).map(function(f){return '<button class="btn s" onclick="mailFileOpen(\''+String(f.p||'').replace(/'/g,"\\'")+'\')">📎 '+esc(f.n||'файл')+'</button>';}).join(' ');
-  ov.innerHTML='<div style="background:var(--card);color:var(--txt);border-radius:14px;max-width:640px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px">'+
-   '<div style="display:flex;gap:8px;align-items:center"><div style="font-weight:700;font-size:16px;flex:1;overflow-wrap:anywhere">'+esc(m.subj||'(без темы)')+'</div><button class="btn s" onclick="mailOpenClose()">✕</button></div>'+
-   '<div class="mini" style="margin:6px 0 0">От: '+esc(m.from||'—')+' · '+esc(mailFmtTs(m.ts))+' · вносил(а): '+esc(m.by||'—')+'</div>'+
-   (m.text?'<div style="margin:10px 0;background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word">'+esc(m.text)+'</div>':'')+
-   (files?'<div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">'+files+'</div>':'')+
-   '<div style="margin:10px 0 6px;font-weight:600">Направить:</div>'+
-   '<div style="display:flex;gap:6px;flex-wrap:wrap">'+MAIL_DEPTS.map(function(dd){return '<button class="btn s'+((m.cat||'none')===dd.k?' p':'')+'" onclick="mailSetCat(\''+m.id+'\',\''+dd.k+'\');mailRefresh()">'+esc(dd.n)+'</button>';}).join('')+'</div>'+
-   '<div style="margin:10px 0 6px;font-weight:600">Статус:</div>'+
-   '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn s'+(m.st!=='work'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'new\');mailRefresh()">Новая</button><button class="btn s'+(m.st==='work'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'work\');mailRefresh()">⚡ В работе</button><button class="btn s" onclick="mailSetCat(\''+m.id+'\',\'done\');mailRefresh()">✅ Исполнено</button></div>'+
-   (hist?'<div style="margin:10px 0 0;font-weight:600">История:</div>'+hist:'')+
-   '<div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn s" onclick="mailDelAsk(\''+m.id+'\')">🗑 Удалить</button></div>'+
+  var hist=(m.hist||[]).slice().reverse().map(function(hh){
+    var txt=hh.ev==='log'?String(hh.txt||''):('Отдел: '+mailDept(hh.cat).n);
+    return '<div class="mhist">• '+esc(txt)+' — '+esc(hh.who||'')+' · '+esc(mailFmtTs(hh.ts))+'</div>';
+  }).join('');
+  var files=(m.files||[]).map(function(f){return '<button class="btn s" onclick="mailFileOpen(\''+String(f.p||'').replace(/'/g,"\\'")+'\')">'+esc(f.n||'файл')+'</button>';}).join(' ');
+  var deps=MAIL_DEPTS.map(function(dd){return '<button class="btn s'+((m.cat||'none')===dd.k?' p':'')+'" onclick="mailSetCat(\''+m.id+'\',\''+dd.k+'\');mailRefresh()">'+esc(dd.n)+'</button>';}).join('');
+  var sts='<button class="btn s'+(m.st!=='work'&&m.st!=='done'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'new\');mailRefresh()">Новая</button>'+
+   '<button class="btn s'+(m.st==='work'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'work\');mailRefresh()">В работе</button>'+
+   '<button class="btn s'+(m.st==='done'||m.cat==='done'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'done\');mailRefresh()">Исполнено</button>';
+  var ws=mailWList().map(function(w){
+    var on=false;for(var i=0;i<(m.watch||[]).length;i++)if(String(m.watch[i])===String(w.id))on=true;
+    return '<button class="btn s'+(on?' p':'')+'" onclick="mailWatchToggle(\''+m.id+'\','+JSON.stringify(w.id)+');mailRefresh()">'+esc(String(w.full||w.name||'').trim()||('ID '+w.id))+'</button>';
+  }).join('');
+  ov.innerHTML='<div class="mcard">'+
+   '<div class="mrow"><div class="mtitle">'+esc(mailRn(m)+' · '+(m.subj||'(без темы)'))+'</div><button class="btn s" onclick="mailOpenClose()">Закрыть</button></div>'+
+   '<div class="mini" style="margin:4px 0 0">Источник: '+esc(mailSrcN(m.src))+' · От: '+esc(m.from||'—')+' · Получено: '+esc(mailFmtTs(m.ts))+' · вносил(а): '+esc(m.by||'—')+'</div>'+
+   (m.text?'<div class="mbox">'+esc(m.text)+'</div>':'')+
+   (files?'<div class="mrow" style="flex-wrap:wrap;gap:6px;margin-top:8px">'+files+'</div>':'')+
+   '<div class="mlab">Отдел</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+deps+'</div>'+
+   '<div class="mlab">Статус</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+sts+'</div>'+
+   '<div class="mrow" style="gap:12px;flex-wrap:wrap;margin-top:10px">'+
+     '<div class="field" style="margin:0"><label>Исполнитель</label><select onchange="mailAssign(\''+m.id+'\',this.value)"><option value="">— не назначен —</option>'+mailWOpts(m.assign)+'</select></div>'+
+     '<div class="field" style="margin:0"><label>Крайний срок</label><input type="date" value="'+esc(m.due||'')+'" onchange="mailDue(\''+m.id+'\',this.value)"></div>'+
+   '</div>'+
+   '<div class="mlab">Наблюдатели</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+(ws||'<span class="mini">список сотрудников пуст</span>')+'</div>'+
+   (hist?'<div class="mlab">История</div>'+hist:'')+
+   '<div class="mrow" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn s" onclick="mailNotifyBtn(\''+m.id+'\')">Уведомить в MAX</button><button class="btn s" onclick="mailDelAsk(\''+m.id+'\')">Удалить</button></div>'+
    '</div>';
   document.body.appendChild(ov);
 }
-var MF_FILES=[];
-function mailForm(){
-  MF_FILES=[];
+var MF_FILES=[];var MF_WATCH=[];var MF_SRC='scan';
+function mailFormNew(){
+  MF_FILES=[];MF_WATCH=[];MF_SRC='scan';
   var ov=document.createElement('div');ov.id='mail-fm-ov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
   ov.onclick=function(ev){if(ev.target===ov)mailFormClose();};
-  ov.innerHTML='<div style="background:var(--card);color:var(--txt);border-radius:14px;max-width:620px;width:100%;max-height:84vh;overflow:auto;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px">'+
-   '<div style="font-weight:700;font-size:16px;margin-bottom:10px">📨 Новое письмо во Входящие</div>'+
-   '<div class="field" style="margin-bottom:8px"><label>От кого</label><input id="mf-from" placeholder="Организация / ФИО"></div>'+
-   '<div class="field" style="margin-bottom:8px"><label>Тема</label><input id="mf-subj" oninput="mailHint()" placeholder="например: Претензия по качеству ремонта"></div>'+
-   '<div class="field" style="margin-bottom:8px"><label>Текст письма</label><textarea id="mf-text" rows="6" oninput="mailHint()" style="width:100%;resize:vertical"></textarea></div>'+
+  var srcOpts=MAIL_SRC.map(function(s){return '<option value="'+s.k+'"'+(MF_SRC===s.k?' selected':'')+'>'+esc(s.n)+'</option>';}).join('');
+  var depOpts=MAIL_DEPTS.map(function(d){return '<option value="'+d.k+'"'+(d.k==='none'?' selected':'')+'>'+esc(d.n)+'</option>';}).join('');
+  ov.innerHTML='<div class="mcard" style="max-width:620px">'+
+   '<div class="mtitle" style="margin-bottom:10px">Новая запись журнала</div>'+
+   '<div class="field" style="margin-bottom:8px;max-width:220px"><label>Источник</label><select id="mf-src" onchange="MF_SRC=this.value">'+srcOpts+'</select></div>'+
+   '<div class="field" style="margin-bottom:8px"><label>От кого</label><input id="mf-from" placeholder="Житель, организация, звонивший"></div>'+
+   '<div class="field" style="margin-bottom:8px"><label>Содержание</label><input id="mf-subj" oninput="mailHint()" placeholder="например: Заявление на ремонт кровли, 12-4-17"></div>'+
+   '<div class="field" style="margin-bottom:8px"><label>Подробности</label><textarea id="mf-text" rows="5" oninput="mailHint()" style="width:100%;resize:vertical"></textarea></div>'+
    '<div id="mf-hint" style="display:none;margin:4px 0 8px;font-size:13px"></div>'+
-   '<div style="margin:8px 0 12px"><label class="btn" style="display:inline-block">📎 Прикрепить файлы<input type="file" id="mf-files" multiple style="display:none" onchange="mailFilesPick()"></label> <span id="mf-flist" class="mini"></span></div>'+
-   '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" onclick="mailFormClose()">Отмена</button><button class="btn p" onclick="mailFormSave()">Добавить</button></div></div>';
+   '<div class="mrow" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">'+
+     '<div class="field" style="margin:0"><label>Отдел</label><select id="mf-dept">'+depOpts+'</select></div>'+
+     '<div class="field" style="margin:0"><label>Исполнитель</label><select id="mf-assign"><option value="">— не назначен —</option>'+mailWOpts('')+'</select></div>'+
+     '<div class="field" style="margin:0"><label>Крайний срок</label><input type="date" id="mf-due"></div>'+
+   '</div>'+
+   '<div class="mlab">Наблюдатели</div><div id="mf-watch" class="mrow" style="flex-wrap:wrap;gap:6px">'+mailFmWatchHtml()+'</div>'+
+   '<div style="margin:10px 0 12px"><label class="btn" style="display:inline-block">Прикрепить файлы (скан заявления, аудио звонка)<input type="file" id="mf-files" multiple style="display:none" onchange="mailFilesPick()"></label> <span id="mf-flist" class="mini"></span></div>'+
+   '<div class="mrow" style="gap:8px;justify-content:flex-end"><button class="btn" onclick="mailFormClose()">Отмена</button><button class="btn p" onclick="mailFmSave()">Добавить</button></div></div>';
   document.body.appendChild(ov);
   setTimeout(function(){var f=document.getElementById('mf-from');if(f)f.focus();},60);
 }
 function mailFormClose(){var ov=document.getElementById('mail-fm-ov');if(ov)ov.parentNode.removeChild(ov);}
+function mailFmWatchHtml(){
+  return mailWList().map(function(w){
+    var on=false;for(var i=0;i<MF_WATCH.length;i++)if(String(MF_WATCH[i])===String(w.id))on=true;
+    return '<button class="btn s'+(on?' p':'')+'" onclick="mailFmWatchToggle(\''+w.id+'\')">'+esc(String(w.full||w.name||'').trim()||('ID '+w.id))+'</button>';
+  }).join('');
+}
+function mailFmWatchToggle(wid){
+  var i=-1;for(var j=0;j<MF_WATCH.length;j++)if(String(MF_WATCH[j])===String(wid)){i=j;break;}
+  if(i>=0)MF_WATCH.splice(i,1);else MF_WATCH.push(wid);
+  var el=document.getElementById('mf-watch');if(el)el.innerHTML=mailFmWatchHtml();
+}
 function mailHint(){
   var el=document.getElementById('mf-hint');if(!el)return;
   var su=(document.getElementById('mf-subj')||{}).value||'';
@@ -10243,18 +10368,18 @@ function mailHint(){
   if(!g){el.style.display='none';return;}
   var d=mailDept(g);
   el.style.display='block';
-  el.innerHTML='💡 Похоже, письмо адресовано <b style="color:'+d.c+'">'+esc(d.n)+'</b> — потом перетащите его в этот столбец (или нажмите одноимённую кнопку в карточке).';
+  el.innerHTML='Похоже, запись адресована <span style="color:'+d.c+'">'+esc(d.n)+'</span> — при необходимости смените отдел в поле ниже или перетащите запись в нужный столбец канбана.';
 }
 function mailFilesPick(){
   var f=document.getElementById('mf-files');if(!f||!f.files||!f.files.length)return;
   var fs=f.files;f.value='';
-  var st=document.getElementById('mf-flist');if(st)st.textContent='загрузка…';
+  var st=document.getElementById('mf-flist');if(st)st.textContent='загрузка...';
   if(!S.settings.token){if(st)st.textContent='нет токена Диска в настройках';return;}
   var i=0;(function nxt(){
     if(i>=fs.length){if(st)st.textContent=MF_FILES.map(function(x){return x.n;}).join(', ');return;}
     var file=fs[i++];
-    var path='disk:/УК/Почта/'+(now().getTime())+'-'+String(file.name||'file');
-    bdEnsureDir2('disk:/УК/Почта',function(){
+    var path='disk:/УК/Входящие/'+(now().getTime())+'-'+String(file.name||'file');
+    bdEnsureDir2('disk:/УК/Входящие',function(){
       bdUploadPut(path,file,function(ok,err){
         if(ok)MF_FILES.push({n:file.name||'файл',p:path});
         if(st)st.textContent=(MF_FILES.map(function(x){return x.n;}).join(', '))+(err?(' · '+err):'');
@@ -10263,70 +10388,77 @@ function mailFilesPick(){
     });
   })();
 }
-function mailFormSave(){
+function mailFmSave(){
   var fr=(document.getElementById('mf-from')||{}).value||'';
   var su=(document.getElementById('mf-subj')||{}).value||'';
   var tx=(document.getElementById('mf-text')||{}).value||'';
-  if(!su.trim()&&!tx.trim()){alert('Введите тему или текст письма');return;}
-  var m={id:'ml'+now().getTime().toString(36)+Math.random().toString(36).slice(2,6),from:fr.trim(),subj:su.trim(),text:tx,files:MF_FILES.slice(),cat:'none',st:'new',by:whoAm(),ts:now().getTime(),movedTs:now().getTime(),hist:[],notified:true,updatedAt:now().getTime()};
-  S.mails=S.mails||[];S.mails.unshift(m);MF_FILES=[];save();
+  var due=(document.getElementById('mf-due')||{}).value||'';
+  var dep=(document.getElementById('mf-dept')||{}).value||'none';
+  var asg=(document.getElementById('mf-assign')||{}).value||'';
+  if(!su.trim()&&!tx.trim()){alert('Введите содержание или тему записи');return;}
+  var m={id:'ml'+now().getTime().toString(36)+Math.random().toString(36).slice(2,6),src:MF_SRC||'scan',from:fr.trim(),subj:su.trim(),text:tx,files:MF_FILES.slice(),cat:dep,st:'new',by:whoAm(),ts:now().getTime(),movedTs:now().getTime(),hist:[],notified:true,updatedAt:now().getTime(),due:due,assign:asg,watch:MF_WATCH.slice(),rn:null,doneTs:0};
+  if(dep&&dep!=='none'){m.notifyIds=mailNotifyIds(dep);m.notified=false;}
+  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Новый входящий: '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'');}
+  S.mails=S.mails||[];S.mails.unshift(m);MF_FILES=[];MF_WATCH=[];save();
+  mailEnsureRn();
   mailFormClose();
   mailCloudSave();
-  toast('Письмо добавлено во Входящие');
+  toast('Запись добавлена в журнал'+(m.notifyIds&&m.notifyIds.length?' — отдел уведомим через бота':''));
   render();
 }
-function mailSection(k,opts){
-  var d=mailDept(k);
-  var arr=mailAll().filter(function(m){return (m.cat||'none')===k;});
-  arr.sort(function(a,b){return (b.movedTs||b.ts||0)-(a.movedTs||a.ts||0);});
-  var open=!(UI.mailFold&&UI.mailFold[k]);
-  var h='<div class="card" style="padding:10px 12px;margin-bottom:10px">';
-  h+='<div style="display:flex;gap:8px;align-items:center;cursor:pointer" onclick="UI.mailFold=UI.mailFold||{};UI.mailFold[\''+k+'\']='+(open?'true':'false')+';render()"><span class="kbdot" style="background:'+d.c+'"></span><b>'+esc(d.n)+'</b><span class="mini">('+arr.length+')</span><span style="margin-left:auto">'+(open?'▾':'▸')+'</span></div>';
-  if(open){
-    if(!arr.length)h+='<div class="mini" style="padding:8px 0">писем нет</div>';
-    else for(var i=0;i<arr.length;i++){
-      var m=arr[i];
-      h+='<div style="display:flex;gap:8px;align-items:flex-start;padding:8px 6px;border-top:1px solid var(--line)">'+
-        '<div style="flex:1;min-width:0;cursor:pointer" onclick="mailOpen(\''+m.id+'\')">'+
-        '<div style="font-weight:600;overflow-wrap:anywhere">'+esc(m.subj||'(без темы)')+'</div>'+
-        '<div class="mini" style="overflow-wrap:anywhere">'+esc(m.from||'—')+' · '+esc(mailFmtTs(m.ts))+(m.st==='work'?' · ⚡ в работе':'')+'</div></div>'+
-        '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'+
-        (k==='none'?MAIL_DEPTS.slice(1,5).map(function(dd){return '<button class="btn s" onclick="mailSetCat(\''+m.id+'\',\''+dd.k+'\')">'+esc(dd.n.split(' ').slice(1).join(' '))+'</button>';}).join(''):'')+
-        (k!=='none'&&k!=='done'?'<button class="btn s" onclick="mailSetCat(\''+m.id+'\',\'done\')">✅</button>':'')+
-        (k!=='none'?'<button class="btn s" onclick="mailSetCat(\''+m.id+'\',\'none\')">↩</button>':'')+
-        '</div></div>';
-    }
+function mailF(){UI.mailF=UI.mailF||{view:'table',src:'',dept:'',who:'',q:''};return UI.mailF;}
+function mailFiltered(){
+  var f=mailF();var q=String(f.q||'').toLowerCase();
+  return mailAll().filter(function(m){
+    if(f.src&&(m.src||'mail')!==f.src)return false;
+    if(f.dept&&(m.cat||'none')!==f.dept)return false;
+    if(f.who&&String(m.assign||'')!==String(f.who))return false;
+    if(q){var hay=((m.subj||'')+' '+(m.from||'')+' '+(m.text||'')+' '+(m.rn||'')).toLowerCase();if(hay.indexOf(q)<0)return false;}
+    return true;
+  }).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+}
+function mailRows(){
+  var arr=mailFiltered();var h='';
+  for(var i=0;i<arr.length;i++){
+    var m=arr[i];var d=mailDept(m.cat||'none');var dc=mailDueCls(m);
+    var stSel='<option value="new"'+(m.st!=='work'&&m.st!=='done'?' selected':'')+'>новое</option><option value="work"'+(m.st==='work'?' selected':'')+'>в работе</option><option value="done"'+(m.st==='done'||m.cat==='done'?' selected':'')+'>исполнено</option>';
+    h+='<tr>'+
+     '<td class="mini mtd-rn">'+esc(mailRn(m))+'</td>'+
+     '<td class="mini mtd-nw">'+esc(mailFmtTs(m.ts))+'</td>'+
+     '<td class="mini">'+esc(mailSrcN(m.src))+'</td>'+
+     '<td class="mtd-sub" title="'+esc((m.subj||'')+' — '+(m.from||''))+'" onclick="mailOpen(\''+m.id+'\')">'+esc(m.subj||'(без темы)')+'</td>'+
+     '<td class="mini mtd-dept"><span class="kbdot" style="background:'+d.c+'"></span> '+esc(d.n)+'</td>'+
+     '<td><select class="msel" onchange="mailAssign(\''+m.id+'\',this.value)" onclick="event.stopPropagation()"><option value="">— не назначен —</option>'+mailWOpts(m.assign)+'</select></td>'+
+     '<td><input type="date" class="msel '+dc+'" value="'+esc(m.due||'')+'" onchange="mailDue(\''+m.id+'\',this.value)" onclick="event.stopPropagation()"></td>'+
+     '<td><select class="msel" onchange="mailSt(\''+m.id+'\',this.value)" onclick="event.stopPropagation()">'+stSel+'</select></td>'+
+    '</tr>';
   }
-  h+='</div>';
   return h;
 }
-function vMailDoc(){
-  mailCloudEnsure();
-  var all=mailAll();
-  var inbox=all.filter(function(m){return (m.cat||'none')==='none';}).length;
-  var h='<div class="card" style="padding:10px 12px;margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
-   '<button class="btn p" onclick="mailForm()">＋ Письмо</button>'+
-   '<button class="btn" onclick="UI.tab=\'mailkan\';renderTabs();render()">📋 Канбан почты</button>'+
-   '<span class="mini" style="align-self:center">Всего: '+all.length+' · во Входящих: '+inbox+'</span></div>';
-  if(!all.length)h+='<div class="empty">Писем пока нет. Нажмите «＋ Письмо» — добавьте тему, текст и при желании файлы, затем разложите письма по отделам кнопками.</div>';
-  else{
-    h+=mailSection('none');
-    h+=mailSection('jurist');
-    h+=mailSection('rasch');
-    h+=mailSection('buh');
-    h+=mailSection('dir');
-    h+=mailSection('done');
-  }
-  return '<div class="mailkb">'+h+'</div>';
+function mailQInp(el){UI.mailF.q=el.value;var tb=document.getElementById('mail-tbody');if(tb)tb.innerHTML=mailRows();}
+function mailBar(){
+  var f=mailF();var all=mailAll();
+  var over=0;for(var i=0;i<all.length;i++)if(mailDueCls(all[i])==='mtd-over')over++;
+  var srcOpts=MAIL_SRC.map(function(s){return '<option value="'+s.k+'"'+(f.src===s.k?' selected':'')+'>'+esc(s.n)+'</option>';}).join('');
+  var deptOpts=MAIL_DEPTS.map(function(d){return '<option value="'+d.k+'"'+(f.dept===d.k?' selected':'')+'>'+esc(d.n)+'</option>';}).join('');
+  var whoOpts='<option value="">исполнитель: все</option>'+mailWOpts(f.who);
+  return '<div class="card" style="padding:10px 12px;margin-bottom:10px">'+
+   '<div class="mrow" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
+    '<button class="btn p" onclick="mailFormNew()">Добавить запись</button>'+
+    '<button class="btn'+(f.view!=='kan'?' p':'')+'" onclick="mailF().view=\'table\';render()">Журнал</button>'+
+    '<button class="btn'+(f.view==='kan'?' p':'')+'" onclick="mailF().view=\'kan\';render()">Канбан</button>'+
+    '<span class="mini" style="margin-left:auto">записей: '+all.length+(over?(' · просрочено: <span class="mtd-over">'+over+'</span>'):'')+'</span></div>'+
+   (f.view!=='kan'?'<div class="mrow" style="gap:8px;flex-wrap:wrap">'+
+    '<select class="msel" onchange="mailF().src=this.value;render()"><option value="">источник: все</option>'+srcOpts+'</select>'+
+    '<select class="msel" onchange="mailF().dept=this.value;render()"><option value="">отдел: все</option>'+deptOpts+'</select>'+
+    '<select class="msel" onchange="mailF().who=this.value;render()">'+whoOpts+'</select>'+
+    '<input class="msel" style="min-width:200px" placeholder="поиск: номер, тема, текст" value="'+esc(f.q||'')+'" oninput="mailQInp(this)">'+
+   '</div>':'')+
+  '</div>';
 }
-function vMailKan(){
-  mailCloudEnsure();
+function mailKanInner(){
   var all=mailAll();
-  var h='<div class="row" style="margin:0 0 10px;gap:8px;flex-wrap:wrap">'+
-    '<button class="btn p" onclick="mailForm()">＋ Письмо</button>'+
-    '<button class="btn" onclick="UI.docMail=true;UI.docMap=false;UI.docActs=false;UI.tab=\'docs\';renderTabs();render()">📮 Разбор почты</button>'+
-    '<span class="mini" style="align-self:center">Писем: '+all.length+' · разобрано: '+all.filter(function(m){return m.cat&&m.cat!=='none';}).length+'</span></div>';
-  h+='<div class="kbw">';
+  var h='<div class="kbw">';
   for(var i=0;i<MAIL_DEPTS.length;i++){
     var d=MAIL_DEPTS[i];
     var arr=all.filter(function(m){return (m.cat||'none')===d.k;});
@@ -10337,8 +10469,27 @@ function vMailKan(){
     h+='<div class="kbempty">'+(arr.length?'':'пусто')+'</div></div>';
   }
   h+='</div>';
-  h+='<div class="muted" style="margin-top:10px;font-size:12px">Перетащите письмо в столбец отдела — исполнителю придёт уведомление через бота. Клик по письму — карточка с текстом, файлами, историей и статусами (новая → в работе → исполнено).</div>';
+  h+='<div class="muted" style="margin-top:10px;font-size:12px">Перетащите запись в столбец отдела — назначенным сотрудникам придёт уведомление через бота. Клик по карточке — исполнитель, наблюдатели, крайний срок и история.</div>';
   return h;
+}
+function vMailDoc(){
+  mailCloudEnsure();mailEnsureRn();
+  var f=mailF();f.view=f.view||'table';
+  var all=mailAll();
+  var h=mailBar();
+  if(!all.length)h+='<div class="empty">Журнал пуст. Нажмите «Добавить запись» — занесите заявление, звонок или письмо, назначьте исполнителя и крайний срок.</div>';
+  else if(f.view==='kan')h+=mailKanInner();
+  else{
+    h+='<div class="card" style="padding:0;overflow-x:auto"><table class="mailtb"><thead><tr>'+
+     '<th>№</th><th>Дата получения</th><th>Источник</th><th>Содержание</th><th>Отдел</th><th>Исполнитель</th><th>Крайний срок</th><th>Статус</th></tr></thead>'+
+     '<tbody id="mail-tbody">'+mailRows()+'</tbody></table></div>'+
+     '<div class="muted" style="margin-top:10px;font-size:12px">Исполнитель, крайний срок и статус меняются прямо в таблице. Просроченные записи выделяются красным, срок сегодня и завтра — янтарным. Клик по содержанию открывает карточку записи.</div>';
+  }
+  return '<div class="mailkb">'+h+'</div>';
+}
+function vMailKan(){
+  mailCloudEnsure();mailEnsureRn();
+  return '<div class="mailkb">'+mailBar()+mailKanInner()+'</div>';
 }
 
 function vDocs(){
@@ -10347,7 +10498,7 @@ function vDocs(){
   var subbar='<div class="row" style="margin:0 0 12px;gap:8px;flex-wrap:wrap">'+
     '<button class="btn'+(!UI.docActs&&!UI.docMap?' p':'')+'" onclick="UI.docActs=false;UI.docMap=false;UI.docMail=false;UI.actM=\'\';UI.actH=\'\';render()">📄 Дела по домам</button>'+
     '<button class="btn'+(UI.docMap?' p':'')+'" onclick="UI.docMap=true;UI.docActs=false;UI.docMail=false;render()">🗺 Карта</button>'+
-    '<button class="btn'+(UI.docMail?' p':'')+'" onclick="UI.docMail=true;UI.docMap=false;UI.docActs=false;render()">📮 Почта</button>'+
+    '<button class="btn'+(UI.docMail?' p':'')+'" onclick="UI.docMail=true;UI.docMap=false;UI.docActs=false;render()">Почта</button>'+
     '<button class="btn'+(UI.docActs?' p':'')+'" onclick="UI.docActs=true;UI.docMap=false;UI.docMail=false;render()">📷 Акты ('+actsAll.length+')</button></div>';
   if(UI.docMail)return subbar+vMailDoc();
   if(UI.docActs){
@@ -23886,7 +24037,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=838 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=839 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
