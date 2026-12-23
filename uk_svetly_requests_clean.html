@@ -572,6 +572,11 @@ table.sgt.sagreed td.dcell.sdiff{opacity:1;outline:2px solid #e67e22;outline-off
 .mlab{margin:10px 0 4px;font-size:12.5px;color:#64748b}
 .mbox{margin:10px 0;background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word}
 .mhist{font-size:12.5px;font-weight:300}
+.mfiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px} /*[844]*/
+.mfiles .btn{width:100%;text-align:left;overflow-wrap:anywhere}
+.mwatch{display:flex;flex-wrap:wrap;gap:5px} /*[844] компактные чипы наблюдателей*/
+.mcard .btn.s{padding:4px 10px;font-size:12.5px;border-radius:999px}
+@media(max-width:560px){.mfiles{grid-template-columns:repeat(2,1fr)}}
 .mailkb .btn,.mailkb .btn *{font-weight:400}
 .mailkb .mini{font-weight:300}
 .mailkb b,.mailkb strong{font-weight:400}
@@ -10170,9 +10175,13 @@ function mailWName(wid){var a=mailWList();for(var i=0;i<a.length;i++)if(String(a
 function mailWOpts(sel){var a=mailWList();var h='';for(var i=0;i<a.length;i++){var w=a[i];var n=String(w.full||w.name||'').trim()||('ID '+w.id);h+='<option value="'+w.id+'"'+(String(w.id)===String(sel||'')?' selected':'')+'>'+esc(n)+'</option>';}return h;}
 function mailDay0(){return new Date(now().getTime()+3*3600e3).toISOString().slice(0,10);}
 function mailDayPlus(n){return new Date(now().getTime()+3*3600e3+n*86400e3).toISOString().slice(0,10);}
-function mailDueCls(m){if(!m||!m.due||(m.st==='done')||(m.cat||'none')==='done')return '';if(m.due<mailDayPlus(0))return 'mtd-over';if(m.due<=mailDayPlus(1))return 'mtd-soon';return '';}
+function mailDueDay(d){var s=String(d||'').trim();var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);return m?m[1]+'-'+m[2]+'-'+m[3]:'';} /*[844] только дата (срезает время T21:00 и прочее)*/
+function mailFmtDue(d){var day=mailDueDay(d);if(!day)return String(d||'');var p=day.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function mailDueCls(m){if(!m||!m.due||(m.st==='done')||(m.cat||'none')==='done')return '';var day=mailDueDay(m.due);if(!day)return '';if(day<mailDayPlus(0))return 'mtd-over';if(day<=mailDayPlus(1))return 'mtd-soon';return '';}
 function mailDueBadge(m){if(!m||!m.due||(m.st==='done')||(m.cat||'none')==='done')return '';
-  var dd=Math.round((new Date(m.due+'T00:00:00')-new Date(mailDayPlus(0)+'T00:00:00'))/86400e3);
+  var day=mailDueDay(m.due);if(!day)return '';
+  var dd=Math.round((new Date(day+'T00:00:00')-new Date(mailDayPlus(0)+'T00:00:00'))/86400e3);
+  if(isNaN(dd))return '';
   var t;if(dd<0)t='просрочено '+(-dd)+' дн.';else if(dd===0)t='сегодня';else if(dd===1)t='завтра';else t='осталось '+dd+' дн.';
   var c=dd<0?'over':(dd<=1?'soon':'ok');
   return '<span class="mdd mdd-'+c+'">'+esc(t)+'</span>';
@@ -10231,7 +10240,7 @@ function mailCard(m){
    '<div class="kbc-t" title="'+esc(m.subj||'')+'">'+esc(mailRn(m)+' · '+(m.subj||'(без темы)'))+'</div>'+
    '<div class="kbc-f" title="'+esc(m.from||'')+'">'+esc(mailSrcN(m.src)+' · '+(m.from||'—'))+'</div>'+
    '<div class="kbc-m"><span>'+esc(mailFmtTs(m.ts))+'</span>'+
-   (m.due?'<span class="'+over+'">'+esc(m.due)+'</span>'+mailDueBadge(m):'')+
+   (m.due?'<span class="'+over+'">'+esc(mailFmtDue(m.due))+'</span>'+mailDueBadge(m):'')+
    (fs?'<span>'+fs+' файл</span>':'')+
    (m.assign?'<span>'+esc(mailWName(m.assign))+'</span>':'')+
    ((m.watch||[]).length?'<span>набл. '+(m.watch.length)+'</span>':'')+
@@ -10272,7 +10281,7 @@ function mailAssign(id,wid){
   m.assign=wid||'';
   mailHistPush(m,'Исполнитель: '+(m.assign?mailWName(m.assign):'—'));
   m.updatedAt=now().getTime();
-  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'');}
+  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+mailFmtDue(m.due)):'');}
   save();mailCloudSave();render();
 }
 function mailWatchToggle(id,wid){
@@ -10285,7 +10294,7 @@ function mailWatchToggle(id,wid){
 }
 function mailDue(id,val){
   var m=mailById(id);if(!m)return;
-  m.due=val||'';
+  m.due=(val||'').slice(0,10);
   mailHistPush(m,'Крайний срок: '+(m.due||'—'));
   m.updatedAt=now().getTime();save();mailCloudSave();render();
 }
@@ -10295,7 +10304,7 @@ function mailNotifyBtn(id){
   (m.watch||[]).forEach(function(w){if(w&&ids.indexOf(String(w))<0)ids.push(String(w));});
   if(!ids.length){if((m.notifyIds||[]).length)ids=m.notifyIds.map(String);else{toast('Не указаны исполнитель и наблюдатели');return;}}
   m.pushTo=ids.join(',');
-  m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'')+' — проверьте в документообороте';
+  m.pushMsg='Входящий '+mailRn(m)+': '+(m.subj||'')+(m.due?(' · крайний срок '+mailFmtDue(m.due)):'')+' — проверьте в документообороте';
   m.updatedAt=now().getTime();save();mailCloudSave();
   toast('Уведомление уйдёт через бота: '+ids.length);
   render();
@@ -10313,13 +10322,13 @@ function mailFileOpen(p){
 function mailOpen(id){
   var m=mailById(id);if(!m)return;
   var ov=document.createElement('div');ov.id='mail-ov';
-  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(9,13,20,.96);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px'; /*[844] фон непрозрачный*/
   ov.onclick=function(ev){if(ev.target===ov)mailOpenClose();};
   var hist=(m.hist||[]).slice().reverse().map(function(hh){
     var txt=hh.ev==='log'?String(hh.txt||''):('Отдел: '+mailDept(hh.cat).n);
     return '<div class="mhist">• '+esc(txt)+' — '+esc(hh.who||'')+' · '+esc(mailFmtTs(hh.ts))+'</div>';
   }).join('');
-  var files=(m.files||[]).map(function(f){return '<button class="btn s" onclick="mailFileOpen(\''+String(f.p||'').replace(/'/g,"\\'")+'\')">'+esc(f.n||'файл')+'</button>';}).join(' ');
+  var files=(m.files||[]).map(function(f){return '<button class="btn s" onclick="mailFileOpen(\''+String(f.p||'').replace(/'/g,"\\'")+'\')">📎 '+esc(f.n||'файл')+'</button>';}).join(''); /*[844] сетка вложений*/
   var deps=MAIL_DEPTS.map(function(dd){return '<button class="btn s'+((m.cat||'none')===dd.k?' p':'')+'" onclick="mailSetCat(\''+m.id+'\',\''+dd.k+'\');mailRefresh()">'+esc(dd.n)+'</button>';}).join('');
   var sts='<button class="btn s'+(m.st!=='work'&&m.st!=='done'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'new\');mailRefresh()">Новая</button>'+
    '<button class="btn s'+(m.st==='work'?' p':'')+'" onclick="mailSt(\''+m.id+'\',\'work\');mailRefresh()">В работе</button>'+
@@ -10332,14 +10341,14 @@ function mailOpen(id){
    '<div class="mrow"><div class="mtitle">'+esc(mailRn(m)+' · '+(m.subj||'(без темы)'))+'</div><button class="btn s" onclick="mailOpenClose()">Закрыть</button></div>'+
    '<div class="mini" style="margin:4px 0 0">Источник: '+esc(mailSrcN(m.src))+' · От: '+esc(m.from||'—')+' · Получено: '+esc(mailFmtTs(m.ts))+' · вносил(а): '+esc(m.by||'—')+'</div>'+
    (m.text?'<div class="mbox">'+esc(m.text)+'</div>':'')+
-   (files?'<div class="mrow" style="flex-wrap:wrap;gap:6px;margin-top:8px">'+files+'</div>':'')+
+   (files?'<div class="mfiles">'+files+'</div>':'')+
    '<div class="mlab">Отдел</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+deps+'</div>'+
    '<div class="mlab">Статус</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+sts+'</div>'+
    '<div class="mrow" style="gap:12px;flex-wrap:wrap;margin-top:10px">'+
      '<div class="field" style="margin:0"><label>Исполнитель</label><select onchange="mailAssign(\''+m.id+'\',this.value)"><option value="">— не назначен —</option>'+mailWOpts(m.assign)+'</select></div>'+
-     '<div class="field" style="margin:0"><label>Крайний срок</label><input type="date" value="'+esc(m.due||'')+'" onchange="mailDue(\''+m.id+'\',this.value)"></div>'+
+     '<div class="field" style="margin:0"><label>Крайний срок</label><input type="date" value="'+esc(mailDueDay(m.due))+'" onchange="mailDue(\''+m.id+'\',this.value)"></div>'+
    '</div>'+
-   '<div class="mlab">Наблюдатели</div><div class="mrow" style="flex-wrap:wrap;gap:6px">'+(ws||'<span class="mini">список сотрудников пуст</span>')+'</div>'+
+   '<div class="mlab">Наблюдатели</div><div class="mwatch">'+(ws||'<span class="mini">список сотрудников пуст</span>')+'</div>'+
    (hist?'<div class="mlab">История</div>'+hist:'')+
    '<div class="mrow" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn s" onclick="mailNotifyBtn(\''+m.id+'\')">Уведомить в MAX</button><button class="btn s" onclick="mailDelAsk(\''+m.id+'\')">Удалить</button></div>'+
    '</div>';
@@ -10349,7 +10358,7 @@ var MF_FILES=[];var MF_WATCH=[];var MF_SRC='scan';
 function mailFormNew(){
   MF_FILES=[];MF_WATCH=[];MF_SRC='scan';
   var ov=document.createElement('div');ov.id='mail-fm-ov';
-  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(9,13,20,.96);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px'; /*[844] фон непрозрачный*/
   ov.onclick=function(ev){if(ev.target===ov)mailFormClose();};
   var srcOpts=MAIL_SRC.map(function(s){return '<option value="'+s.k+'"'+(MF_SRC===s.k?' selected':'')+'>'+esc(s.n)+'</option>';}).join('');
   var depOpts=MAIL_DEPTS.map(function(d){return '<option value="'+d.k+'"'+(d.k==='none'?' selected':'')+'>'+esc(d.n)+'</option>';}).join('');
@@ -10421,7 +10430,7 @@ function mailFmSave(){
   if(!su.trim()&&!tx.trim()){alert('Введите содержание или тему записи');return;}
   var m={id:'ml'+now().getTime().toString(36)+Math.random().toString(36).slice(2,6),src:MF_SRC||'scan',from:fr.trim(),subj:su.trim(),text:tx,files:MF_FILES.slice(),cat:dep,st:'new',by:whoAm(),ts:now().getTime(),movedTs:now().getTime(),hist:[],notified:true,updatedAt:now().getTime(),due:due,assign:asg,watch:MF_WATCH.slice(),rn:null,doneTs:0};
   if(dep&&dep!=='none'){m.notifyIds=mailNotifyIds(dep);m.notified=false;}
-  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Новый входящий: '+(m.subj||'')+(m.due?(' · крайний срок '+m.due):'');}
+  if(m.assign){m.pushTo=String(m.assign);m.pushMsg='Новый входящий: '+(m.subj||'')+(m.due?(' · крайний срок '+mailFmtDue(m.due)):'');}
   S.mails=S.mails||[];S.mails.unshift(m);MF_FILES=[];MF_WATCH=[];save();
   mailEnsureRn();
   mailFormClose();
@@ -10452,7 +10461,7 @@ function mailRows(){
        '<td class="mtd-sub" title="'+esc((m.subj||'')+' — '+(m.from||''))+'" onclick="openReq(\''+m.id.slice(1)+'\')">'+esc(m.subj||'(заявление)')+'</td>'+
        '<td class="mini mtd-dept">'+esc(d.n)+'</td>'+
        '<td class="mini">'+esc(m.assign?mailWName(m.assign):'—')+'</td>'+
-       '<td class="mini '+dc+'">'+esc(m.due||'—')+(m.due?mailDueBadge(m):'')+'</td>'+
+       '<td class="mini '+dc+'">'+esc(m.due?mailFmtDue(m.due):'—')+(m.due?mailDueBadge(m):'')+'</td>'+
        '<td class="mini">'+(m.st==='done'?'исполнено':'в работе')+'</td>'+
       '</tr>';
       continue;
@@ -10465,7 +10474,7 @@ function mailRows(){
      '<td class="mtd-sub" title="'+esc((m.subj||'')+' — '+(m.from||''))+'" onclick="mailOpen(\''+m.id+'\')">'+esc(m.subj||'(без темы)')+'</td>'+
      '<td class="mini mtd-dept"><span class="kbdot" style="background:'+d.c+'"></span> '+esc(d.n)+'</td>'+
      '<td><select class="msel" onchange="mailAssign(\''+m.id+'\',this.value)" onclick="event.stopPropagation()"><option value="">— не назначен —</option>'+mailWOpts(m.assign)+'</select></td>'+
-     '<td><input type="date" class="msel '+dc+'" value="'+esc(m.due||'')+'" onchange="mailDue(\''+m.id+'\',this.value)" onclick="event.stopPropagation()"'+mailDueBadge(m)+'></td>'+
+     '<td><input type="date" class="msel '+dc+'" value="'+esc(mailDueDay(m.due))+'" onchange="mailDue(\''+m.id+'\',this.value)" onclick="event.stopPropagation()"'+mailDueBadge(m)+'></td>'+
      '<td><select class="msel" onchange="mailSt(\''+m.id+'\',this.value)" onclick="event.stopPropagation()">'+stSel+'</select></td>'+
     '</tr>';
   }
@@ -24060,7 +24069,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=843 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=844 /*[815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
