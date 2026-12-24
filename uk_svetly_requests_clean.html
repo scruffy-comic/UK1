@@ -1384,7 +1384,11 @@ body:not(.th-light) #bd-st textarea{color:#111}
   #bd-strip{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
 }
 
-</style>
+
+  /*[858] отчёты: две колонки*/
+  .rep-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}
+  @media (min-width:980px){.rep-grid{grid-template-columns:1fr 1fr}}
+  </style>
 <script>
 //---------------------------------------------------------------------
 //
@@ -12400,8 +12404,8 @@ function chartLine(series,opt){
     var pts=sr.pts.map(function(p,i){return [xs[i],H-pb-(p.v/max)*(H-pb-pt)];});
     var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
     if(pts.length>1)s+='<path d="'+d+' L '+pts[pts.length-1][0].toFixed(1)+' '+(H-pb)+' L '+pts[0][0].toFixed(1)+' '+(H-pb)+' Z" fill="'+sr.c+'" opacity="0.07"/>';
-    s+='<path d="'+d+'" fill="none" stroke="'+sr.c+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
-    pts.forEach(function(p,i){if(sr.pts[i].v>0)s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" fill="'+sr.c+'"/>';});
+    s+='<path d="'+d+'" fill="none" stroke="'+sr.c+'" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    pts.forEach(function(p,i){if(sr.pts[i].v>0)s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.2" fill="'+sr.c+'"/>';});
   });
   var k=Math.ceil(n/12);
   series[0].pts.forEach(function(p,i){
@@ -12414,7 +12418,7 @@ function chartV(rows,opt){
   var W=640,H=176,pb=24,pt=18;
   var n=rows.length||1;
   var cw=W/n;
-  var bw=Math.min(Math.round(cw*(opt.thin?0.26:0.42)),opt.thin?16:34); /*[778] opt.thin — тонкие бары*/
+  var bw=Math.min(Math.round(cw*(opt.thin?0.26:0.36)),opt.thin?14:24); /*[778] opt.thin — тонкие бары*/
   var max=0;
   rows.forEach(function(r){var v=Math.max(r.a||0,r.b||0);if(v>max)max=v;});
   if(max<=0)max=1;
@@ -12425,7 +12429,7 @@ function chartV(rows,opt){
     var x=i*cw+cw/2;
     var hA=Math.round((r.a||0)/max*(H-pb-pt));
     var hB=Math.round((r.b||0)/max*(H-pb-pt));
-    if(r.a>0)s+='<rect x="'+(x-bw/2)+'" y="'+(H-pb-hA)+'" width="'+bw+'" height="'+hA+'" rx="3" fill="'+(opt.cA||'var(--cbt)')+'"/>';
+    if(r.a>0)s+='<rect x="'+(x-bw/2)+'" y="'+(H-pb-hA)+'" width="'+bw+'" height="'+hA+'" rx="2" fill="'+(opt.cA||'var(--cbt)')+'"/>';
     if(r.b>0){var wB=Math.max(4,Math.round(bw*0.45));s+='<rect x="'+(x-wB/2)+'" y="'+(H-pb-hB)+'" width="'+wB+'" height="'+hB+'" rx="2" fill="'+(opt.cB||'var(--ok)')+'"/>';}
     if(r.a>0)s+='<text x="'+x+'" y="'+(H-pb-hA-4)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+cpct(r.a)+'</text>';
     if(r.l)s+='<text x="'+x+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+esc(r.l)+'</text>';
@@ -12455,10 +12459,10 @@ function chartDonut(items){
   var R=52,C=2*Math.PI*R,cx=70,cy=84;
   var off=0;
   var s='<svg viewBox="0 0 360 176" style="width:100%;max-width:460px;height:auto;display:block">';
-  s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--panel3)" stroke-width="20"/>';
+  s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--panel3)" stroke-width="14"/>';
   items.forEach(function(it){
     var len=C*it.v/tot;
-    if(len>0.5)s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="'+it.c+'" stroke-width="20" stroke-dasharray="'+(len-0.8)+' '+(C-len+0.8)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';
+    if(len>0.5)s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="'+it.c+'" stroke-width="14" stroke-dasharray="'+(len-0.8)+' '+(C-len+0.8)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';
     off+=len;
   });
   s+='<text x="'+cx+'" y="'+(cy+5)+'" text-anchor="middle" font-size="17" fill="var(--txt)" font-weight="600">'+tot+'</text>';
@@ -12576,17 +12580,53 @@ function vWaterRep(){
     '<div class="muted" style="margin-top:8px">Статистика — из локальной базы; журналы бота за прошлые месяцы подтягиваются кнопкой. <span class="btn s" style="cursor:pointer" onclick="wRepPull()">\u21bb Обновить из журналов</span></div>';
   return html;
 }
+/*[858] стек-диаграмма источников по месяцам: тонкие столбики, легенда, без заливки */
+function chartStackSrc(months,mM){
+  var defs=[['call','Звонок','#8fc0f7'],['bot','Бот','#5dd39e'],['verbal','Устное','#f0b046'],['statement','Заявление','#f2707a'],['gis','ГИС','#e07b39'],['none','Не указан','#5b6470']];
+  var W=640,H=198,pb=22,pt=26;
+  var n=months.length||1,cw=W/n;
+  var bw=Math.min(Math.round(cw*0.55),26);
+  var max=0;
+  var data=months.map(function(m){
+    var list=mM[m]||[];var c={call:0,bot:0,verbal:0,statement:0,gis:0,none:0};
+    list.forEach(function(r){var s=r.src||(isBotReq(r)?'bot':'none');if(c[s]===undefined)s='none';c[s]++;});
+    var sum=0;defs.forEach(function(d){sum+=c[d[0]];});
+    if(sum>max)max=sum;
+    return {m:m,l:m.slice(5),c:c,sum:sum};
+  });
+  if(max<=0)max=1;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:680px;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">';
+  for(var gi=1;gi<=3;gi++){var gy=pt+(H-pb-pt)*gi/3;s+='<line x1="0" y1="'+gy.toFixed(1)+'" x2="'+W+'" y2="'+gy.toFixed(1)+'" stroke="var(--line)" stroke-width="0.5" opacity="0.55"/>';}
+  s+='<line x1="0" y1="'+(H-pb)+'" x2="'+W+'" y2="'+(H-pb)+'" stroke="var(--line)"/>';
+  var lx=4;
+  defs.forEach(function(d){s+='<rect x="'+lx+'" y="2" width="8" height="8" rx="1" fill="'+d[2]+'"/><text x="'+(lx+11)+'" y="9.5" font-size="10" fill="var(--txt)">'+d[1]+'</text>';lx+=11+String(d[1]).length*6.2+12;});
+  data.forEach(function(it,i){
+    var x=i*cw+cw/2,y=H-pb;
+    defs.forEach(function(d){
+      var v=it.c[d[0]];if(!v)return;
+      var h=Math.max(1,Math.round(v/max*(H-pb-pt)));
+      y-=h;
+      s+='<rect x="'+(x-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+h+'" fill="'+d[2]+'"/>';
+    });
+    if(it.sum>0)s+='<text x="'+x.toFixed(1)+'" y="'+(y-4)+'" text-anchor="middle" font-size="9.5" fill="var(--mut)">'+it.sum+'</text>';
+    s+='<text x="'+x.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--mut)">'+it.l+'</text>';
+  });
+  return s+'</svg>';
+}
 function vReports(){
   var reqs=live(S.requests);
-  var d0=new Date();d0.setHours(0,0,0,0);
   var wrows=wList().map(function(w){
     var mine=reqs.filter(function(r){return reqWorkers(r).indexOf(w.id)>=0;});
     var op=mine.filter(function(r){return isOpen(r);});
     var dn=mine.filter(function(r){return !isOpen(r);});
+    var rz=op.filter(function(r){return String(r.result||'').trim();});
     var ov=op.filter(function(r){return r.dueDate&&dueTs(r)<now().getTime();}).length;
     return '<tr><td><b>'+esc(w.name)+'</b>'+(w.role?' <span class="muted">'+esc(w.role)+'</span>':'')+'</td>'+
       '<td>'+mine.length+'</td><td>'+op.length+'</td><td>'+dn.length+'</td>'+
-      '<td>'+(mine.length?Math.round(dn.length/mine.length*100)+'%':'—')+'</td><td>'+ov+'</td></tr>';
+      '<td>'+rz.length+'</td><td>'+(op.length-rz.length)+'</td>'+
+      '<td>'+(mine.length?Math.round(dn.length/mine.length*100)+'%':'—')+'</td>'+
+      '<td>'+(op.length?Math.round(rz.length/op.length*100)+'%':'—')+'</td>'+
+      '<td>'+ov+'</td></tr>';
   }).join('');
   var noW=reqs.filter(function(r){return !r.workerId;});
   var noWop=noW.filter(function(r){return isOpen(r);}).length;
@@ -12596,11 +12636,6 @@ function vReports(){
     var x=cats[c];var tot=x.a+x.d;
     return '<tr><td>'+esc(c)+'</td><td>'+tot+'</td><td>'+x.a+'</td><td>'+(tot?Math.round(x.d/tot*100)+'%':'—')+'</td></tr>';
   }).join('');
-  var m0=d0.getTime()-29*86400000;
-  var mreq=reqs.filter(function(r){return r.createdAt>=m0;});
-  var mdone=reqs.filter(function(r){return !isOpen(r)&&r.updatedAt>=m0;});
-  var avg=mdone.length?Math.round(mdone.reduce(function(a,r){return a+(r.updatedAt-r.createdAt);},0)/mdone.length/3600000):null;
-  // --- источники по месяцам ---
   var mM={};
   reqs.forEach(function(r){var d=new Date(r.createdAt);var m=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);(mM[m]=mM[m]||[]).push(r);});
   var months=Object.keys(mM).sort();
@@ -12612,31 +12647,29 @@ function vReports(){
   }).join('');
   var tot={call:0,bot:0,verbal:0,statement:0,gis:0,none:0};
   reqs.forEach(function(r){var s=r.src||(isBotReq(r)?'bot':'none');if(tot[s]===undefined)s='none';tot[s]++;});
-  return '<div class="card"><h2>Отчёты по заявкам</h2>'+
+  return '<div class="rep-grid">'+
+    '<div class="card" style="grid-column:1/-1"><h2>Отчёты по заявкам</h2>'+
     '<div class="muted">Выполняемость — доля закрытых заявок (выполнено и отклонено) от всех назначенных исполнителю.</div></div>'+
-    '<div class="card"><h3>📊 Диаграммы</h3>'+vCharts()+'</div>'+
-    '<div class="card"><h3>💰 Платные заявки</h3>'+vPaidRep()+'</div>'+
-    '<div class="card"><h3>💧 Приём показаний воды</h3>'+vWaterRep()+'</div>'+
+    '<div class="card"><h3>Диаграммы</h3>'+vCharts()+'</div>'+
     '<div class="card"><h3>По исполнителям</h3>'+
-    (wrows?'<table class="rtable"><thead><tr><th>Исполнитель</th><th>Всего</th><th>Открытых</th><th>Закрыто</th><th>Выполняемость</th><th>Просрочено</th></tr></thead><tbody>'+wrows+'</tbody></table>':'<div class="empty">Нет исполнителей.</div>')+
+    '<div class="muted" style="margin:2px 0 6px">«С рез.» — открытые заявки, у которых уже заполнен результат (% — от открытых). «Выполнено %» — закрытые от всех назначенных. «Без рез.» — открытые ещё без результата.</div>'+
+    (wrows?'<table class="rtable"><thead><tr><th>Исполнитель</th><th>Всего</th><th>Открыто</th><th>Закрыто</th><th>С рез.</th><th>Без рез.</th><th>Выполнено</th><th>С рез. %</th><th>Просрочено</th></tr></thead><tbody>'+wrows+'</tbody></table>':'<div class="empty">Нет исполнителей.</div>')+
     '<div class="muted" style="margin-top:8px">Без исполнителя: всего '+noW.length+', открытых '+noWop+'.</div>'+
+    '</div>'+
+    '<div class="card"><h3>Заявки по месяцам — откуда приходят</h3>'+
+    '<div class="muted" style="margin:2px 0 6px">Источник ставится при создании заявки (звонок / бот / устное обращение / заявление) и его можно поправить в карточке заявки. Для старых заявок, где источник не указан, бот-заявки распознаются автоматически, остальные считаются «не указан».</div>'+
+    (months.length?chartStackSrc(months,mM):'')+
+    (mrows?'<table class="rtable" style="margin-top:6px"><thead><tr><th>Месяц</th><th>Звонок</th><th>Бот</th><th>Устное обращение</th><th>Заявление</th><th>ГИС</th><th>Не указан</th><th>Всего</th></tr></thead><tbody>'+mrows+'</tbody></table>':'<div class="empty">Нет заявок.</div>')+
+    '<div class="muted" style="margin-top:8px">Всего за всё время: звонок '+tot.call+' · бот '+tot.bot+' · устное обращение '+tot.verbal+' · заявление '+tot.statement+(tot.gis?' · ГИС '+tot.gis:'')+(tot.none?' · не указан '+tot.none:'')+'.</div>'+
+    guarRepHtml(reqs)+matRepHtml(reqs)+
     '</div>'+
     '<div class="card"><h3>По категориям</h3>'+
     (crows?'<table class="rtable"><thead><tr><th>Категория</th><th>Всего</th><th>Открытых</th><th>Закрыто</th></tr></thead><tbody>'+crows+'</tbody></table>':'<div class="empty">Нет заявок.</div>')+
     '</div>'+
-    '<div class="card"><h3>За последние 30 дней</h3>'+
-    '<div class="kv"><div class="k">Создано заявок</div><div>'+mreq.length+'</div>'+
-    '<div class="k">Закрыто за период</div><div>'+mdone.length+'</div>'+
-    '<div class="k">Среднее время закрытия</div><div>'+(avg===null?'—':(avg<48?avg+' ч.':Math.round(avg/24)+' дн.'))+'</div></div>'+
-    '</div>'+
-    '<div class="card"><h3>Заявки по месяцам — откуда приходят</h3>'+
-    '<div class="muted" style="margin:2px 0 8px">Источник ставится при создании заявки (звонок / бот / устное обращение / заявление) и его можно поправить в карточке заявки. Для старых заявок, где источник не указан, бот-заявки распознаются автоматически, остальные считаются «не указан».</div>'+
-    (mrows?'<table class="rtable"><thead><tr><th>Месяц</th><th>Звонок</th><th>Бот</th><th>Устное обращение</th><th>Заявление</th><th>ГИС</th><th>Не указан</th><th>Всего</th></tr></thead><tbody>'+mrows+'</tbody></table>':'<div class="empty">Нет заявок.</div>')+
-    '<div class="muted" style="margin-top:8px">Всего за всё время: звонок '+tot.call+' · бот '+tot.bot+' · устное обращение '+tot.verbal+' · заявление '+tot.statement+(tot.gis?' · ГИС '+tot.gis:'')+(tot.none?' · не указан '+tot.none:'')+'.</div>'+
-    guarRepHtml(reqs)+matRepHtml(reqs)+
+    '<div class="card"><h3>Платные заявки</h3>'+vPaidRep()+'</div>'+
+    '<div class="card"><h3>Приём показаний воды</h3>'+vWaterRep()+'</div>'+
     '</div>';
 }
-
 function isBotReq(r){if(r.src==='bot')return true;var ev=r.events||[];for(var i=0;i<ev.length;i++)if(/(через бот|из бот|от бот|заявка через [Bb]от)/.test(String(ev[i].text||'')))return true;return false;}
 function botBadge(){return ' <span class="badge b-bot">Из бота</span>';}
 function debtBadge(r){return isWorkerOnly()?'':(isDebtorReq(r)?' <span class="badge b-debt">Должник</span>':'');}
@@ -24524,7 +24557,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=857 /*[857] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=858 /*[858] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
