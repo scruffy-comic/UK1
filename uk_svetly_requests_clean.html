@@ -20048,13 +20048,347 @@ function vHdHouse(){
     '<span class="muted">'+cntTxt+' · '+(ne>1?ne+' подъезда':'без подъездов')+(vd?' · ВДПО '+(vd.pct||0)+'%':'')+'</span>'+
     '<span style="flex:1"></span>'+
     (canEditHD()?'<button class="btn s" onclick="hdEntPop(\''+hdJ(q)+'\',\''+hdJ(h)+'\')" title="Задать количество подъездов и распределение квартир">⚙ Подъезды</button>':'')+
-    '<button class="btn s" onclick="hdEePull(\''+hdJ(q)+'\',1)">⤓ Бланк ЭЭ</button>'+
+        '<button class="btn s" onclick="hd3dOpen(\''+hdJ(q)+'\',\''+hdJ(h)+'\')" title="3D-модель дома">⬢ 3D</button>'+
+'<button class="btn s" onclick="hdEePull(\''+hdJ(q)+'\',1)">⤓ Бланк ЭЭ</button>'+
     (canEditHD()?'<button class="btn s" onclick="hdAddKv(\''+hdJ(q)+'\',\''+hdJ(h)+'\')">＋ Квартира</button>':'')+
   '</div>';
   var pnl='<div class="card hd-panel" id="hd-panel">'+hdPanelHtml(q,h,apts)+'</div>';
   var side='<div class="card hd-hp" id="hd-hp">'+hdHousePanelHtml(q,h,apts)+'</div>';
   return '<div class="card">'+title+'<div class="hdwrap"><div class="hd-pnl" id="hd-pnl">'+pnl+'</div><div class="hdcenter"><div class="hd-gridwrap">'+hdGridHtml(q,h,apts)+'</div></div><div class="hdside">'+side+'</div></div></div>';
 }
+/*[849] ===== 3D-модель дома: вкладка Дома → карточка дома → «⬢ 3D модель» =====
+   Собственный canvas-рендер (аксонометрия, painter's algorithm) — без внешних библиотек.
+   Геометрия — схема по типовому плану; квартиры и данные — из hdApts() приложения. */
+var HD3D={on:false,q:'',h:'',yaw:0.85,pitch:0.95,zoom:1,mode:'own',pipes:true,elec:true,labels:true,sel:null,hover:null,boxes:[],ground:[],pipeBoxes:[],elecBoxes:[],slabs:[],anim:0,drag:null,fl:0,pf:0,lockCfg:false};
+var HD3D_FLOORS={'16-3':{floors:3,perFloor:7}}; /*[849] АР 16-3: 3 этажа по 7 кв (21 кв, АО "ДКА", шифр 226ПР-16/3-21(Aнт)-АР) */
+function hd3dCfg(q,h){var c=HD3D_FLOORS[String(q)+'-'+String(h)];return c?{floors:c.floors,perFloor:c.perFloor}:null;}
+function hd3dDebtMap(q,h){var m={};try{(S.debtors||[]).forEach(function(d){if(!d||d.deleted||hdQ(d.quarter)!==q||hdQ(d.houseName)!==h)return;var k=String(d.apart||'').trim();if(!k)return;var v=parseFloat(String(d.amount||'').replace(/[\s\u00A0]/g,'').replace(',','.'))||0;if(!m[k]||v>m[k])m[k]=v;});}catch(e){}return m;}
+function hd3dKvKey(a){var m=String(a||'').match(/(\d+)/);return m?parseInt(m[1],10):0;}
+function hd3dAssemble(q,h){ /* чистая логика: возвращает {boxes,pipes,elec,slabs,ground,floors,perFloor,ents,debts,tot} */
+  var r=hdApts(q,h),apts=r.apts;
+  var aptsByEntr={};var order=[];
+  apts.slice().sort(function(a,b){return hd3dKvKey(a.kv)-hd3dKvKey(b.kv)||String(a.kv).localeCompare(String(b.kv));}).forEach(function(a){var e=a.entr||a.hEntr||'1';if(!aptsByEntr[e]){aptsByEntr[e]=[];order.push(e);}aptsByEntr[e].push(a);});
+  if(!order.length)order=['1'];
+  order.sort(function(a,b){return hd3dKvKey(a)-hd3dKvKey(b)||String(a).localeCompare(String(b));});
+  var cfg=hd3dCfg(q,h);
+  var pf=HD3D.pf||((cfg&&cfg.perFloor)||4);
+  var fl=HD3D.fl||((cfg&&cfg.floors)||Math.max(1,Math.round(order.reduce(function(s,e){return s+(aptsByEntr[e]||[]).length;},0)/pf)));
+  var FH=1.0,CW=1.25,CD=1.05,COR=0.55,COREX=0.62,COREY=0.5,GAP=1.1;
+  var debts=hd3dDebtMap(q,h);
+  var boxes=[],pipes=[],elec=[],slabs=[],ground=[],ents=[];
+  var idxMap={};
+  var x0=0;
+  for(var e=0;e<order.length;e++){
+    var list=aptsByEntr[order[e]]||[];
+    if(!list.length)continue;
+    var flE=Math.max(1,Math.ceil(list.length/pf));
+    var nSC=Math.ceil(pf/2);
+    var Wtot=nSC*CW;
+    var fl=0;
+    for(var f=0;f<flE;f++){
+      var chunk=list.slice(f*pf,(f+1)*pf);
+      var nS=Math.min(nSC,chunk.length);
+      for(var i=0;i<nS;i++){
+        var a=chunk[i];
+        var z0=f*FH+0.06,z1=(f+1)*FH-0.02;
+        a._fl3d=f;a._ent3d=String(order[e]);idxMap[String(a.kv)]=f+1;
+        boxes.push({x:x0-(Wtot/2)+(i+0.5)*CW,y:-(COR+CD/2+0.04),z0:z0,z1:z1,w:CW-0.08,d:CD,a:a});
+      }
+      for(var j=nS;j<chunk.length;j++){
+        var a2=chunk[j];
+        var z02=f*FH+0.06,z12=(f+1)*FH-0.02;
+        a2._fl3d=f;a2._ent3d=String(order[e]);idxMap[String(a2.kv)]=f+1;
+        boxes.push({x:x0-(Wtot/2)+((j-nS)+0.5)*CW,y:(COR+CD/2+0.04),z0:z02,z1:z12,w:CW-0.08,d:CD,a:a2});
+      }
+      if(f+1>fl)fl=f+1;
+    }
+    boxes.push({x:x0,y:0,z0:-0.1,z1:fl*FH+0.25,w:COREX*2,d:COREY*2,core:true,a:null});
+    boxes.push({x:x0,y:0,z0:fl*FH+0.25,z1:fl*FH+0.55,w:Wtot/2+COREX+0.1,d:COR+CD+0.14,roof:true,a:null});
+    for(var f2=0;f2<=fl;f2++)slabs.push({x:x0,y:0,z0:f2*FH-0.07,z1:f2*FH-0.01,w:Wtot/2+COREX+0.1,d:COR+CD+0.14});
+    if(HD3D.pipes){
+      var pts=[[-0.4,COREY+0.1,'#3fa9f5','ХВС'],[-0.22,COREY+0.1,'#e5484d','ГВС'],[0.1,COREY+0.1,'#8d96a5','Канализация'],[0.34,COREY+0.1,'#f0a03c','Отопление']];
+      pts.forEach(function(p){pipes.push({x:x0+p[0],y:p[1],z0:-0.1,z1:fl*FH+0.25,w:0.16,d:0.16,c:p[2],t:p[3],a:null});});
+    }
+    if(HD3D.elec){
+      for(var f3=0;f3<fl;f3++)elec.push({x:x0-0.15,y:COREY+0.12,z0:f3*FH+0.3,z1:f3*FH+0.78,w:0.6,d:0.12,c:'#ffd23c',t:'ЩЭ этаж '+(f3+1),a:null});
+      elec.push({x:x0+COREX+0.08,y:-0.2,z0:-0.1,z1:fl*FH+0.2,w:0.1,d:0.1,c:'#c9a227',t:'Электро-стояк',a:null});
+    }
+    ents.push({x0:x0,w:Wtot,entr:order[e]});
+    x0+=Wtot+GAP;
+  }
+  var xStart=ents.length?ents[0].x0:0,xEnd=x0-(ents.length?GAP:0);
+  ground.push({x:(xStart+xEnd)/2,y:0,z:-0.35,z1:-0.12,w:(xEnd-xStart)+2.4,d:COR+CD+2.0});
+  return {boxes:boxes,pipes:pipes,elec:elec,slabs:slabs,ground:ground,floors:fl,perFloor:pf,ents:ents,debts:debts,tot:apts.length};
+}
+function hd3dColor(a){
+  if(HD3D.mode==='debt'){var v=a?HD3D.debts[String(a.kv)]:0;v=v||0;if(v>15000)return '#b23c34';if(v>5000)return '#d05540';if(v>0)return '#e08a6d';return '#5c6675';}
+  if(HD3D.mode==='reqs'){if(a&&a.reqsOpen>0)return '#e07b39';if(a&&a.reqs>0)return '#7f8ea3';return '#5c6675';}
+  if(a&&a.own)return '#3f9d6e';return '#5c6675';
+}
+function hd3dCorners(b){var x0=b.x-b.w/2,x1=b.x+b.w/2,y0=b.y-b.d/2,y1=b.y+b.d/2;return [[x0,y0,b.z0],[x1,y0,b.z0],[x1,y1,b.z0],[x0,y1,b.z0],[x0,y0,b.z1],[x1,y0,b.z1],[x1,y1,b.z1],[x0,y1,b.z1]];}
+function hd3dBBox(){var a=[Infinity,Infinity,Infinity],b=[-Infinity,-Infinity,-Infinity];
+  var all=HD3D.boxes.concat(HD3D.slabs).concat(HD3D.ground).concat(HD3D.pipeBoxes).concat(HD3D.elecBoxes);
+  all.forEach(function(x){var c=hd3dCorners(x);c.forEach(function(p){for(var i=0;i<3;i++){if(p[i]<a[i])a[i]=p[i];if(p[i]>b[i])b[i]=p[i];}});});
+  if(!isFinite(a[0])){a=[-1,-1,0];b=[1,1,1];}
+  return {a:a,b:b};}
+function hd3dOpen(q,h){
+  HD3D.on=true;HD3D.q=q;HD3D.h=h;HD3D.mode='own';HD3D.pipes=true;HD3D.elec=true;HD3D.labels=true;HD3D.sel=null;HD3D.hover=null;HD3D.yaw=0.85;HD3D.pitch=0.95;HD3D.zoom=1;
+  var cfg=hd3dCfg(q,h);HD3D.lockCfg=!!cfg;HD3D.fl=cfg?cfg.floors:0;HD3D.pf=cfg?cfg.perFloor:0;
+  var ov=document.createElement('div');ov.id='hd3d-ov';
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(9,13,20,.97);display:flex;flex-direction:column;';
+  ov.innerHTML=
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.12);color:#e8ecf2">'+
+      '<b style="font-size:15px">⬢ 3D — дом '+esc(q)+'-'+esc(h)+'</b>'+
+      '<span class="seg" id="hd3d-modes" style="display:inline-flex;gap:4px;flex-wrap:wrap">'+
+        '<span class="tgl on" data-hm="own" onclick="hd3dMode(\'own\')">Собственники</span>'+
+        '<span class="tgl" data-hm="debt" onclick="hd3dMode(\'debt\')">Долги</span>'+
+        '<span class="tgl" data-hm="reqs" onclick="hd3dMode(\'reqs\')">Заявки</span>'+
+      '</span>'+
+      '<span class="seg" style="display:inline-flex;gap:4px;flex-wrap:wrap">'+
+        '<span class="tgl on" onclick="hd3dLayer(\'pipes\')">Трубы</span>'+
+        '<span class="tgl on" onclick="hd3dLayer(\'elec\')">Электрика</span>'+
+        '<span class="tgl on" onclick="hd3dLayer(\'labels\')">Номера</span>'+
+      '</span>'+
+      '<span class="seg" id="hd3d-fl" style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap">'+
+        '<span class="muted" style="font-size:11px">этажей</span>'+
+        '<button class="btn s" onclick="hd3dStep(\'fl\',-1)">−</button><span id="hd3d-flv" style="min-width:20px;text-align:center;font-weight:600">–</span><button class="btn s" onclick="hd3dStep(\'fl\',1)">+</button>'+
+        '<span class="muted" style="font-size:11px">на этаже</span>'+
+        '<button class="btn s" onclick="hd3dStep(\'pf\',-1)">−</button><span id="hd3d-pfv" style="min-width:20px;text-align:center;font-weight:600">–</span><button class="btn s" onclick="hd3dStep(\'pf\',1)">+</button>'+
+      '</span>'+
+      '<span style="flex:1"></span>'+
+      '<button class="btn s" onclick="hd3dResetView()">⟳ Вид</button>'+
+      '<button class="btn s d" onclick="hd3dClose()">✕ Закрыть</button>'+
+    '</div>'+
+    '<div style="flex:1;position:relative;min-height:0">'+
+      '<canvas id="hd3d-cv" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab"></canvas>'+
+      '<div id="hd3d-info" style="position:absolute;top:10px;'+(window.innerWidth<760?'bottom:10px;left:10px;right:10px;max-height:38%;overflow:auto;':'right:10px;top:10px;width:300px;')+'background:rgba(20,26,36,.92);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 12px;color:#e8ecf2;font-size:12.5px;display:none"></div>'+
+      '<div id="hd3d-legend" style="position:absolute;bottom:10px;left:10px;background:rgba(20,26,36,.85);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 10px;color:#cfd6e0;font-size:11px"></div>'+
+    '</div>';
+  document.body.appendChild(ov);
+  var cv=document.getElementById('hd3d-cv');
+  hd3dResize();
+  window.addEventListener('resize',hd3dResize);
+  cv.addEventListener('mousedown',hd3dDown);window.addEventListener('mousemove',hd3dMove);window.addEventListener('mouseup',hd3dUp);
+  cv.addEventListener('wheel',function(ev){ev.preventDefault();HD3D.zoom=Math.min(4,Math.max(0.35,HD3D.zoom*(ev.deltaY<0?1.12:0.89)));hd3dDraw();},{passive:false});
+  cv.addEventListener('touchstart',hd3dTStart,{passive:false});
+  cv.addEventListener('touchmove',hd3dTMove,{passive:false});
+  cv.addEventListener('touchend',hd3dTEnd);
+  hd3dRebuild();
+  hd3dAnim();
+}
+function hd3dClose(){HD3D.on=false;try{window.removeEventListener('resize',hd3dResize);}catch(e){}var ov=document.getElementById('hd3d-ov');if(ov)ov.remove();}
+function hd3dMode(m){HD3D.mode=m;var el=document.getElementById('hd3d-modes');if(el){[].forEach.call(el.querySelectorAll('.tgl'),function(x){x.classList.toggle('on',x.getAttribute('data-hm')===m);});}hd3dRebuild();}
+function hd3dLayer(k){HD3D[k]=!HD3D[k];hd3dRebuild();}
+function hd3dStep(k,d){if(k==='fl'){HD3D.fl=Math.max(1,Math.min(24,(HD3D.fl||1)+d));}else{HD3D.pf=Math.max(1,Math.min(12,(HD3D.pf||4)+d));}hd3dRebuild();}
+function hd3dResetView(){HD3D.yaw=0.85;HD3D.pitch=0.95;HD3D.zoom=1;hd3dDraw();}
+function hd3dResize(){var cv=document.getElementById('hd3d-cv');if(!cv)return;var r=cv.parentNode.getBoundingClientRect();var dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);cv._dpr=dpr;hd3dDraw();}
+function hd3dRebuild(){
+  var A2=hd3dAssemble(HD3D.q,HD3D.h);HD3D.debts=A2.debts;
+  HD3D.boxes=A2.boxes.map(function(b){b.color=b.core?'#39434f':(b.roof?'#2c333d':hd3dColor(b.a));b.id=b.a?b.a.kv:null;return b;});
+  HD3D.pipeBoxes=A2.pipes.map(function(b){b.color=b.c;b.id=null;return b;});
+  HD3D.elecBoxes=A2.elec.map(function(b){b.color=b.c;b.id=null;return b;});
+  HD3D.slabs=A2.slabs.map(function(b){b.color='#4a5462';b.id=null;return b;});
+  HD3D.ground=A2.ground.map(function(b){b.color='#2b3138';b.id=null;return b;});
+  HD3D.ents=A2.ents;HD3D.tot=A2.tot;
+  var fl=document.getElementById('hd3d-flv'),pf=document.getElementById('hd3d-pfv');
+  if(fl)fl.textContent=A2.floors;if(pf)pf.textContent=A2.perFloor;
+  hd3dLegend();
+  hd3dDraw();
+}
+function hd3dLegend(){
+  var lg=document.getElementById('hd3d-legend');if(!lg)return;
+  var L=[];
+  if(HD3D.mode==='own'){L.push(['#3f9d6e','есть собственник'],['#5c6675','нет данных']);}
+  else if(HD3D.mode==='debt'){L.push(['#b23c34','> 15 000 ₽'],['#d05540','5–15 тыс ₽'],['#e08a6d','до 5 тыс ₽'],['#5c6675','нет долга/данных']);}
+  else{L.push(['#e07b39','открытые заявки'],['#7f8ea3','только закрытые'],['#5c6675','без заявок']);}
+  if(HD3D.pipes)L.push(['#3fa9f5','ХВС'],['#e5484d','ГВС'],['#8d96a5','Канализация'],['#f0a03c','Отопление']);
+  if(HD3D.elec)L.push(['#ffd23c','ЩЭ/электрика']);
+  lg.innerHTML='<b>'+esc(HD3D.q)+'-'+esc(HD3D.h)+' · схема:</b> '+L.map(function(x){return '<span style="margin-right:8px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+x[0]+';vertical-align:baseline;margin-right:3px"></span>'+x[1]+'</span>';}).join('');
+}
+function hd3dCam(){
+  var th=HD3D.yaw,ph=HD3D.pitch;
+  var cd=[Math.cos(ph)*Math.cos(th),Math.cos(ph)*Math.sin(th),Math.sin(ph)];
+  var r=[-Math.sin(th),Math.cos(th),0];
+  var u=[-Math.cos(th)*Math.sin(ph),-Math.sin(th)*Math.sin(ph),Math.cos(ph)];
+  return {cd:cd,r:r,u:u};
+}
+function hd3dFaces(){
+  var cam=hd3dCam();
+  var faces=[];
+  function addBoxes(arr){
+    arr.forEach(function(b){
+      var cs=hd3dCorners(b);
+      var quads=[[0,1,2,3,[0,0,-1]],[4,7,6,5,[0,0,1]],[0,4,5,1,[0,-1,0]],[3,2,6,7,[0,1,0]],[0,3,7,4,[-1,0,0]],[1,5,6,2,[1,0,0]]];
+      quads.forEach(function(qd){
+        var n=qd[4];var dot=n[0]*cam.cd[0]+n[1]*cam.cd[1]+n[2]*cam.cd[2];
+        if(dot<=0.001)return;
+        var pts=qd.slice(0,4).map(function(i){return cs[i];});
+        var d=0;pts.forEach(function(p){d+=p[0]*cam.cd[0]+p[1]*cam.cd[1]+p[2]*cam.cd[2];});d/=4;
+        var lb=Math.abs(n[2])>0.5?1:0.72+0.28*Math.abs(dot);
+        faces.push({pts:pts,d:d,color:b.color,lb:lb,id:b.id,b:b,kind:b.roof?'roof':(b.core?'core':'box'),title:b.t||'',core:!!b.core});
+      });
+    });
+  }
+  addBoxes(HD3D.ground);
+  addBoxes(HD3D.slabs);
+  addBoxes(HD3D.boxes);
+  faces.sort(function(a,b){return a.d-b.d;});
+  return {faces:faces,cam:cam};
+}
+function hd3dProj(p,cam,cv){
+  var dpr=cv._dpr||1;
+  var s=(HD3D._s||42)*HD3D.zoom*dpr;
+  var px=p[0]-(HD3D.ctr?HD3D.ctr[0]:0),py=p[1]-(HD3D.ctr?HD3D.ctr[1]:0),pz=p[2]-(HD3D.ctr?HD3D.ctr[2]:0);
+  var x=px*cam.r[0]+py*cam.r[1]+pz*cam.r[2];
+  var y=px*cam.u[0]+py*cam.u[1]+pz*cam.u[2];
+  return [cv.width/2+x*s,cv.height*0.58-y*s];
+}
+function hd3dFitScale(cv){
+  var bb=hd3dBBox();
+  var dx=(bb.b[0]-bb.a[0]),dy=(bb.b[1]-bb.a[1]),dz=(bb.b[2]-bb.a[2]);
+  HD3D.ctr=[(bb.a[0]+bb.b[0])/2,(bb.a[1]+bb.b[1])/2,(bb.a[2]+bb.b[2])/2];
+  var Rh=Math.sqrt(Math.pow(dx/2,2)+Math.pow(dy/2,2))||1;
+  var Rv=Rh*Math.abs(Math.sin(HD3D.pitch))+dz/2*Math.cos(HD3D.pitch)||1;
+  var s=Math.min(0.44*cv.width/Rh,0.52*cv.height/Rv)/(cv._dpr||1);
+  s=Math.max(14,Math.min(160,s));
+  HD3D._s=s;
+}
+function hd3dDraw(){
+  if(!HD3D.on)return;
+  var cv=document.getElementById('hd3d-cv');if(!cv)return;
+  var ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  var F=hd3dFaces(),cam=F.cam;
+  var st=ctx.createLinearGradient(0,0,0,cv.height);st.addColorStop(0,'#0e1218');st.addColorStop(1,'#131a24');ctx.fillStyle=st;ctx.fillRect(0,0,cv.width,cv.height);
+  hd3dFitScale(cv);
+  ctx.lineJoin='round';
+  F.faces.forEach(function(f){
+    var pts=f.pts.map(function(p){return hd3dProj(p,cam,cv);});
+    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+    for(var i=1;i<4;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle=hd3dShade(f.color,f.lb);
+    if(f.core)ctx.globalAlpha=0.55;
+    ctx.fill();
+    ctx.globalAlpha=1;
+    if(f.id){ctx.strokeStyle='rgba(10,14,20,.55)';ctx.lineWidth=1;ctx.stroke();}
+  });
+  if(HD3D.labels){
+    ctx.font=Math.round(11*(cv._dpr||1))+'px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    HD3D.boxes.forEach(function(b){
+      if(!b.a)return;
+      var c=[b.x,b.y,(b.z0+b.z1)/2];
+      var pr=hd3dProj(c,cam,cv);
+      var n=String(b.a.kv);
+      if(pr[0]<10||pr[0]>cv.width-10||pr[1]<20||pr[1]>cv.height-20)return;
+      ctx.fillStyle='rgba(255,255,255,.94)';
+      ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=2.5;
+      ctx.strokeText(n,pr[0],pr[1]);ctx.fillText(n,pr[0],pr[1]);
+    });
+  }
+  var hi=HD3D.sel!==null?'sel':(HD3D.hover!==null?'hov':null);
+  if(hi){
+    var id=hi==='sel'?HD3D.sel:HD3D.hover;
+    F.faces.filter(function(f){return f.id===id;}).forEach(function(f){
+      var pts=f.pts.map(function(p){return hd3dProj(p,cam,cv);});
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<4;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();
+      ctx.strokeStyle=hi==='sel'?'#ffe27a':'rgba(255,255,255,.8)';ctx.lineWidth=hi==='sel'?3:2;ctx.stroke();
+    });
+  }
+  /* слои коммуникаций: оверлей поверх модели (виден с любого ракурса) */
+  if(HD3D.pipes||HD3D.elec){
+    var ov=[];
+    function ovFace(b,alpha){
+      var cs=hd3dCorners(b);
+      var quads=[[0,1,2,3,[0,0,-1]],[4,7,6,5,[0,0,1]],[0,4,5,1,[0,-1,0]],[3,2,6,7,[0,1,0]],[0,3,7,4,[-1,0,0]],[1,5,6,2,[1,0,0]]];
+      var best=null,bd=-2;
+      quads.forEach(function(qd){
+        var n=qd[4];var dot=n[0]*cam.cd[0]+n[1]*cam.cd[1]+n[2]*cam.cd[2];
+        if(n[2]!==0&&Math.abs(n[2])>0.5)return; /* горизонтальные грани тонких боксов не рисуем */
+        if(dot>bd){bd=dot;best=qd;}
+      });
+      if(!best)return;
+      var pts=best.slice(0,4).map(function(i){return hd3dProj(cs[i],cam,cv);});
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i2=1;i2<4;i2++)ctx.lineTo(pts[i2][0],pts[i2][1]);ctx.closePath();
+      ctx.globalAlpha=alpha;
+      ctx.fillStyle=b.color||'#888';ctx.fill();
+      ctx.globalAlpha=1;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1;ctx.stroke();
+      var mid=hd3dProj([(cs[0][0]+cs[2][0])/2,(cs[0][1]+cs[2][1])/2,b.z0+0.35],cam,cv);
+      if(b.t){ctx.font=Math.round(10*(cv._dpr||1))+'px system-ui,sans-serif';ctx.fillStyle='rgba(255,255,255,.95)';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;ctx.strokeText(b.t,mid[0],mid[1]+14);ctx.fillText(b.t,mid[0],mid[1]+14);}
+    }
+    if(HD3D.pipes)HD3D.pipeBoxes.forEach(function(b){ovFace(b,0.95);});
+    if(HD3D.elec)HD3D.elecBoxes.forEach(function(b){ovFace(b,0.95);});
+  }
+}
+function hd3dShade(hex,lb){
+  if(!hex)return 'rgb(90,90,90)';
+  var c=parseInt(hex.slice(1),16),r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+  r=Math.round(r*lb);g=Math.round(g*lb);b=Math.round(b*lb);
+  return 'rgb('+r+','+g+','+b+')';
+}
+function hd3dPick(sx,sy){
+  var cv=document.getElementById('hd3d-cv');if(!cv)return null;
+  var F=hd3dFaces(),cam=F.cam;
+  var fs=F.faces.filter(function(f){return f.id;}).slice().reverse();
+  for(var i=0;i<fs.length;i++){
+    var pts=fs[i].pts.map(function(p){return hd3dProj(p,cam,cv);});
+    var inside=true,sign=0;
+    for(var j=0;j<4;j++){
+      var a=pts[j],b2=pts[(j+1)%4];
+      var cr=(b2[0]-a[0])*(sy-a[1])-(b2[1]-a[1])*(sx-a[0]);
+      if(cr===0)continue;
+      var sg=cr>0?1:-1;
+      if(sign===0)sign=sg;else if(sg!==sign){inside=false;break;}
+    }
+    if(inside)return fs[i].id;
+  }
+  return null;
+}
+function hd3dShowInfo(kv){
+  var el=document.getElementById('hd3d-info');
+  if(!kv){if(el)el.style.display='none';return;}
+  var a=null;
+  HD3D.boxes.forEach(function(b){if(b.a&&String(b.a.kv)===String(kv))a=b.a;});
+  if(!a){if(el)el.style.display='none';return;}
+  var fl=Math.floor(((HD3D._idxMap&&HD3D._idxMap[String(kv)])||1)/(HD3D.pf||4));
+  var own=a.own||{};
+  var debt=HD3D.debts[String(a.kv)];
+  var dTxt=(debt&&debt>0)?'<span style="color:#ff9a8a;font-weight:600">'+fmtMoney(debt)+' ₽</span>':'нет данных';
+  var vd=a.vdpo?('<span style="color:'+(a.vdpo.done?'#7fd3a0':'#f2b46a')+'">'+(a.vdpo.done?'выполнено':'не выполнено')+(a.vdpo.date?' · '+hdDateStr(a.vdpo.updatedAt||a.vdpo.date):'')+'</span>'):'—';
+  var sl=a.seal?('<span style="color:'+(a.seal.done?'#7fd3a0':'#f2b46a')+'">'+(a.seal.done?'опломбирован':'не опломбирован')+'</span>'):'—';
+  el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">Кв. '+esc(a.kv)+'</b><span class="muted" style="font-size:11px">'+(a.entr?'подъезд '+esc(a.entr):'')+'</span></div>'+
+    '<div style="margin-top:6px">Собственник: <b>'+esc(own.name||'нет данных')+'</b>'+(own.phone?' · <a href="tel:'+esc(own.phone)+'" style="color:#7fc3ff">'+esc(own.phone)+'</a>':'')+'</div>'+
+    (a.ls?'<div>ЛС: '+esc(a.ls)+'</div>':'')+
+    '<div>Долг: '+dTxt+'</div>'+
+    '<div>Заявки: открытых <b>'+(a.reqsOpen||0)+'</b>, всего '+(a.reqs||0)+'</div>'+
+    '<div>ВДПО: '+vd+'</div><div>Счётчик: '+sl+'</div>'+
+    '<div style="margin-top:8px"><button class="btn s" onclick="hd3dGoApt(\''+hdJ(String(a.kv))+'\')">Открыть в сетке квартир</button></div>';
+  el.style.display='block';
+}
+function hd3dGoApt(kv){var q=HD3D.q,h=HD3D.h;hd3dClose();UI.hdQ=q;UI.hdH={q:q,h:h};UI.hdA=String(kv);UI.hdView='grid';renderTabs();render();}
+function hd3dAnim(){if(!HD3D.on)return;HD3D.anim=requestAnimationFrame(hd3dAnim);try{hd3dDraw();}catch(e){}}
+function hd3dDown(ev){var cv=document.getElementById('hd3d-cv');HD3D.drag={x:ev.clientX,y:ev.clientY,yaw:HD3D.yaw,pitch:HD3D.pitch,moved:false};cv.style.cursor='grabbing';}
+function hd3dMove(ev){var cv=document.getElementById('hd3d-cv');if(!HD3D.drag){if(HD3D.on){var r=cv.getBoundingClientRect();var id=hd3dPick(ev.clientX-r.left,ev.clientY-r.top);if(String(id)!==String(HD3D.hover)){HD3D.hover=id;cv.style.cursor=id?'pointer':'grab';hd3dDraw();}}return;}
+  var dx=ev.clientX-HD3D.drag.x,dy=ev.clientY-HD3D.drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>6)HD3D.drag.moved=true;
+  HD3D.yaw=HD3D.drag.yaw+dx*0.008;HD3D.pitch=Math.min(1.45,Math.max(0.12,HD3D.drag.pitch+dy*0.005));}
+function hd3dUp(ev){var cv=document.getElementById('hd3d-cv');if(!HD3D.drag){return;}
+  var wasMoved=HD3D.drag.moved;HD3D.drag=null;cv.style.cursor='grab';
+  if(!wasMoved){var r=cv.getBoundingClientRect();var id=hd3dPick(ev.clientX-r.left,ev.clientY-r.top);HD3D.sel=id||null;HD3D.hover=id||null;hd3dShowInfo(id);hd3dDraw();}}
+function hd3dTStart(ev){ev.preventDefault();var cv=document.getElementById('hd3d-cv');
+  if(ev.touches.length===1){var t=ev.touches[0];HD3D.drag={x:t.clientX,y:t.clientY,yaw:HD3D.yaw,pitch:HD3D.pitch,moved:false};}
+  else if(ev.touches.length===2){var t1=ev.touches[0],t2=ev.touches[1];HD3D.drag={pinch:true,dist:Math.max(20,Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY)),zoom:HD3D.zoom,moved:false};}}
+function hd3dTMove(ev){ev.preventDefault();if(!HD3D.drag)return;
+  if(HD3D.drag.pinch&&ev.touches.length===2){var t1=ev.touches[0],t2=ev.touches[1];var d=Math.max(20,Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY));HD3D.zoom=Math.min(4,Math.max(0.35,HD3D.drag.zoom*d/HD3D.drag.dist));return;}
+  if(!ev.touches.length)return;var t=ev.touches[0];
+  var dx=t.clientX-HD3D.drag.x,dy=t.clientY-HD3D.drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>6)HD3D.drag.moved=true;
+  HD3D.yaw=HD3D.drag.yaw+dx*0.008;HD3D.pitch=Math.min(1.45,Math.max(0.12,HD3D.drag.pitch+dy*0.005));}
+function hd3dTEnd(ev){if(!HD3D.drag)return;var moved=HD3D.drag.moved,pinch=HD3D.drag.pinch;HD3D.drag=null;
+  if(pinch||moved)return;
+  if(ev.changedTouches&&ev.changedTouches.length){var t=ev.changedTouches[0];var cv=document.getElementById('hd3d-cv');var r=cv.getBoundingClientRect();var id=hd3dPick(t.clientX-r.left,t.clientY-r.top);HD3D.sel=id||null;hd3dShowInfo(id);hd3dDraw();}}
+
 function hdNewHouse(){
   var q=prompt('Квартал (например 3):','');if(q===null)return;q=hdQ(q);
   var h=prompt('Дом (например 11А):','');if(h===null)return;h=hdQ(h);if(!h)return;
@@ -24557,7 +24891,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=858 /*[858] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=859 /*[859] 3D-модель дома (кнопка ⬢ 3D в карточке дома): canvas-аксонометрия без библиотек, квартиры/собственники/долги/заявки из hdApts(), режимы Собственники/Долги/Заявки, слои стояки ХВС-ГВС-канализация-отопление + ЩЭ оверлеем, авто-масштаб, поворот/зум/пинч, конфиг 16-3=3 этажа × 7 кв; [858] /*[858] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
