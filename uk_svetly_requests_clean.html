@@ -159,6 +159,10 @@
     #m-chatcol{grid-area:1/3/2/4;}
     .hinfo3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px;}
     .hinfo3>.hh{font-weight:700;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px;}
+    .clths{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+    .clth{width:32px;height:32px;border-radius:6px;background:var(--panel);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut);cursor:pointer;overflow:hidden;flex:0 0 auto}
+    .clth img{width:100%;height:100%;object-fit:cover;display:block}
+    .clth.s{width:26px;height:26px;border-radius:5px}
     .reqsec{padding:8px 10px;margin-top:6px;}
     .kv{grid-template-columns:116px 1fr;gap:3px 8px;font-size:13px;margin-bottom:6px;}
     .modal h3{font-size:16px;}
@@ -20038,10 +20042,12 @@ function callLiveAddrHtml(num){
   var tot=null;try{tot=hdTotal(q,hn);}catch(e){}
   var da='';try{da=docAreas(q,hn)?docAreasTxt(q,hn):'';}catch(e){}
   out+='<div style="font-size:12px;margin-top:6px;color:var(--mut)">Дом '+(q?q+'-':'')+esc(hn)+': квартир '+(tot==null?'—':tot)+(da?' · '+esc(da):'')+'</div>';
+  out+='<div style="font-size:12px;margin-top:4px;color:var(--mut)">🧹 Последняя уборка: <span data-clcall="'+esc(hid)+'">—</span></div>';
   var hreqs=[];
   try{hreqs=S.requests.filter(function(r){return !r.deleted&&r.houseId===hid&&r.status!=='done'&&r.status!=='rej'&&!finReqHidden(r);}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);}).slice(0,10);}catch(e){}
   if(hreqs.length){out+='<div style="margin-top:6px"><b>🧰 Текущие заявки по дому ('+hreqs.length+'):</b>'+hdReqHtml(q,hn,hreqs)+'</div>';}
   else{out+='<div style="font-size:12px;margin-top:6px;color:var(--mut)">Текущих заявок по дому нет</div>';}
+  setTimeout(cleanLastRefresh,0); /*[866]*/
   return out;
 }
 
@@ -20068,6 +20074,7 @@ function vHouses(){
     var tiles=hs.map(function(ho){return hdTileHtml(q,ho);}).join('');
     secs+='<div class="hd-qsec"><div class="hd-qh">Квартал '+esc(q)+' <span class="muted" style="font-weight:400;font-size:12px">'+hs.length+'</span></div><div class="hd-tiles">'+tiles+'</div></div>';
   }
+  if(!window.__cleanJr)cleanFetchJournal(false).then(function(){try{cleanLastRefresh()}catch(eCR){}}); /*[866]*/
   var uiHq=UI.hq?'<div class="muted" style="margin:-4px 0 10px">поиск: «'+esc(UI.hq)+'» — очистите строку поиска в шапке, чтобы увидеть все дома</div>':'';
   return '<div class="card">'+
     '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Дома</h2><span class="muted" style="font-size:12px">сборка '+(typeof APP_BUILD!=='undefined'?APP_BUILD:'?')+' · '+totH+' домов</span></div>'+
@@ -20087,6 +20094,7 @@ function hdTileHtml(q,ho){
   var ne=Object.keys(ho.entrs||{}).length;if(ne>1)meta.push(ne+' под');
   var eec=hdEeCount(q,ho.h);if(eec)meta.push(eec+' ЭЭ');
   if(ho.vdpo)meta.push('ВДПО '+(ho.vdpo.pct||0)+'%');
+  meta.push('<span data-clmt="'+encodeURIComponent(q)+'|'+encodeURIComponent(hdQ(ho.h))+'">'+(cleanLastByKey(q,hdQ(ho.h))?'🧹 '+esc(cleanDShort(cleanLastByKey(q,hdQ(ho.h)).ts)):'🧹 …')+'</span>'); /*[866] плитка: последняя уборка — чистится cleanLastRefresh*/
   var badge=ho.reqsOpen?'<span class="badge" style="background:#c0392b;color:#fff;border-color:transparent">'+ho.reqsOpen+'</span>':'';
   return '<div class="hd-tile" onclick="hdOpen(\''+hdJ(q)+'\',\''+hdJ(hdQ(ho.h))+'\')"><div style="display:flex;justify-content:space-between;gap:4px;align-items:center"><b>'+esc(q)+'-'+esc(ho.h)+'</b>'+badge+'</div><span class="ht-meta">'+(meta.join(' · ')||'—')+'</span></div>';
 }
@@ -20976,6 +20984,86 @@ function houseInfoBlock(r){
   out+='</div>';
   return out;
 }
+/* [866] последняя уборка: дата/день возле шильдика уборщицы + миниатюры фото (журнал disk:/УК/уборка_журнал.jsonl, кэш __cleanJr) */
+function cleanDowTs(ts){return ['вс','пн','вт','ср','чт','пт','сб'][new Date(ts).getDay()];}
+function cleanDowDS(ds){var a=String(ds||'').split('-');if(a.length<3)return '';return ['вс','пн','вт','ср','чт','пт','сб'][new Date(+a[0],+a[1]-1,+a[2]).getDay()];}
+function cleanDShort(v){try{if(typeof v==='string'){var a=v.split('-');return (+a[2])+'.'+(+a[1])+' ('+cleanDowDS(v)+')';}var d=new Date(v);return d.getDate()+'.'+xpad(d.getMonth()+1)+' ('+cleanDowTs(v)+')';}catch(e){return '';}}
+function cleanLastFor(h,k){ /* k — ключ уборщицы (cleanWhoKey) или null — любая; факт = ручные отметки S.cleanFacts + фото из журнала */
+  try{
+    var best=null;
+    var man=(S.cleanFacts||{})[h.id]||{};
+    Object.keys(man).forEach(function(ds){
+      var v=man[ds];if(!v)return;
+      if(k&&cleanWhoKey(v.by||'')!==k)return;
+      if(!best||ds>(best.d||''))best={d:ds,who:v.by||'',photos:null,man:1,ts:v.ts};
+    });
+    cleanTblJournal().forEach(function(r){
+      if(!r||!r.ts||!(r.photos||[]).length)return;
+      if(String(r.q||'').trim()!==String(h.quarter||'').trim())return;
+      if(String(r.dom||'').replace(/\s+/g,'').toLowerCase()!==String(h.name||'').replace(/\s+/g,'').toLowerCase())return;
+      if(k&&cleanWhoKey(r.who||'')!==k)return;
+      var dd=new Date(r.ts),ds=dd.getFullYear()+'-'+xpad(dd.getMonth()+1)+'-'+xpad(dd.getDate());
+      if(best&&ds<best.d)return;
+      if(best&&ds===best.d&&!best.man)return;
+      best={d:ds,who:r.who||'',photos:r.photos,ts:r.ts};
+    });
+    return best;
+  }catch(e){return null;}
+}
+function cleanLastByKey(q,name){ /* факт по кварталу+дом (для плиток «Дома») */
+  try{
+    var best=null,dn=String(name||'').replace(/\s+/g,'').toLowerCase();
+    cleanTblJournal().forEach(function(r){
+      if(!r||!r.ts||!(r.photos||[]).length)return;
+      if(String(r.q||'').trim()!==String(q||'').trim())return;
+      if(String(r.dom||'').replace(/\s+/g,'').toLowerCase()!==dn)return;
+      if(!best||r.ts>best.ts)best={ts:r.ts,who:r.who||''};
+    });
+    return best;
+  }catch(e){return null;}
+}
+function cleanLastByHouseId(hid){var h=houseById(hid);if(!h||h.deleted)return '';var lf=cleanLastFor(h,null);return lf?(cleanDShort(lf.d)+' · '+esc(cleanShort(lf.who))+(lf.man?' · вручную':'')):'';}
+function cleanThHtml(p){ /* миниатюра фото уборки: из кэша сразу, иначе placeholder */
+  try{
+    var pu=(window.PH_CACHE&&PH_CACHE[p])||null;
+    if(pu)return '<span class="clth"><img src="'+pu+'" onclick="showPhoto(this.src)" alt=""></span>';
+    return '<span class="clth" data-clp="'+esc(p)+'" title="фото уборки">📷</span>';
+  }catch(e){return '';}
+}
+function cleanLastRefresh(){ /* заполняет [data-cllu] (дата/кто/фото у шильдика), [data-clmt] (плитка Дома), [data-clcall] (попап звонка) */
+  try{
+    var els=document.querySelectorAll('[data-cllu]');
+    for(var i=0;i<els.length;i++){
+      var el=els[i],pr=String(el.getAttribute('data-cllu')).split('|');
+      var hid=decodeURIComponent(pr[0]||''),kk=decodeURIComponent(pr[1]||'');
+      var h=houseById(hid);if(!h||h.deleted)continue;
+      var lf=cleanLastFor(h,kk);
+      if(!lf){if(!el.__empty){el.__empty=1;el.innerHTML='';}continue;}
+      if(el.__d===lf.d)continue;
+      el.__d=lf.d;
+      var ph=(lf.photos||[]).slice(0,3).map(function(p){return cleanThHtml(p.path||p);}).join('');
+      el.innerHTML='· <b>'+esc(cleanDShort(lf.d))+'</b> <span class="muted">· '+esc(cleanShort(lf.who))+(lf.man?' · вручную':'')+'</span>'+(ph?'<span class="clths">'+ph+'</span>':'');
+    }
+    var els2=document.querySelectorAll('[data-clmt]');
+    for(var j=0;j<els2.length;j++){
+      var e2=els2[j],pr2=String(e2.getAttribute('data-clmt')).split('|');
+      var lf2=cleanLastByKey(decodeURIComponent(pr2[0]||''),decodeURIComponent(pr2[1]||''));
+      var tx=lf2?('🧹 '+cleanDShort(lf2.ts)):'';
+      if(e2.__tx!==tx){e2.__tx=tx;e2.innerHTML=tx;}
+    }
+    var els3=document.querySelectorAll('[data-clcall]');
+    for(var m2=0;m2<els3.length;m2++){
+      var e3=els3[m2],info=cleanLastByHouseId(e3.getAttribute('data-clcall'));
+      if(e3.__tx!==info){e3.__tx=info;e3.innerHTML=info;}
+    }
+    var laz=document.querySelectorAll('.clth[data-clp]');
+    for(var n=0;n<laz.length;n++){
+      var le=laz[n];if(le.id)continue;
+      var pid='clti'+n;le.id=pid;
+      mPhFetch(le.getAttribute('data-clp'),pid);
+    }
+  }catch(eLR){}
+}
 function cleanHouseRows(hid,big){
   try{
     var recs=(S.clean||[]).filter(function(r){return r&&!r.deleted&&r.houseId===hid;});
@@ -20994,7 +21082,7 @@ function cleanHouseRows(hid,big){
     });
     if(!items.length)return '';
     items.sort(function(a,b){return a.nm.localeCompare(b.nm,'ru');});
-    return items.map(function(it){
+    var out2=items.map(function(it){
       var col=cleanCol(it.k);
       var dl=CLEAN_DAYS.map(function(dn,ii){return it.days[ii]?dn:null;}).filter(function(v){return v;}).join(', ');
       var kk=String(it.k).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
@@ -21002,8 +21090,12 @@ function cleanHouseRows(hid,big){
         '<span class="cchip" style="background:'+col+';color:'+cleanTxt(col)+'" onclick="cleanPopupByKey(\''+kk+'\')">'+esc(cleanShort(it.nm))+'</span>'+
         (dl?'<span class="muted" style="font-size:'+(big?14:11)+'px">'+esc(dl)+'</span>':'')+
         (it.ph?'<a href="tel:'+esc(it.ph)+'" style="white-space:nowrap;font-weight:700;font-size:'+(big?15:12)+'px">'+esc(it.ph)+'</a>':'')+
+        '<span class="muted" data-cllu="'+encodeURIComponent(hid)+'|'+encodeURIComponent(it.k)+'" style="font-size:'+(big?13:11)+'px"></span>'+
         '</div>';
     }).join('');
+    if(!window.__cleanJr)cleanFetchJournal(false).then(function(){try{cleanLastRefresh()}catch(eC2){}});
+    setTimeout(cleanLastRefresh,0);
+    return out2;
   }catch(eC){return '';}
 }
 function cleanPhone(k){
@@ -25153,7 +25245,7 @@ function dl(blob,name){
 }
 
 /* контроль сборки: на Диске верс_сборки.json {"b":N}; если у нас меньше — баннер */
-var APP_BUILD=865 /*[865] подзадачи не в списке активных заявок дома; [862] 3D: раскладка по плану юзера (16-3): 1-запад торец, 2-3-север, 4-5-6-восток, 7-юг вся; вход с запада; winE боковые окна; разводки по 4 фасадам; [861] клик dpr, yaw; [860] /*[859] 3D-модель дома (кнопка ⬢ 3D в карточке дома): canvas-аксонометрия без библиотек, квартиры/собственники/долги/заявки из hdApts(), режимы Собственники/Долги/Заявки, слои стояки ХВС-ГВС-канализация-отопление + ЩЭ оверлеем, авто-масштаб, поворот/зум/пинч, конфиг 16-3=3 этажа × 7 кв; [858] /*[858] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
+var APP_BUILD=866 /*[866] последняя уборка в инфо по дому: дата/день у шильдика уборщицы (карточка заявки/дома), попап звонка, плитки «Дома», миниатюры фото последней уборки; [865] подзадачи не в списке активных заявок дома; [862] 3D: раскладка по плану юзера (16-3): 1-запад торец, 2-3-север, 4-5-6-восток, 7-юг вся; вход с запада; winE боковые окна; разводки по 4 фасадам; [861] клик dpr, yaw; [860] /*[859] 3D-модель дома (кнопка ⬢ 3D в карточке дома): canvas-аксонометрия без библиотек, квартиры/собственники/долги/заявки из hdApts(), режимы Собственники/Долги/Заявки, слои стояки ХВС-ГВС-канализация-отопление + ЩЭ оверлеем, авто-масштаб, поворот/зум/пинч, конфиг 16-3=3 этажа × 7 кв; [858] /*[858] видео: кнопка «⬇ Скачать» в модалке vidOpen + vidDownload (blob → download, фоллбек — прямая ссылка); [856] контакты: при пустом поиске честная плашка «не найдено по запросу», не «контактов нет»; [851] юристам из журнала: ⚖ для входящих и заявлений; фикс путей фото заявлений (префикс disk:/УК/) журнал: у заявлений вложения из фото заявки и описание в содержании; [849] вложения без токена: 📎 вместо вечного ⏳; [848] звонки в журнале входящих; [815] плашка устаревшей сборки: на Pages кнопка «Обновить сейчас» (?v=новая сборка → SW берёт из сети); локальный файл — прежний текст про Диск. [814] дела Документооборота на карте: карточки дел у домов (этап + миниатюры файлов), стрелки к дому, драг с ручной позицией (t:docpos), сворачивание с домом; docSave обновляет карту. [813] SW-кэш сборки (service worker): мгновенный старт и офлайн; обновление network-first при ?v= (бамп сразу отдаёт новую сборку), в фоне — не чаще 6 ч; sw.js — статичный файл в корне репо, в него версии не пишутся. content-visibility:auto для карточек списков. Медиа заявок (photos/resultPhotos/docs/acts) вынесены в отдельный store 'media' IndexedDB: база в kv/base пишется без data (маркер __ST_MED__), восстановление при загрузке, точечная перезапись по updatedAt, чистка — при каждой записи и раз в сутки; если store недоступен — прежний путь без выноса. IndexedDB: версия базы поднята с 1 до 2 (создаётся store 'media', старые kv/archive сохраняются). [812] Слой хранилища: полная база и настройки — в IndexedDB (localStorage — только мини-копия для старта); глубокий архив заявок — закрытые более 3 месяцев назад выносятся в disk:/УК/заявки_архив.json и IndexedDB, просмотр во вкладке «Архив заявок» (месяцы с пометкой «архив»); заявки из архива — только просмотр, кнопка «⤵ В базу» возвращает в активную базу /*[775] АУДИТ /resources/download: остальные места сборки уже использовали правильный двухшаговый паттерн (мета→ссылка→файл) — исправлены только два сломанных: подтяжка настроек карты (карта_настройки.json) и журнал звонков (calls.json); [767] КАРТА ИСПРАВЛЕНИЕ ПРИЧИНЫ: /resources/download отдаёт только ссылку — mkPull/mkPush теперь скачивают файл правильно (мета → ссылка → файл), как синк базы; этим объясняются и старые «пропадания» списков на карте; [766] КАРТА: при пустом ответе счётчик показывает содержимое ответа и метаданные файла на сервере; [765] КАРТА: пошаговая диагностика загрузки в счётчике (загрузка → файл получен → в файле N объектов / файл пуст / причина сбоя); [764] КАРТА: состояние загрузки в счётчике («загрузка с Диска…»), таймаут 8с (быстрее диагностика), анти-кэш (no-store + метка времени), до 4 повторов; [763] КАРТА: диагностика загрузки объектов — счётчик показывает точную причину пустого списка (HTTP-код/неверный токен/нет сети) + до 3 автоматических повторов загрузки с Диска; [762] КАРТА: ключ карты хранится отдельно на Диске (доски/карта_настройки.json): подтягивается при открытии вкладки Карты, пишется сразу после ввода; счётчик «0 объектов» показывает причину (нет токена / не загрузилось — обновите); [761] КАРТА/НАСТРОЙКИ: (1) ключ Яндекс Карт: дубль в localStorage (uk_ymkey), восстановление при загрузке, подтягивание с Диска, отправка на Диск сразу после ввода — телефон больше не теряет ключ; (2) размеры объектов: −/＋ и «с картой» (масштаб следует за зумом) в редакторе стикера/текста/списка; (3) пересчёт масштаба при зуме; [760] КАРТА: (1) при открытой модалке слой карты скрыт (mk-ov поверх modal-bg перекрывал карточку заявки) — observer body.mk-modal-open; (2) заголовок списка: клик по заголовку chk открывает редактор, в редакторе подсказка «заголовок — в поле текста»; [759] КАРТА: (1) mkPush не перезаписывает карта_аннотации.json при недоступном Диске (иначе стирание объектов); (2) резерв объектов в localStorage (uk_mk_objs) и восстановление при старте — потерянные списки выживают; [758] ПОДЗАДАЧИ: merge не затирает непустой parentId пустым с Диска; updatedAt при dnd-вложении/откреплении; [753] СОХРАНЕНИЕ И МЕДИА: (1) сохранение ускорено — авто-запись на Диск через 0.8 с после любого изменения (было 1.4 с), плюс немедленный flush при закрытии/сворачивании страницы (pagehide/beforeunload/visibilitychange) и при заходе на вкладку — стикеры, тексты и списки больше не теряются при обновлении страницы; PUT отправляется с keepalive, чтобы успевать при закрытии. (2) Медиа-плитки заявок рядом с карточками увеличены с 48 до 86 px (в колонку), мед-объекты на карте — с 60×46 до 92×70. (3) Клик по плитке больше не двигает карточку: плитки и кнопки исключены из перетаскивания — фото/акты/видео открываются по клику, карточка не отвязывается от дома*/ /*[741] фикс доски: клик по фону полотна (пан) падал — var t hoisted из pen-ветки был undefined; пан теперь читает свою переменную*/ /*[740] вкладка «Доска»: общая доска на disk:/УК/доски/доска_1.json, листы-вкладки; стикеры/текст/чек-листы/перо; drag/pan/zoom/pinch; мерж по mu, tombstones*/ /*[739] блоки на главной: закрытые заявки не показываются — не накапливаются*/ /*[720] подъезды: фикс abort; контакты в синхронизации*/; /* [719] ЭЭ на телефоне: без кнопки Печать, без плашки-заголовка, без «Подозрительных» и «Кого не обошли»; директор на телефоне — мобильный вид; Отчёты директора: источники заявок */ /* [717] wmob: вкладка «С результатом» — заявки с отмеченным результатом уходят из «В работе» */ /* [714] мобильный вид работника: список задач строками, компактная карточка на весь экран, отключены тяжёлые эффекты */
 function buildCheck(){
   if(!S.settings.token)return;
   try{pushDev();}catch(eP){}
